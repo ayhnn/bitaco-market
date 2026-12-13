@@ -279,7 +279,7 @@ function AdminPage() {
                 {authError}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={busy || imageUploading || previewReadOnly}>
+            <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "Signing in…" : "Sign in"}
             </Button>
           </form>
@@ -315,7 +315,7 @@ function AdminPage() {
             <h1 className="mt-1 text-3xl font-bold text-foreground">Store administration</h1>
             <p className="mt-1 text-sm text-muted-foreground">Signed in as {adminData.email}</p>
           </div>
-          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy || previewReadOnly}>
+          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy}>
             <LogOut className="h-4 w-4" /> Sign out
           </Button>
         </header>
@@ -609,7 +609,7 @@ function AdminPage() {
                     }
                     folder="products"
                     label="Product image"
-                    disabled={busy || previewReadOnly}
+                    disabled={busy}
                     onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
@@ -803,7 +803,7 @@ function AdminPage() {
                     }
                     folder="categories"
                     label="Category image"
-                    disabled={busy || previewReadOnly}
+                    disabled={busy}
                     onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
