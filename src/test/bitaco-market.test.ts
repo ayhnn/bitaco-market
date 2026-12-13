@@ -1,42 +1,84 @@
 import { describe, expect, it } from "vitest";
-import { formatIqd, PRODUCTS } from "@/data/products";
-import { calculateSubtotal, generateDemoOrderCode } from "@/lib/cart";
+import { formatIqd, type Product } from "@/data/products";
+import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
+import {
+  buildOrderMessage,
+  buildWhatsAppUrl,
+  isValidWhatsappNumber,
+  normalizeWhatsappNumber,
+} from "@/lib/whatsapp";
+
+const product: Product = {
+  id: "duhok-mountain-tomatoes",
+  name: "Duhok Mountain Tomatoes",
+  unit: "1 kg",
+  categoryId: "fresh-produce",
+  category: "Fresh Produce",
+  priceIqd: 1500,
+  description: "Fresh tomatoes.",
+  image: "local:prod-tomatoes.jpg",
+  available: true,
+  stockQuantity: 20,
+  featured: true,
+  sortOrder: 10,
+};
 
 describe("Bitaco Market storefront rules", () => {
-  it("provides at least 12 sample products with positive IQD prices", () => {
-    expect(PRODUCTS.length).toBeGreaterThanOrEqual(12);
-    for (const product of PRODUCTS) {
-      expect(product.priceIqd).toBeGreaterThan(0);
-    }
-  });
-
   it("formats prices consistently in Iraqi Dinar (IQD)", () => {
     expect(formatIqd(1500)).toBe("1,500 IQD");
     expect(formatIqd(14000)).toBe("14,000 IQD");
   });
 
-  it("calculates cart subtotal accurately", () => {
-    const tomatoes = PRODUCTS[0]!;
-    const rice = PRODUCTS[3]!;
-    const total = calculateSubtotal([
-      { product: tomatoes, quantity: 2 },
-      { product: rice, quantity: 1 },
+  it("calculates cart subtotal and delivery total accurately", () => {
+    const subtotal = calculateSubtotal([
+      { product, quantity: 2 },
+      { product: { ...product, id: "rice", priceIqd: 11500 }, quantity: 1 },
     ]);
-    expect(total).toBe(tomatoes.priceIqd * 2 + rice.priceIqd);
+    expect(subtotal).toBe(14500);
+    expect(calculateOrderTotal(subtotal, 2500)).toBe(17000);
+    expect(calculateOrderTotal(subtotal, null)).toBe(subtotal);
   });
 
-  it("generates a 4-digit numeric demo order code", () => {
-    for (let i = 0; i < 20; i++) {
-      const code = generateDemoOrderCode();
+  it("generates a 4-digit numeric order reference", () => {
+    for (let i = 0; i < 30; i++) {
+      const code = generateOrderCode();
       expect(code).toMatch(/^\d{4}$/);
-      const num = Number(code);
-      expect(num).toBeGreaterThanOrEqual(1000);
-      expect(num).toBeLessThanOrEqual(9999);
+      expect(Number(code)).toBeGreaterThanOrEqual(1000);
+      expect(Number(code)).toBeLessThanOrEqual(9999);
     }
   });
 
-  it("validates required checkout fields for cash on delivery", () => {
+  it("validates Iraqi customer phone numbers and normalizes them", () => {
+    expect(isValidWhatsappNumber("+964 750 793 2851")).toBe(true);
+    expect(normalizeWhatsappNumber("00964 750 793 2851")).toBe("9647507932851");
+    expect(isValidWhatsappNumber("12345")).toBe(false);
+  });
+
+  it("creates an encoded WhatsApp message with order details and COD", () => {
+    const order = {
+      code: "4812",
+      customer: {
+        customerName: "Karwan Ali",
+        phoneNumber: "0750 123 4567",
+        deliveryAddress: "KRO Road, Building 4, Duhok",
+      },
+      items: [{ product, quantity: 2 }],
+      subtotalIqd: 3000,
+      deliveryFeeIqd: 2500,
+      totalIqd: 5500,
+    };
+    const message = buildOrderMessage(order);
+    expect(message).toContain("Order code: #4812");
+    expect(message).toContain("Cash on delivery");
+    expect(message).toContain("Duhok Mountain Tomatoes");
+    expect(message).toContain("Total: 5,500 IQD");
+    const url = buildWhatsAppUrl("+964 750 793 2851", message);
+    expect(url).toContain("https://wa.me/9647507932851?text=");
+    expect(decodeURIComponent(url.split("?text=")[1]!)).toBe(message);
+  });
+
+  it("validates required checkout fields for COD", () => {
     const invalid = checkoutSchema.safeParse({
       customerName: "",
       phoneNumber: "123",
