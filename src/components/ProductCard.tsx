@@ -14,45 +14,52 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
 
   const handleQuickAdd = () => {
     addItem(product, 1);
-    toast.success(`Added ${product.name} to cart`);
+    toast.success("Added " + product.name + " to cart");
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-200 hover:shadow-md">
+    <article className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-200 hover:shadow-sm">
       <button
         type="button"
         onClick={() => onSelect(product)}
         className="relative aspect-square w-full overflow-hidden bg-surface text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`View details for ${product.name}`}
+        aria-label={"View details for " + product.name}
       >
         <img
           src={resolveProductImage(product.image)}
-          alt={`${product.name} (${product.unit})`}
+          alt={product.name + " (" + product.unit + ")"}
           width={816}
           height={816}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </button>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="text-xs font-medium text-muted-foreground">{product.category}</p>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">
+          {product.category}
+        </p>
         <button
           type="button"
           onClick={() => onSelect(product)}
-          className="mt-1 text-left font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+          className="mt-1 line-clamp-2 min-h-10 text-left text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:text-base"
         >
           {product.name}
         </button>
-        <p className="mt-0.5 text-xs text-muted-foreground">{product.unit}</p>
-        <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{product.description}</p>
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">{product.unit}</p>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className="text-base font-bold tabular-nums text-foreground">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+          <span className="text-sm font-bold tabular-nums text-foreground sm:text-base">
             {formatIqd(product.priceIqd)}
           </span>
-          <Button size="sm" onClick={handleQuickAdd} aria-label={`Add ${product.name} to cart`}>
-            <Plus className="h-4 w-4" />
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleQuickAdd}
+            className="h-8 gap-1.5 px-2.5"
+            aria-label={"Add " + product.name + " to cart"}
+          >
+            <Plus className="h-3.5 w-3.5" />
             Add
           </Button>
         </div>
