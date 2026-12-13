@@ -29,15 +29,15 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
 
   const handleAdd = () => {
     addItem(product, quantity);
-    toast.success(`Added ${quantity} × ${product.name} to cart`);
+    toast.success(\`Added \${quantity} × \${product.name} to cart\`);
     onClose();
     setIsOpen(true);
   };
 
   return (
     <Dialog open={Boolean(product)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl gap-0 overflow-hidden p-0 sm:grid sm:grid-cols-2">
-        <div className="aspect-square bg-surface sm:h-full">
+      <DialogContent className="max-h-[86dvh] w-[calc(100%-2rem)] max-w-lg gap-0 overflow-y-auto p-0 sm:grid sm:grid-cols-[0.9fr_1.1fr] sm:overflow-hidden">
+        <div className="h-36 bg-surface sm:h-full sm:min-h-0">
           <img
             src={resolveProductImage(product.image)}
             alt={product.name}
@@ -47,25 +47,25 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
           />
         </div>
 
-        <div className="flex flex-col p-6">
+        <div className="flex min-h-0 flex-col p-4 sm:p-5">
           <DialogHeader className="text-left">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
               {product.category}
             </p>
-            <DialogTitle className="mt-1 text-2xl">{product.name}</DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
+            <DialogTitle className="mt-1 pr-6 text-xl leading-tight">{product.name}</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
               Pack size: {product.unit}
             </DialogDescription>
           </DialogHeader>
 
-          <p className="mt-4 text-sm leading-relaxed text-foreground/85">{product.description}</p>
+          <p className="mt-3 text-sm leading-relaxed text-foreground/85">{product.description}</p>
 
-          <p className="mt-5 text-2xl font-bold tabular-nums text-foreground">
+          <p className="mt-4 text-xl font-bold tabular-nums text-foreground">
             {formatIqd(product.priceIqd)}
           </p>
 
-          <div className="mt-auto flex flex-col gap-3 pt-6">
-            <div className="flex items-center justify-between rounded-md border border-border px-3 py-1.5">
+          <div className="mt-auto flex flex-col gap-2.5 pt-4">
+            <div className="flex items-center justify-between rounded-md border border-border px-3 py-1">
               <span className="text-sm font-medium text-muted-foreground">Quantity</span>
               <div className="flex items-center gap-2">
                 <Button
@@ -94,7 +94,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
               </div>
             </div>
 
-            <Button onClick={handleAdd} className="w-full">
+            <Button onClick={handleAdd} className="h-10 w-full">
               <ShoppingBag className="h-4 w-4" />
               Add to cart · {formatIqd(product.priceIqd * quantity)}
             </Button>
