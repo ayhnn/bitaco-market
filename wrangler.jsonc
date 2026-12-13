@@ -8,6 +8,13 @@
     "SUPABASE_URL": "https://xbxgavpuenjfrlaahwnt.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_SwM9SYe8VzAV7_hGOhdg-w_vp-QNAPV"
   },
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://xbxgavpuenjfrlaahwnt.supabase.co",
+      "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_SwM9SYe8VzAV7_hGOhdg-w_vp-QNAPV",
+      "PREVIEW_READ_ONLY": "true"
+    }
+  },
   "observability": {
     "enabled": true
   }
