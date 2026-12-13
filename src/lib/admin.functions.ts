@@ -120,11 +120,11 @@ export const claimAdminAccess = createServerFn({ method: "POST" })
       throw new Error("This account is not authorized for admin access.");
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: roleError } = await supabaseAdmin
-      .from("user_roles")
-      .upsert({ user_id: context.userId, role: "admin" }, { onConflict: "user_id,role" });
-    if (roleError) throw new Error("The admin role could not be assigned.");
+    // Administrator access is granted explicitly in the database.
+    // This endpoint only verifies the existing role; it never self-assigns privileges.
+    if (!(await isAdmin(context))) {
+      throw new Error("This account has not been assigned administrator access.");
+    }
     return { isAdmin: true };
   });
 
