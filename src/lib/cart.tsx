@@ -1,24 +1,44 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PRODUCTS, type Product } from "@/data/products";
+import { isProductOrderable, maxProductQuantity, type Product } from "@/data/products";
 
 export interface CartItem {
   product: Product;
   quantity: number;
 }
 
-interface StoredCartEntry {
-  id: string;
-  quantity: number;
-}
-
-const STORAGE_KEY = "bitaco-market-cart-v1";
+const STORAGE_KEY = "bitaco-market-cart-v2";
 
 export function calculateSubtotal(items: readonly CartItem[]): number {
   return items.reduce((sum, item) => sum + item.product.priceIqd * item.quantity, 0);
 }
 
-export function generateDemoOrderCode(): string {
+export function calculateOrderTotal(subtotalIqd: number, deliveryFeeIqd: number | null): number {
+  return subtotalIqd + (deliveryFeeIqd ?? 0);
+}
+
+export function generateOrderCode(): string {
   return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function isStoredProduct(value: unknown): value is Product {
+  if (!value || typeof value !== "object") return false;
+  const product = value as Partial<Product>;
+  return (
+    typeof product.id === "string" &&
+    typeof product.name === "string" &&
+    typeof product.unit === "string" &&
+    typeof product.categoryId === "string" &&
+    typeof product.category === "string" &&
+    typeof product.priceIqd === "number" &&
+    Number.isFinite(product.priceIqd) &&
+    product.priceIqd >= 0 &&
+    typeof product.description === "string" &&
+    typeof product.image === "string" &&
+    typeof product.available === "boolean" &&
+    (typeof product.stockQuantity === "number" || product.stockQuantity === null) &&
+    typeof product.featured === "boolean" &&
+    typeof product.sortOrder === "number"
+  );
 }
 
 interface CartContextValue {
@@ -30,6 +50,7 @@ interface CartContextValue {
   addItem: (product: Product, quantity?: number) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
+  replaceItems: (items: CartItem[]) => void;
   clearCart: () => void;
 }
 
@@ -46,30 +67,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as unknown;
         if (Array.isArray(parsed)) {
-          const productById = new Map(PRODUCTS.map((p) => [p.id, p]));
           const restored: CartItem[] = [];
           for (const entry of parsed) {
+            if (!entry || typeof entry !== "object") continue;
+            const candidate = entry as { product?: unknown; quantity?: unknown };
             if (
-              typeof entry === "object" &&
-              entry !== null &&
-              typeof (entry as StoredCartEntry).id === "string" &&
-              typeof (entry as StoredCartEntry).quantity === "number" &&
-              (entry as StoredCartEntry).quantity > 0
+              isStoredProduct(candidate.product) &&
+              typeof candidate.quantity === "number" &&
+              candidate.quantity > 0
             ) {
-              const product = productById.get((entry as StoredCartEntry).id);
-              if (product) {
-                restored.push({
-                  product,
-                  quantity: Math.min(99, Math.floor((entry as StoredCartEntry).quantity)),
-                });
-              }
+              restored.push({
+                product: candidate.product,
+                quantity: Math.min(
+                  maxProductQuantity(candidate.product),
+                  Math.floor(candidate.quantity),
+                ),
+              });
             }
           }
           setItems(restored);
         }
       }
     } catch {
-      // Ignore corrupted or unavailable localStorage
+      // An unavailable or corrupted cart should never block shopping.
     } finally {
       hydratedRef.current = true;
     }
@@ -78,25 +98,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydratedRef.current) return;
     try {
-      const serialized: StoredCartEntry[] = items.map((i) => ({
-        id: i.product.id,
-        quantity: i.quantity,
-      }));
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serialized));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
-      // Ignore quota or storage errors
+      // The live cart still works when browser storage is unavailable.
     }
   }, [items]);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
-    const safeQty = Math.max(1, Math.min(99, Math.floor(quantity)));
+    if (!isProductOrderable(product)) return;
+    const safeQty = Math.max(1, Math.min(maxProductQuantity(product), Math.floor(quantity)));
     setItems((prev) => {
-      const existing = prev.find((i) => i.product.id === product.id);
+      const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
-        return prev.map((i) =>
-          i.product.id === product.id
-            ? { ...i, quantity: Math.min(99, i.quantity + safeQty) }
-            : i,
+        return prev.map((item) =>
+          item.product.id === product.id
+            ? {
+                product,
+                quantity: Math.min(maxProductQuantity(product), item.quantity + safeQty),
+              }
+            : item,
         );
       }
       return [...prev, { product, quantity: safeQty }];
@@ -105,45 +125,52 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
     if (quantity <= 0) {
-      setItems((prev) => prev.filter((i) => i.product.id !== productId));
+      setItems((prev) => prev.filter((item) => item.product.id !== productId));
       return;
     }
-    const safeQty = Math.min(99, Math.floor(quantity));
     setItems((prev) =>
-      prev.map((i) => (i.product.id === productId ? { ...i, quantity: safeQty } : i)),
+      prev.map((item) =>
+        item.product.id === productId
+          ? {
+              ...item,
+              quantity: Math.min(maxProductQuantity(item.product), Math.floor(quantity)),
+            }
+          : item,
+      ),
     );
   }, []);
 
   const removeItem = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((i) => i.product.id !== productId));
+    setItems((prev) => prev.filter((item) => item.product.id !== productId));
   }, []);
 
-  const clearCart = useCallback(() => {
-    setItems([]);
+  const replaceItems = useCallback((nextItems: CartItem[]) => {
+    setItems(nextItems);
   }, []);
+
+  const clearCart = useCallback(() => setItems([]), []);
 
   const value = useMemo<CartContextValue>(
     () => ({
       items,
-      itemCount: items.reduce((sum, i) => sum + i.quantity, 0),
+      itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
       subtotalIqd: calculateSubtotal(items),
       isOpen,
       setIsOpen,
       addItem,
       updateQuantity,
       removeItem,
+      replaceItems,
       clearCart,
     }),
-    [items, isOpen, addItem, updateQuantity, removeItem, clearCart],
+    [items, isOpen, addItem, updateQuantity, removeItem, replaceItems, clearCart],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart(): CartContextValue {
-  const ctx = useContext(CartContext);
-  if (!ctx) {
-    throw new Error("useCart must be used within a CartProvider");
-  }
-  return ctx;
+  const context = useContext(CartContext);
+  if (!context) throw new Error("useCart must be used within a CartProvider");
+  return context;
 }

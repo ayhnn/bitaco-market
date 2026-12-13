@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797159055064,
+      "tag": "0000_create_bitaco_ordering_catalog",
+      "breakpoints": true
+    }
+  ]
+}
