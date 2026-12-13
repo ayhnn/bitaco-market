@@ -86,3 +86,6 @@ export function isProductOrderable(product: Product): boolean {
 export function maxProductQuantity(product: Product): number {
   return Math.max(1, Math.min(99, product.stockQuantity ?? 99));
 }
+
+// Public store contact used until the admin settings record is configured.
+export const DEFAULT_STORE_WHATSAPP = "9647507932851";
