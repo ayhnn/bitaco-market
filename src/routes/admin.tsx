@@ -74,6 +74,7 @@ function adminImagePreview(value: string) {
 }
 
 function AdminPage() {
+  const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [adminData, setAdminData] = useState<AdminData | null>(null);
@@ -278,7 +279,7 @@ function AdminPage() {
                 {authError}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={busy || imageUploading}>
+            <Button type="submit" className="w-full" disabled={busy || imageUploading || previewReadOnly}>
               {busy ? "Signing in…" : "Sign in"}
             </Button>
           </form>
@@ -314,10 +315,16 @@ function AdminPage() {
             <h1 className="mt-1 text-3xl font-bold text-foreground">Store administration</h1>
             <p className="mt-1 text-sm text-muted-foreground">Signed in as {adminData.email}</p>
           </div>
-          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy}>
+          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy || previewReadOnly}>
             <LogOut className="h-4 w-4" /> Sign out
           </Button>
         </header>
+
+        {previewReadOnly && (
+          <div role="status" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            <strong>Preview mode — read only.</strong> You can inspect and edit forms locally and test photo uploads, but product, category, and store-setting changes cannot be saved to the live market.
+          </div>
+        )}
 
         <nav aria-label="Administration sections" className="mt-6 flex flex-wrap gap-2">
           {(["products", "categories", "settings"] as const).map((item) => (
@@ -462,7 +469,7 @@ function AdminPage() {
                       variant="ghost"
                       aria-label={`Delete ${product.name}`}
                       onClick={() => void handleDeleteProduct(product.id)}
-                      disabled={busy}
+                      disabled={busy || previewReadOnly}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
@@ -602,7 +609,7 @@ function AdminPage() {
                     }
                     folder="products"
                     label="Product image"
-                    disabled={busy}
+                    disabled={busy || previewReadOnly}
                     onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
@@ -652,7 +659,7 @@ function AdminPage() {
                     />{" "}
                     Featured product
                   </label>
-                  <Button type="submit" className="w-full" disabled={busy}>
+                  <Button type="submit" className="w-full" disabled={busy || previewReadOnly}>
                     <Save className="h-4 w-4" /> Save product
                   </Button>
                 </form>
@@ -716,7 +723,7 @@ function AdminPage() {
                       variant="ghost"
                       aria-label={`Delete ${category.name}`}
                       onClick={() => void handleDeleteCategory(category.id)}
-                      disabled={busy}
+                      disabled={busy || previewReadOnly}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
@@ -796,7 +803,7 @@ function AdminPage() {
                     }
                     folder="categories"
                     label="Category image"
-                    disabled={busy}
+                    disabled={busy || previewReadOnly}
                     onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
@@ -825,7 +832,7 @@ function AdminPage() {
                     />{" "}
                     Visible in storefront
                   </label>
-                  <Button type="submit" className="w-full" disabled={busy}>
+                  <Button type="submit" className="w-full" disabled={busy || previewReadOnly}>
                     <Save className="h-4 w-4" /> Save category
                   </Button>
                 </form>
@@ -956,7 +963,7 @@ function AdminPage() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <Button type="submit" disabled={busy || imageUploading}>
+                <Button type="submit" disabled={busy || imageUploading || previewReadOnly}>
                   <Save className="h-4 w-4" /> Save store settings
                 </Button>
               </div>
