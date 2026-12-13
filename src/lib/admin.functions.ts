@@ -81,6 +81,9 @@ async function isAdmin(context: AuthContext): Promise<boolean> {
 }
 
 async function requireAdmin(context: AuthContext) {
+  if (process.env["PREVIEW_READ_ONLY"] === "true") {
+    throw new Error("This preview is read-only. Changes are not saved to the live market.");
+  }
   if (!(await isAdmin(context))) throw new Error("You are not authorized to manage the market.");
 }
 
@@ -116,7 +119,8 @@ export const claimAdminAccess = createServerFn({ method: "POST" })
       error,
     } = await context.supabase.auth.getUser();
     const email = user?.email?.toLowerCase() ?? "";
-    if (error || !email || !allowedEmails.includes(email)) {
+    const previewReadOnly = process.env["PREVIEW_READ_ONLY"] === "true";
+    if (error || !email || (!previewReadOnly && !allowedEmails.includes(email))) {
       throw new Error("This account is not authorized for admin access.");
     }
 
