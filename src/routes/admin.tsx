@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { Category, Product, StoreSettings } from "@/data/products";
+import { resolveProductImage, type Category, type Product, type StoreSettings } from "@/data/products";
 import {
   claimAdminAccess,
   deleteCategory,
@@ -266,7 +266,7 @@ function AdminPage() {
               <div className="mt-4 divide-y divide-border">
                 {products.map((product) => (
                   <div key={product.id} className="flex items-center gap-3 py-3">
-                    <img src={product.image} alt="" className="h-12 w-12 rounded-md border border-border bg-surface object-cover" />
+                    {(product.image.startsWith("local:") || product.image.startsWith("https://")) ? <img src={resolveProductImage(product.image)} alt="" className="h-12 w-12 rounded-md border border-border bg-surface object-cover" /> : <div className="h-12 w-12 rounded-md border border-border bg-surface" aria-hidden /> }
                     <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{product.name}</p><p className="text-xs text-muted-foreground">{product.priceIqd.toLocaleString("en-US")} IQD · {product.available ? "Available" : "Unavailable"}</p></div>
                     <Button type="button" size="sm" variant="outline" onClick={() => setProductDraft({ id: product.id, categoryId: product.categoryId, name: product.name, unit: product.unit, priceIqd: product.priceIqd, description: product.description, image: product.image, available: product.available, stockQuantity: product.stockQuantity, featured: product.featured, sortOrder: product.sortOrder })}>Edit</Button>
                     <Button type="button" size="icon" variant="ghost" aria-label={`Delete ${product.name}`} onClick={() => void handleDeleteProduct(product.id)} disabled={busy}><Trash2 className="h-4 w-4 text-destructive" /></Button>
