@@ -153,22 +153,19 @@ export const getAdminData = createServerFn({ method: "GET" })
       throw new Error("Admin data could not be loaded.");
     }
 
-    const { signImagePaths } = await import("@/lib/images.server");
-    const categories = await signImagePaths(
-      categoriesResult.data.map(
-        (row): Category => ({
-          id: row.id,
-          name: row.name,
-          description: row.description,
-          image: row.image,
-          sortOrder: row.sort_order,
-          isActive: row.is_active,
-        }),
-      ),
-    );
+    // Keep the original storage path in the admin editor. Signed URLs expire and must
+    // never be written back as permanent product/category image values.
+    const categories: Category[] = categoriesResult.data.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      image: row.image,
+      sortOrder: row.sort_order,
+      isActive: row.is_active,
+    }));
     const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-    const products = await signImagePaths(
-      productsResult.data.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
+    const products = productsResult.data.map((row) =>
+      mapProduct(row, categoryNames.get(row.category_id) ?? ""),
     );
     const settingsRow = settingsResult.data;
     const settings: StoreSettings = {
