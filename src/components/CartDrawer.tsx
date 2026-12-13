@@ -20,7 +20,7 @@ export function CartDrawer() {
       <SheetContent className="flex w-full flex-col p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border px-6 py-5 text-left">
           <SheetTitle className="text-xl">Your Cart ({itemCount})</SheetTitle>
-          <SheetDescription>Cash on delivery in Duhok · Demo storefront</SheetDescription>
+          <SheetDescription>Cash on delivery in Duhok</SheetDescription>
         </SheetHeader>
 
         {items.length === 0 ? (
@@ -30,7 +30,7 @@ export function CartDrawer() {
             </div>
             <h3 className="mt-4 text-lg font-semibold text-foreground">Your cart is empty</h3>
             <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-              Add fresh produce, pantry staples, or household essentials to try the demo checkout.
+              Add fresh produce, pantry staples, or household essentials to start your order.
             </p>
             <Button asChild className="mt-6" onClick={() => setIsOpen(false)}>
               <Link to="/shop" search={{ category: undefined, q: undefined }}>
