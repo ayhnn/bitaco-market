@@ -36,8 +36,8 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
 
   return (
     <Dialog open={Boolean(product)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[86dvh] w-[calc(100%-2rem)] max-w-lg gap-0 overflow-y-auto p-0 sm:grid sm:grid-cols-[0.9fr_1.1fr] sm:overflow-hidden">
-        <div className="h-36 bg-surface sm:h-full sm:min-h-0">
+      <DialogContent className="max-h-[76dvh] w-[calc(100%-2rem)] max-w-sm gap-0 overflow-y-auto rounded-xl p-0 sm:max-h-[82dvh] sm:max-w-2xl sm:grid sm:grid-cols-[0.85fr_1.15fr] sm:overflow-hidden">
+        <div className="h-32 bg-surface sm:h-full sm:min-h-[22rem]">
           <img
             src={resolveProductImage(product.image)}
             alt={product.name}
@@ -47,32 +47,36 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
           />
         </div>
 
-        <div className="flex min-h-0 flex-col p-4 sm:p-5">
+        <div className="flex min-h-0 flex-col p-3.5 sm:p-6">
           <DialogHeader className="text-left">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
               {product.category}
             </p>
-            <DialogTitle className="mt-1 pr-6 text-xl leading-tight">{product.name}</DialogTitle>
+            <DialogTitle className="mt-1 pr-6 text-lg leading-tight sm:text-2xl">
+              {product.name}
+            </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Pack size: {product.unit}
+              {product.unit}
             </DialogDescription>
           </DialogHeader>
 
-          <p className="mt-3 text-sm leading-relaxed text-foreground/85">{product.description}</p>
+          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:mt-4 sm:text-sm">
+            {product.description}
+          </p>
 
-          <p className="mt-4 text-xl font-bold tabular-nums text-foreground">
+          <p className="mt-3 text-lg font-bold tabular-nums text-foreground sm:mt-5 sm:text-2xl">
             {formatIqd(product.priceIqd)}
           </p>
 
-          <div className="mt-auto flex flex-col gap-2.5 pt-4">
-            <div className="flex items-center justify-between rounded-md border border-border px-3 py-1">
-              <span className="text-sm font-medium text-muted-foreground">Quantity</span>
-              <div className="flex items-center gap-2">
+          <div className="mt-3 flex flex-col gap-2.5 sm:mt-auto sm:pt-6">
+            <div className="flex items-center justify-between rounded-md border border-border px-2.5 py-0.5">
+              <span className="text-xs font-medium text-muted-foreground">Quantity</span>
+              <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7"
+                  className="h-8 w-8"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
                 >
@@ -85,7 +89,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7"
+                  className="h-8 w-8"
                   onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                   aria-label="Increase quantity"
                 >
@@ -94,7 +98,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
               </div>
             </div>
 
-            <Button onClick={handleAdd} className="h-10 w-full">
+            <Button onClick={handleAdd} className="h-10 w-full text-sm">
               <ShoppingBag className="h-4 w-4" />
               Add to cart · {formatIqd(product.priceIqd * quantity)}
             </Button>
