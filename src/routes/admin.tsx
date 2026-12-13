@@ -80,6 +80,7 @@ function AdminPage() {
   const [section, setSection] = useState<Section>("products");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
@@ -277,7 +278,7 @@ function AdminPage() {
                 {authError}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={busy}>
+            <Button type="submit" className="w-full" disabled={busy || imageUploading}>
               {busy ? "Signing in…" : "Sign in"}
             </Button>
           </form>
@@ -393,7 +394,7 @@ function AdminPage() {
                       sortOrder: products.length * 10,
                     })
                   }
-                  disabled={busy || categories.length === 0}
+                  disabled={busy || imageUploading || categories.length === 0}
                 >
                   <Plus className="h-4 w-4" /> Add product
                 </Button>
@@ -602,6 +603,7 @@ function AdminPage() {
                     folder="products"
                     label="Product image"
                     disabled={busy}
+                    onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
                     <Label htmlFor="product-stock">
@@ -795,6 +797,7 @@ function AdminPage() {
                     folder="categories"
                     label="Category image"
                     disabled={busy}
+                    onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
                     <Label htmlFor="category-sort">Sort order</Label>
@@ -953,7 +956,7 @@ function AdminPage() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <Button type="submit" disabled={busy}>
+                <Button type="submit" disabled={busy || imageUploading}>
                   <Save className="h-4 w-4" /> Save store settings
                 </Button>
               </div>
