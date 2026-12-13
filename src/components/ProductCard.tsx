@@ -1,8 +1,8 @@
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { formatIqd, type Product } from "@/data/products";
-import { useCart } from "@/lib/cart";
+import { formatIqd, resolveProductImage, type Product } from "@/data/products";
+import { useCartActions } from "@/lib/cart";
 
 interface ProductCardProps {
   product: Product;
@@ -10,7 +10,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onSelect }: ProductCardProps) {
-  const { addItem } = useCart();
+  const { addItem } = useCartActions();
 
   const handleQuickAdd = () => {
     addItem(product, 1);
@@ -18,7 +18,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card transition-shadow duration-200 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-200 hover:shadow-md">
       <button
         type="button"
         onClick={() => onSelect(product)}
@@ -26,7 +26,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         aria-label={`View details for ${product.name}`}
       >
         <img
-          src={product.image}
+          src={resolveProductImage(product.image)}
           alt={`${product.name} (${product.unit})`}
           width={816}
           height={816}
@@ -35,7 +35,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         />
       </button>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <p className="text-xs font-medium text-muted-foreground">{product.category}</p>
         <button
           type="button"
