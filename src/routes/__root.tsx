@@ -82,15 +82,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bitaco Market — Duhok Local Market Demo" },
+      { title: "Bitaco Market — Duhok Local Market" },
       {
         name: "description",
-        content: "Demo online storefront for Bitaco Market in Duhok, Iraq. Groceries and household essentials priced in IQD.",
+        content: "Shop groceries and household essentials from Bitaco Market in Duhok, Iraq. Prices are shown in IQD.",
       },
-      { property: "og:title", content: "Bitaco Market — Duhok Local Market Demo" },
+      { property: "og:title", content: "Bitaco Market — Duhok Local Market" },
       {
         property: "og:description",
-        content: "Demo online storefront for Bitaco Market in Duhok, Iraq. Groceries and household essentials priced in IQD.",
+        content: "Shop groceries and household essentials from Bitaco Market in Duhok, Iraq. Prices are shown in IQD.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
