@@ -1,44 +1,54 @@
 # Bitaco Market
 
-Build a polished, responsive demo e-commerce website for "Bitaco Market", a local market in Duhok, Iraq.
+A mobile-first grocery and household shopping website for Bitaco Market in Duhok, Iraq. Prices are shown in Iraqi dinars (IQD). Customers prepare orders in the site and submit them through WhatsApp; payment is cash on delivery.
 
-IMPORTANT: This is a working visual/demo storefront, not a production payment system. Use English throughout. Currency is Iraqi dinar (IQD). Brand palette: deep green, black, and white. Make it look modern, trustworthy, premium, and easy to use on mobile.
+## Current features
 
-Core experience:
-- Homepage with a strong hero section, clear "Shop now" CTA, featured categories, popular products, promotional banner, and footer.
-- Product catalog with at least 12 realistic sample grocery/household products, each with name, category, price in IQD, short description, and attractive product imagery (use appropriate royalty-free/remote image URLs or generated visual assets if available; avoid broken images).
-- Search, category filters, product cards, product detail view or quick-add, and responsive navigation.
-- Shopping cart with quantity controls, remove item, subtotal, and empty-cart state.
-- Checkout form fields: customer name, phone number, and delivery address. Cash on delivery only; do not request card details.
-- On order submission, validate required fields, generate a random 4-digit order code, and show a clear order confirmation screen. Explain that this is a demo order and display a WhatsApp contact CTA with a placeholder number that is clearly marked for replacement; do not actually send messages or claim an order was transmitted.
-- Include an easy-to-find "Demo store" notice and a simple "Add products later" friendly design approach.
-- Use realistic sample inventory and consistent IQD formatting. Do not invent a real phone number, address, delivery fee, or business hours.
+- Responsive storefront with product search and category filtering.
+- Product details and a persistent shopping cart.
+- Cash-on-delivery checkout with a four-digit order reference.
+- WhatsApp click-to-chat message containing customer details, items, subtotal, and delivery fee.
+- Copy-order-details fallback when WhatsApp is unavailable.
+- Shared catalog and store settings backed by Supabase.
 
-Design:
-- High-quality contemporary grocery storefront, generous whitespace, strong typography, clean product imagery, subtle hover/micro-interactions, accessible contrast.
-- Mobile-first and fully responsive.
-- Add About, Contact, and Delivery information sections/pages with placeholder wording clearly identified where business-specific details are unknown.
-- Ensure all primary buttons and interactions work. Persist cart locally if practical.
-- Avoid unnecessary login, subscriptions, online payments, or paid external services.
-Deliver a complete, polished first version and then summarize what was built and any remaining setup needed.
+Opening WhatsApp does not submit an order by itself. The customer must press **Send** in WhatsApp.
 
-This project was built with [Lovable](https://lovable.dev).
+## Stack
 
-## Build with Lovable
+- React, TypeScript, TanStack Start, and Vite.
+- Supabase for authentication, catalog data, settings, and product-image storage.
+- Cloudflare-compatible Nitro output for hosting.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/76329e6d-214b-4d66-8702-7519ff3a25f1).
+## Local development
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requires Bun and Node.js.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
+
+Run verification:
+
+```sh
+bun run test
+bun run build
+```
+
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in the values locally.
+
+- `SUPABASE_URL`: Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only service role key for private image operations. Never prefix this with `VITE_`.
+- `ADMIN_EMAILS`: comma-separated allowlist for initial administrator access.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: optional build-time equivalents for the browser client.
+
+Set the matching variables in Cloudflare Pages for both Preview and Production environments. Keep service-role credentials server-side and never commit `.env`.
+
+The current Supabase project must be active and have the schema in `drizzle/migrations` applied before the shared catalog and administrator functions can work.
+
+## Order contact
+
+The WhatsApp fallback number is defined in `src/data/products.ts` and can later be replaced by the number stored in the Supabase `store_settings` record.
