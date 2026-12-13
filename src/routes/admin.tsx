@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { LogOut, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -87,6 +87,14 @@ function AdminPage() {
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings | null>(null);
   const [productQuery, setProductQuery] = useState("");
+  const productEditorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!productDraft || typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      productEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
+  }, [productDraft]);
 
   const refreshAdminData = useCallback(async () => {
     let result = await getAdminData();
@@ -485,7 +493,7 @@ function AdminPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+            <div ref={productEditorRef} className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-bold text-foreground">
                   {productDraft ? "Edit product" : "Product details"}
