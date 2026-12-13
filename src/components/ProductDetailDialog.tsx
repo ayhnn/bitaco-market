@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatIqd, type Product } from "@/data/products";
-import { useCart } from "@/lib/cart";
+import { formatIqd, resolveProductImage, type Product } from "@/data/products";
+import { useCartActions } from "@/lib/cart";
 
 interface ProductDetailDialogProps {
   product: Product | null;
@@ -18,7 +18,7 @@ interface ProductDetailDialogProps {
 }
 
 export function ProductDetailDialog({ product, onClose }: ProductDetailDialogProps) {
-  const { addItem, setIsOpen } = useCart();
+  const { addItem, setIsOpen } = useCartActions();
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
       <DialogContent className="max-w-xl gap-0 overflow-hidden p-0 sm:grid sm:grid-cols-2">
         <div className="aspect-square bg-surface sm:h-full">
           <img
-            src={product.image}
+            src={resolveProductImage(product.image)}
             alt={product.name}
             width={816}
             height={816}
