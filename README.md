@@ -28,7 +28,9 @@ bun install
 bun run dev
 ```
 
-Run verification:
+Automated verification runs the test suite and production build on pushes to the work branches and on pull requests.
+
+Run verification locally:
 
 ```sh
 bun run test
