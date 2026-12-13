@@ -29,7 +29,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
 
   const handleAdd = () => {
     addItem(product, quantity);
-    toast.success(\`Added \${quantity} × \${product.name} to cart\`);
+    toast.success("Added " + quantity + " × " + product.name + " to cart");
     onClose();
     setIsOpen(true);
   };
