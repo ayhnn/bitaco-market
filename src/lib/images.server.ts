@@ -1,4 +1,22 @@
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
+// The product-images bucket is public, so public object URLs are sufficient.
+// Upload and mutation permissions remain protected by the bucket's RLS policies.
+let storageClient: ReturnType<typeof createClient<Database>> | undefined;
+
+function getStorageClient() {
+  if (storageClient) return storageClient;
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) {
+    throw new Error("Supabase storage is not configured for this deployment.");
+  }
+  storageClient = createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+  });
+  return storageClient;
+}
 
 export async function signImagePaths<T extends { image: string }>(items: T[]): Promise<T[]> {
   const paths = [
@@ -10,16 +28,12 @@ export async function signImagePaths<T extends { image: string }>(items: T[]): P
   ];
   if (paths.length === 0) return items;
 
-  const { data, error } = await supabaseAdmin.storage
-    .from("product-images")
-    .createSignedUrls(paths, 60 * 60);
-  if (error) throw new Error("Product images could not be loaded.");
-
-  const signedByPath = new Map(
-    data.filter((entry) => entry.signedUrl).map((entry) => [entry.path, entry.signedUrl]),
+  const storage = getStorageClient().storage.from("product-images");
+  const publicUrls = new Map(
+    paths.map((path) => [path, storage.getPublicUrl(path).data.publicUrl]),
   );
   return items.map((item) => ({
     ...item,
-    image: signedByPath.get(item.image) ?? item.image,
+    image: publicUrls.get(item.image) ?? item.image,
   }));
 }
