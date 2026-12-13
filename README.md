@@ -9,48 +9,55 @@ A mobile-first grocery and household shopping website for Bitaco Market in Duhok
 - Cash-on-delivery checkout with a four-digit order reference.
 - WhatsApp click-to-chat message containing customer details, items, subtotal, and delivery fee.
 - Copy-order-details fallback when WhatsApp is unavailable.
-- Shared catalog and store settings backed by Supabase.
+- Supabase-backed catalog, store settings, and protected administrator functions.
+- Protected administration page at `/admin` for products, categories, and store settings.
 
 Opening WhatsApp does not submit an order by itself. The customer must press **Send** in WhatsApp.
 
 ## Stack
 
 - React, TypeScript, TanStack Start, and Vite.
+- Cloudflare Vite plugin and Wrangler for Cloudflare Workers.
 - Supabase for authentication, catalog data, settings, and product-image storage.
-- Cloudflare-compatible Nitro output for hosting.
 
 ## Local development
 
-Requires Bun and Node.js.
+Requires Bun and a supported Node.js version.
 
 ```sh
 bun install
 bun run dev
 ```
 
-Automated verification runs the test suite and production build on pushes to the work branches and on pull requests.
-
-Run verification locally:
+Run checks:
 
 ```sh
 bun run test
 bun run build
+bun run preview
+```
+
+Deploy only after Supabase credentials and the Cloudflare environment are configured and the site has been reviewed:
+
+```sh
+bun run deploy
 ```
 
 ## Environment variables
 
-Copy `.env.example` to `.env` and fill in the values locally.
+Copy `.env.example` to `.env` for local development and fill in the values.
 
-- `SUPABASE_URL`: Supabase project URL.
-- `SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key.
-- `SUPABASE_SERVICE_ROLE_KEY`: server-only service role key for private image operations. Never prefix this with `VITE_`.
+- `VITE_SUPABASE_URL`: public Supabase project URL used by the browser build.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: public Supabase publishable/anon key used by the browser build.
+- `SUPABASE_URL`: server-side Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY`: server-side publishable key for authenticated requests.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only service-role key for private image operations. Never prefix this with `VITE_`.
 - `ADMIN_EMAILS`: comma-separated allowlist for initial administrator access.
-- `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`: optional build-time equivalents for the browser client.
 
-Set the matching variables in Cloudflare Pages for both Preview and Production environments. Keep service-role credentials server-side and never commit `.env`.
+Set browser `VITE_*` values as build variables and server values as Worker secrets/vars. Never commit real secrets or an actual `.env` file.
 
-The current Supabase project must be active and have the schema in `drizzle/migrations` applied before the shared catalog and administrator functions can work.
+The database must be active and have the SQL migration in `drizzle/migrations/0000_create_bitaco_ordering_catalog.sql` applied before the live catalog, administrator login, and product storage can work.
 
 ## Order contact
 
-The WhatsApp fallback number is defined in `src/data/products.ts` and can later be replaced by the number stored in the Supabase `store_settings` record.
+The WhatsApp fallback number is defined in `src/data/products.ts`. The value saved in the Supabase `store_settings` record takes precedence when configured.
