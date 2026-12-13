@@ -64,7 +64,9 @@ export function ImageUpload({
           ?.toLowerCase()
           .replace(/[^a-z0-9]/g, "") || "jpg";
       const safeFolder = folder === "products" ? "products" : "categories";
-      const path = `${safeFolder}/${crypto.randomUUID()}.${extension}`;
+      const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
+      const uploadFolder = previewReadOnly ? "preview/" + safeFolder : safeFolder;
+      const path = uploadFolder + "/" + crypto.randomUUID() + "." + extension;
       const { error } = await supabase.storage
         .from("product-images")
         .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
