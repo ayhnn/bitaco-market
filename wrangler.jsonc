@@ -4,6 +4,10 @@
   "main": "src/server.ts",
   "compatibility_date": "2026-12-13",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "SUPABASE_URL": "https://xbxgavpuenjfrlaahwnt.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_SwM9SYe8VzAV7_hGOhdg-w_vp-QNAPV"
+  },
   "observability": {
     "enabled": true
   }
