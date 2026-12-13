@@ -8,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatIqd } from "@/data/products";
+import { formatIqd, resolveProductImage } from "@/data/products";
 import { useCart } from "@/lib/cart";
 
 export function CartDrawer() {
@@ -18,8 +18,8 @@ export function CartDrawer() {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetContent className="flex w-full flex-col p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border px-6 py-5 text-left">
-          <SheetTitle className="text-xl">Your Cart ({itemCount})</SheetTitle>
+        <SheetHeader className="border-b border-border px-5 py-4 text-left">
+          <SheetTitle className="text-lg">Your Cart ({itemCount})</SheetTitle>
           <SheetDescription>Cash on delivery in Duhok</SheetDescription>
         </SheetHeader>
 
@@ -40,11 +40,11 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-border overflow-y-auto px-6">
+            <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
               {items.map(({ product, quantity }) => (
                 <li key={product.id} className="flex gap-4 py-4">
                   <img
-                    src={product.image}
+                    src={resolveProductImage(product.image)}
                     alt={product.name}
                     width={816}
                     height={816}
@@ -97,7 +97,7 @@ export function CartDrawer() {
               ))}
             </ul>
 
-            <div className="border-t border-border bg-surface px-6 py-5">
+            <div className="border-t border-border bg-surface px-5 py-4">
               <div className="flex items-center justify-between text-base font-semibold text-foreground">
                 <span>Subtotal</span>
                 <span className="tabular-nums">{formatIqd(subtotalIqd)}</span>

@@ -10,7 +10,7 @@ export function SiteHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinkClass =
-    "text-sm font-medium text-foreground/80 transition-colors hover:text-primary [&.active]:text-primary [&.active]:font-semibold";
+    "rounded-md px-2.5 py-2 text-sm font-medium text-foreground/75 transition-colors hover:bg-secondary hover:text-primary [&.active]:bg-secondary [&.active]:text-primary [&.active]:font-semibold";
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
@@ -30,7 +30,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
           <Link to="/" className={navLinkClass}>Home</Link>
           <Link to="/shop" search={{ category: undefined, q: undefined }} className={navLinkClass}>Shop</Link>
           <Link to="/delivery" className={navLinkClass}>Delivery</Link>
@@ -62,7 +62,7 @@ export function SiteHeader() {
             </SheetTrigger>
             <SheetContent side="left" className="w-72">
               <SheetHeader className="text-left"><SheetTitle>Bitaco Market</SheetTitle></SheetHeader>
-              <nav aria-label="Mobile navigation" className="mt-6 flex flex-col gap-4">
+              <nav aria-label="Mobile navigation" className="mt-6 flex flex-col gap-1">
                 <Link to="/" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Home</Link>
                 <Link to="/shop" search={{ category: undefined, q: undefined }} onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Shop</Link>
                 <Link to="/delivery" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Delivery</Link>

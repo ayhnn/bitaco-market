@@ -55,6 +55,11 @@ interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
+type CartActions = Pick<
+  CartContextValue,
+  "setIsOpen" | "addItem" | "updateQuantity" | "removeItem" | "replaceItems" | "clearCart"
+>;
+const CartActionsContext = createContext<CartActions | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -150,6 +155,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setItems([]), []);
 
+  const actions = useMemo<CartActions>(
+    () => ({
+      setIsOpen,
+      addItem,
+      updateQuantity,
+      removeItem,
+      replaceItems,
+      clearCart,
+    }),
+    [setIsOpen, addItem, updateQuantity, removeItem, replaceItems, clearCart],
+  );
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -166,11 +183,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items, isOpen, addItem, updateQuantity, removeItem, replaceItems, clearCart],
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartActionsContext.Provider value={actions}>
+      <CartContext.Provider value={value}>{children}</CartContext.Provider>
+    </CartActionsContext.Provider>
+  );
 }
 
 export function useCart(): CartContextValue {
   const context = useContext(CartContext);
   if (!context) throw new Error("useCart must be used within a CartProvider");
+  return context;
+}
+
+export function useCartActions(): CartActions {
+  const context = useContext(CartActionsContext);
+  if (!context) throw new Error("useCartActions must be used within a CartProvider");
   return context;
 }

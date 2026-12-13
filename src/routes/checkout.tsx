@@ -113,9 +113,9 @@ function CheckoutPage() {
       : formatIqd(confirmedOrder.totalIqd);
 
     return (
-      <div className="bg-surface py-12 sm:py-16">
+      <div className="bg-background py-10 sm:py-12">
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
-          <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center gap-3 text-primary">
               <CheckCircle2 className="h-7 w-7 shrink-0" />
               <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Order request prepared</h1>
@@ -205,13 +205,13 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="bg-surface py-10 sm:py-14">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <div className="bg-surface py-8 sm:py-12">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <h1 className="text-3xl font-bold text-foreground sm:text-4xl">Checkout</h1>
         <p className="mt-2 text-muted-foreground">Cash on delivery only. No card or online payment is required.</p>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-12">
-          <form onSubmit={handleSubmit} noValidate className="space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8 lg:col-span-7">
+        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7">
             <div className="flex items-start gap-2.5 rounded-md bg-secondary p-3.5 text-xs text-secondary-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>Your order message will be prepared for WhatsApp. The order is submitted only when you press Send in WhatsApp.</p>
@@ -246,7 +246,7 @@ function CheckoutPage() {
             <Button type="submit" size="lg" className="w-full">Prepare WhatsApp order · {formatIqd(subtotalIqd)}</Button>
           </form>
 
-          <aside className="rounded-lg border border-border bg-card p-6 lg:col-span-5 lg:self-start">
+          <aside className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-5 lg:self-start">
             <h2 className="text-lg font-bold text-foreground">Order summary</h2>
             <ul className="mt-4 divide-y divide-border text-sm">
               {items.map(({ product, quantity }) => (

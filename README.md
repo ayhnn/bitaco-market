@@ -10,7 +10,7 @@ A mobile-first grocery and household shopping website for Bitaco Market in Duhok
 - WhatsApp click-to-chat message containing customer details, items, subtotal, and delivery fee.
 - Copy-order-details fallback when WhatsApp is unavailable.
 - Supabase-backed catalog, store settings, and protected administrator functions.
-- Protected administration page at `/admin` for products, categories, and store settings.
+- Protected administration page at `/admin` for products, categories, store settings, and image uploads.
 
 Opening WhatsApp does not submit an order by itself. The customer must press **Send** in WhatsApp.
 
@@ -57,6 +57,7 @@ Copy `.env.example` to `.env` for local development and fill in the values.
 Set browser `VITE_*` values as build variables and server values as Worker secrets/vars. Never commit real secrets or an actual `.env` file.
 
 The database must be active and have the SQL migration in `drizzle/migrations/0000_create_bitaco_ordering_catalog.sql` applied before the live catalog, administrator login, and product storage can work.
+Create the public Supabase Storage bucket named `product-images`; administrators can upload JPEG, PNG, WebP, or AVIF images up to 5 MB from `/admin`.
 
 ## Order contact
 

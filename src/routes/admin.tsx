@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { resolveProductImage, type Category, type Product, type StoreSettings } from "@/data/products";
+import { getAdminImageUrl, ImageUploadField } from "@/components/admin/ImageUploadField";
+import type { Category, Product, StoreSettings } from "@/data/products";
 import {
   claimAdminAccess,
   deleteCategory,
@@ -58,6 +59,7 @@ function AdminPage() {
   const [section, setSection] = useState<Section>("products");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
@@ -132,6 +134,10 @@ function AdminPage() {
   const saveProductDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!productDraft) return;
+    if (imageUploading) {
+      toast.error("Wait for the image upload to finish before saving.");
+      return;
+    }
     setBusy(true);
     try {
       await saveProduct(productDraft);
@@ -148,6 +154,10 @@ function AdminPage() {
   const saveCategoryDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!categoryDraft) return;
+    if (imageUploading) {
+      toast.error("Wait for the image upload to finish before saving.");
+      return;
+    }
     setBusy(true);
     try {
       await saveCategory(categoryDraft);
@@ -237,47 +247,47 @@ function AdminPage() {
   const products = adminData.products;
 
   return (
-    <main className="bg-surface px-4 py-8 sm:py-12">
+    <main className="bg-surface px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Bitaco Market</p>
             <h1 className="mt-1 text-3xl font-bold text-foreground">Store administration</h1>
             <p className="mt-1 text-sm text-muted-foreground">Signed in as {adminData.email}</p>
           </div>
-          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy}><LogOut className="h-4 w-4" /> Sign out</Button>
+          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy || imageUploading}><LogOut className="h-4 w-4" /> Sign out</Button>
         </header>
 
-        <nav aria-label="Administration sections" className="mt-6 flex flex-wrap gap-2">
+        <nav aria-label="Administration sections" className="mt-5 flex w-fit flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
           {(["products", "categories", "settings"] as const).map((item) => (
-            <Button key={item} type="button" size="sm" variant={section === item ? "default" : "outline"} onClick={() => { setSection(item); setProductDraft(null); setCategoryDraft(null); }}>
+            <Button key={item} type="button" size="sm" variant={section === item ? "default" : "outline"} onClick={() => { setSection(item); setProductDraft(null); setCategoryDraft(null); }} disabled={busy || imageUploading}>
               {item === "products" ? "Products" : item === "categories" ? "Categories" : "Store settings"}
             </Button>
           ))}
         </nav>
 
         {section === "products" && (
-          <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+          <section className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
               <div className="flex items-center justify-between gap-3">
                 <div><h2 className="text-lg font-bold text-foreground">Products</h2><p className="text-xs text-muted-foreground">{products.length} products</p></div>
-                <Button type="button" size="sm" onClick={() => setProductDraft({ id: "", categoryId: categories[0]?.id ?? "", name: "", unit: "1 pcs", priceIqd: 0, description: "", image: "", available: true, stockQuantity: null, featured: false, sortOrder: products.length * 10 })} disabled={busy || categories.length === 0}><Plus className="h-4 w-4" /> Add product</Button>
+                <Button type="button" size="sm" onClick={() => setProductDraft({ id: "", categoryId: categories[0]?.id ?? "", name: "", unit: "1 pcs", priceIqd: 0, description: "", image: "", available: true, stockQuantity: null, featured: false, sortOrder: products.length * 10 })} disabled={busy || imageUploading || categories.length === 0}><Plus className="h-4 w-4" /> Add product</Button>
               </div>
               <div className="mt-4 divide-y divide-border">
                 {products.map((product) => (
-                  <div key={product.id} className="flex items-center gap-3 py-3">
-                    {(product.image.startsWith("local:") || product.image.startsWith("https://")) ? <img src={resolveProductImage(product.image)} alt="" className="h-12 w-12 rounded-md border border-border bg-surface object-cover" /> : <div className="h-12 w-12 rounded-md border border-border bg-surface" aria-hidden /> }
+                  <div key={product.id} className="flex items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-surface">
+                    {product.image ? <img src={getAdminImageUrl(product.image)} alt="" className="h-12 w-12 rounded-md border border-border bg-surface object-cover" /> : <div className="h-12 w-12 rounded-md border border-border bg-surface" aria-hidden /> }
                     <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{product.name}</p><p className="text-xs text-muted-foreground">{product.priceIqd.toLocaleString("en-US")} IQD · {product.available ? "Available" : "Unavailable"}</p></div>
-                    <Button type="button" size="sm" variant="outline" onClick={() => setProductDraft({ id: product.id, categoryId: product.categoryId, name: product.name, unit: product.unit, priceIqd: product.priceIqd, description: product.description, image: product.image, available: product.available, stockQuantity: product.stockQuantity, featured: product.featured, sortOrder: product.sortOrder })}>Edit</Button>
-                    <Button type="button" size="icon" variant="ghost" aria-label={`Delete ${product.name}`} onClick={() => void handleDeleteProduct(product.id)} disabled={busy}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setProductDraft({ id: product.id, categoryId: product.categoryId, name: product.name, unit: product.unit, priceIqd: product.priceIqd, description: product.description, image: product.image, available: product.available, stockQuantity: product.stockQuantity, featured: product.featured, sortOrder: product.sortOrder })} disabled={busy || imageUploading}>Edit</Button>
+                    <Button type="button" size="icon" variant="ghost" aria-label={`Delete ${product.name}`} onClick={() => void handleDeleteProduct(product.id)} disabled={busy || imageUploading}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                   </div>
                 ))}
                 {products.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No products yet. Add the first product using the form.</p>}
               </div>
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-foreground">{productDraft ? "Edit product" : "Product details"}</h2>{productDraft && <Button type="button" variant="ghost" size="icon" onClick={() => setProductDraft(null)} aria-label="Close product editor"><X className="h-4 w-4" /></Button>}</div>
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-foreground">{productDraft ? "Edit product" : "Product details"}</h2>{productDraft && <Button type="button" variant="ghost" size="icon" onClick={() => setProductDraft(null)} aria-label="Close product editor" disabled={imageUploading}><X className="h-4 w-4" /></Button>}</div>
               {productDraft ? (
                 <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
                   <div className="space-y-1"><Label htmlFor="product-name">Product name</Label><Input id="product-name" required minLength={2} value={productDraft.name} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, name: event.target.value, id: draft.id || slugify(event.target.value) } : draft)} /></div>
@@ -288,39 +298,39 @@ function AdminPage() {
                   </div>
                   <div className="space-y-1"><Label htmlFor="product-category">Category</Label><select id="product-category" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={productDraft.categoryId} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, categoryId: event.target.value } : draft)}>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
                   <div className="space-y-1"><Label htmlFor="product-description">Description</Label><Textarea id="product-description" required value={productDraft.description} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, description: event.target.value } : draft)} rows={3} /></div>
-                  <div className="space-y-1"><Label htmlFor="product-image">Image URL or local image key</Label><Input id="product-image" value={productDraft.image} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, image: event.target.value } : draft)} placeholder="https://… or local:prod-tomatoes.jpg" /></div>
+                  <ImageUploadField id="product-image" label="Product image" folder="products" value={productDraft.image} onChange={(image) => setProductDraft((draft) => draft ? { ...draft, image } : draft)} onUploadingChange={setImageUploading} disabled={busy} />
                   <div className="space-y-1"><Label htmlFor="product-stock">Stock quantity (leave blank for unlimited)</Label><Input id="product-stock" type="number" min="0" step="1" value={productDraft.stockQuantity ?? ""} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, stockQuantity: event.target.value === "" ? null : Number(event.target.value) } : draft)} /></div>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={productDraft.available} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, available: event.target.checked } : draft)} /> Available for order</label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={productDraft.featured} onChange={(event) => setProductDraft((draft) => draft ? { ...draft, featured: event.target.checked } : draft)} /> Featured product</label>
-                  <Button type="submit" className="w-full" disabled={busy}><Save className="h-4 w-4" /> Save product</Button>
+                  <Button type="submit" className="w-full" disabled={busy || imageUploading}><Save className="h-4 w-4" /> Save product</Button>
                 </form>
-              ) : <p className="mt-4 text-sm text-muted-foreground">Select a product to edit, or choose Add product to create a new catalog item. Product images can currently be supplied as a URL or one of the bundled local image keys.</p>}
+              ) : <p className="mt-4 text-sm text-muted-foreground">Select a product to edit, or choose Add product to create a new catalog item. Upload a product image or paste an existing image URL.</p>}
             </div>
           </section>
         )}
 
         {section === "categories" && (
-          <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-foreground">Categories</h2><p className="text-xs text-muted-foreground">{categories.length} categories</p></div><Button type="button" size="sm" onClick={() => setCategoryDraft({ id: "", name: "", description: "", image: "", sortOrder: categories.length * 10, isActive: true })}><Plus className="h-4 w-4" /> Add category</Button></div>
-              <div className="mt-4 divide-y divide-border">{categories.map((category) => <div key={category.id} className="flex items-center gap-3 py-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{category.name}</p><p className="text-xs text-muted-foreground">{category.isActive ? "Active" : "Hidden"} · {category.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => setCategoryDraft({ ...category })}>Edit</Button><Button type="button" size="icon" variant="ghost" aria-label={`Delete ${category.name}`} onClick={() => void handleDeleteCategory(category.id)} disabled={busy}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>)}</div>
+          <section className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-foreground">Categories</h2><p className="text-xs text-muted-foreground">{categories.length} categories</p></div><Button type="button" size="sm" onClick={() => setCategoryDraft({ id: "", name: "", description: "", image: "", sortOrder: categories.length * 10, isActive: true })} disabled={busy || imageUploading}><Plus className="h-4 w-4" /> Add category</Button></div>
+              <div className="mt-4 divide-y divide-border">{categories.map((category) => <div key={category.id} className="flex items-center gap-3 py-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{category.name}</p><p className="text-xs text-muted-foreground">{category.isActive ? "Active" : "Hidden"} · {category.id}</p></div><Button type="button" size="sm" variant="outline" onClick={() => setCategoryDraft({ ...category })} disabled={busy || imageUploading}>Edit</Button><Button type="button" size="icon" variant="ghost" aria-label={`Delete ${category.name}`} onClick={() => void handleDeleteCategory(category.id)} disabled={busy || imageUploading}><Trash2 className="h-4 w-4 text-destructive" /></Button></div>)}</div>
             </div>
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6"><div className="flex items-center justify-between"><h2 className="text-lg font-bold text-foreground">{categoryDraft ? "Edit category" : "Category details"}</h2>{categoryDraft && <Button type="button" size="icon" variant="ghost" aria-label="Close category editor" onClick={() => setCategoryDraft(null)}><X className="h-4 w-4" /></Button>}</div>
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-5"><div className="flex items-center justify-between"><h2 className="text-lg font-bold text-foreground">{categoryDraft ? "Edit category" : "Category details"}</h2>{categoryDraft && <Button type="button" size="icon" variant="ghost" aria-label="Close category editor" onClick={() => setCategoryDraft(null)} disabled={imageUploading}><X className="h-4 w-4" /></Button>}</div>
               {categoryDraft ? <form onSubmit={saveCategoryDraft} className="mt-4 space-y-3">
                 <div className="space-y-1"><Label htmlFor="category-name">Name</Label><Input id="category-name" required minLength={2} value={categoryDraft.name} onChange={(event) => setCategoryDraft((draft) => draft ? { ...draft, name: event.target.value, id: draft.id || slugify(event.target.value) } : draft)} /></div>
                 <div className="space-y-1"><Label htmlFor="category-id">Category ID (lowercase slug)</Label><Input id="category-id" required value={categoryDraft.id} onChange={(event) => setCategoryDraft((draft) => draft ? { ...draft, id: slugify(event.target.value) } : draft)} /></div>
                 <div className="space-y-1"><Label htmlFor="category-description">Description</Label><Textarea id="category-description" rows={3} value={categoryDraft.description} onChange={(event) => setCategoryDraft((draft) => draft ? { ...draft, description: event.target.value } : draft)} /></div>
-                <div className="space-y-1"><Label htmlFor="category-image">Image URL or local image key</Label><Input id="category-image" value={categoryDraft.image} onChange={(event) => setCategoryDraft((draft) => draft ? { ...draft, image: event.target.value } : draft)} /></div>
+                <ImageUploadField id="category-image" label="Category image" folder="categories" value={categoryDraft.image} onChange={(image) => setCategoryDraft((draft) => draft ? { ...draft, image } : draft)} onUploadingChange={setImageUploading} disabled={busy} />
                 <div className="space-y-1"><Label htmlFor="category-sort">Sort order</Label><Input id="category-sort" type="number" min="0" value={categoryDraft.sortOrder} onChange={(event) => setCategoryDraft((draft) => draft ? { ...draft, sortOrder: Number(event.target.value) } : draft)} /></div>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={categoryDraft.isActive} onChange={(event) => setCategoryDraft((draft) => draft ? { ...draft, isActive: event.target.checked } : draft)} /> Visible in storefront</label>
-                <Button type="submit" className="w-full" disabled={busy}><Save className="h-4 w-4" /> Save category</Button>
+                <Button type="submit" className="w-full" disabled={busy || imageUploading}><Save className="h-4 w-4" /> Save category</Button>
               </form> : <p className="mt-4 text-sm text-muted-foreground">Create and organize the storefront categories here. A category with products cannot be deleted until those products are moved or removed.</p>}
             </div>
           </section>
         )}
 
         {section === "settings" && settingsDraft && (
-          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-6">
+          <section className="mt-5 rounded-xl border border-border bg-card p-4 sm:p-5">
             <h2 className="text-lg font-bold text-foreground">Store and delivery settings</h2>
             <p className="mt-1 text-sm text-muted-foreground">These values are used in the storefront and WhatsApp order message.</p>
             <form onSubmit={saveStoreSettings} className="mt-5 grid gap-4 sm:grid-cols-2">
