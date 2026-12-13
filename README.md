@@ -59,6 +59,10 @@ Set browser `VITE_*` values as build variables and server values as Worker secre
 The database must be active and have the SQL migration in `drizzle/migrations/0000_create_bitaco_ordering_catalog.sql` applied before the live catalog, administrator login, and product storage can work.
 Create the public Supabase Storage bucket named `product-images`; administrators can upload JPEG, PNG, WebP, or AVIF images up to 5 MB from `/admin`.
 
+## Cloudflare Preview mode
+
+Non-production branch previews use a read-only admin mode. Admin access still requires an authenticated Supabase user with the existing admin role. Product, category, and store-setting mutations are blocked server-side in Preview. Product/category photos uploaded while testing are stored under the `preview/` prefix in the `product-images` bucket and are not attached to saved catalog records.
+
 ## Order contact
 
 The WhatsApp fallback number is defined in `src/data/products.ts`. The value saved in the Supabase `store_settings` record takes precedence when configured.
