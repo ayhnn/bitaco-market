@@ -95,6 +95,7 @@ export function SiteFooter() {
             <li><Link to="/delivery" className="hover:text-ink-foreground">Delivery Information</Link></li>
             <li><Link to="/about" className="hover:text-ink-foreground">About Bitaco Market</Link></li>
             <li><Link to="/contact" className="hover:text-ink-foreground">Contact</Link></li>
+            <li><Link to="/admin" className="hover:text-ink-foreground">Store administration</Link></li>
           </ul>
         </div>
         <div>
