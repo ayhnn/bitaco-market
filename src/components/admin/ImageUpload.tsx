@@ -11,6 +11,7 @@ interface ImageUploadProps {
   folder: "products" | "categories";
   label: string;
   disabled?: boolean;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -28,6 +29,7 @@ export function ImageUpload({
   folder,
   label,
   disabled = false,
+  onUploadingChange,
 }: ImageUploadProps) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -39,8 +41,9 @@ export function ImageUpload({
   }, [value]);
 
   const uploadFile = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file.");
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+    if (!allowedTypes.has(file.type)) {
+      toast.error("Choose a JPEG, PNG, WebP, or AVIF image.");
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
@@ -51,6 +54,7 @@ export function ImageUpload({
     const objectUrl = URL.createObjectURL(file);
     setPreview(objectUrl);
     setUploading(true);
+    onUploadingChange?.(true);
 
     try {
       const extension =
@@ -74,6 +78,7 @@ export function ImageUpload({
     } finally {
       URL.revokeObjectURL(objectUrl);
       setUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
@@ -116,7 +121,7 @@ export function ImageUpload({
           <input
             ref={cameraInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/avif"
             capture="environment"
             className="hidden"
             onChange={handleFile}
