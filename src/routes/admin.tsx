@@ -24,7 +24,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
-import { normalizeProductImage } from "@/lib/image-processing";
+import { normalizeImage } from "@/lib/image-processing";
+import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -76,7 +77,7 @@ function adminImagePreview(value: string) {
 }
 
 function AdminPage() {
-  const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
+  const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [adminData, setAdminData] = useState<AdminData | null>(null);
@@ -86,6 +87,8 @@ function AdminPage() {
   const [imageUploading, setImageUploading] = useState(false);
   const [studioBusy, setStudioBusy] = useState(false);
   const [studioProgress, setStudioProgress] = useState("");
+  const [studioTotal, setStudioTotal] = useState(0);
+  const [studioRemoveBackground, setStudioRemoveBackground] = useState(true);
   const [authError, setAuthError] = useState("");
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
@@ -244,27 +247,36 @@ function AdminPage() {
   const standardizeStoredProductImages = async () => {
     if (studioBusy || previewReadOnly || !adminData) return;
 
-    const storedProducts = adminData.products.filter(
-      (product) =>
-        Boolean(product.image) &&
-        !product.image.startsWith("local:") &&
-        !product.image.startsWith("http://") &&
-        !product.image.startsWith("https://"),
-    );
-    const skipped = adminData.products.length - storedProducts.length;
-
-    if (storedProducts.length === 0) {
-      toast.info("No Supabase-stored product photos were found to process.");
+    const storedProducts: Array<{ id: string; image: string }> = [];
+    let scannedProducts = 0;
+    try {
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, image")
+          .order("id")
+          .range(offset, offset + 499);
+        if (error) throw error;
+        const page = data ?? [];
+        scannedProducts += page.length;
+        storedProducts.push(...page.filter((product) => Boolean(product.image)));
+        if (page.length < 500) break;
+      }
+    } catch (error) {
+      toast.error(messageOf(error));
       return;
     }
 
-    const confirmed = window.confirm(
-      `Standardize ${storedProducts.length} stored product photos? New 800 × 800 white-background copies will be created and linked to the products. Original files will remain in storage. ${skipped} local, remote, or empty image entries will be skipped.`,
-    );
-    if (!confirmed) return;
+    const skipped = scannedProducts - storedProducts.length;
+
+    if (storedProducts.length === 0) {
+      toast.info("No product photos were found to process.");
+      return;
+    }
 
     setStudioBusy(true);
     setBusy(true);
+    setStudioTotal(storedProducts.length);
     setStudioProgress(`0/${storedProducts.length}`);
     const storage = supabase.storage.from("product-images");
     let completed = 0;
@@ -273,11 +285,25 @@ function AdminPage() {
     try {
       for (let index = 0; index < storedProducts.length; index += 1) {
         const product = storedProducts[index];
+        if (!product)
+          throw new Error("The product list changed while photos were being processed.");
         try {
-          const { data, error } = await storage.download(product.image);
-          if (error || !data) throw error ?? new Error("Photo could not be downloaded.");
+          let sourceImage: Blob;
+          if (product.image.startsWith("local:")) {
+            const response = await fetch(resolveProductImage(product.image));
+            if (!response.ok) throw new Error("Local product photo could not be downloaded.");
+            sourceImage = await response.blob();
+          } else if (product.image.startsWith("https://") || product.image.startsWith("http://")) {
+            const response = await fetch(product.image);
+            if (!response.ok) throw new Error("Remote product photo could not be downloaded.");
+            sourceImage = await response.blob();
+          } else {
+            const { data, error } = await storage.download(product.image);
+            if (error || !data) throw error ?? new Error("Photo could not be downloaded.");
+            sourceImage = data;
+          }
 
-          const processed = await normalizeProductImage(data);
+          const processed = await normalizeImage(sourceImage, studioRemoveBackground);
           const newPath = `products/studio/${product.id}-${crypto.randomUUID()}.${processed.extension}`;
           const { error: uploadError } = await storage.upload(newPath, processed.blob, {
             cacheControl: "31536000",
@@ -296,7 +322,8 @@ function AdminPage() {
           }
 
           completed += 1;
-        } catch {
+        } catch (error) {
+          console.error("Could not standardize product photo", { productId: product.id, error });
           failed += 1;
         }
         setStudioProgress(`${index + 1}/${storedProducts.length}`);
@@ -313,6 +340,7 @@ function AdminPage() {
       setStudioBusy(false);
       setBusy(false);
       setStudioProgress("");
+      setStudioTotal(0);
     }
   };
 
@@ -408,8 +436,13 @@ function AdminPage() {
         </header>
 
         {previewReadOnly && (
-          <div role="status" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-            <strong>Preview mode — read only.</strong> You can inspect and edit forms locally and test photo uploads, but product, category, and store-setting changes cannot be saved to the live market.
+          <div
+            role="status"
+            className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+          >
+            <strong>Preview mode — read only.</strong> You can inspect and edit forms locally and
+            test photo uploads, but product, category, and store-setting changes cannot be saved to
+            the live market.
           </div>
         )}
 
@@ -472,7 +505,8 @@ function AdminPage() {
                     Product photo studio
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Standardize existing Supabase product photos to 800 × 800, white background, and preserved proportions. Original files are kept.
+                    Standardize all existing product photos to 800 × 800 WebP with a white
+                    background and preserved proportions. Original images remain unchanged.
                   </p>
                 </div>
                 <Button
@@ -486,301 +520,328 @@ function AdminPage() {
                   {studioBusy ? `Processing ${studioProgress}…` : "Standardize existing photos"}
                 </Button>
               </div>
+              <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={studioRemoveBackground}
+                  onChange={(event) => setStudioRemoveBackground(event.target.checked)}
+                  disabled={studioBusy || busy}
+                  className="h-4 w-4 accent-primary"
+                />
+                Remove simple edge-connected backgrounds while processing
+              </label>
+              {studioBusy && (
+                <div className="mt-3 space-y-1">
+                  <progress
+                    className="h-2 w-full accent-primary"
+                    value={Number(studioProgress.split("/")[0]) || 0}
+                    max={studioTotal}
+                    aria-label="Photo standardization progress"
+                  />
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
+                    Processing {studioProgress}
+                  </p>
+                </div>
+              )}
             </section>
             <BulkProductImport onImported={refreshAdminData} disabled={busy} />
+            <PromoPosterGenerator products={products} />
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold text-foreground">Products</h2>
-                  <p className="text-xs text-muted-foreground">{products.length} products</p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    setProductDraft({
-                      id: "",
-                      categoryId: categories[0]?.id ?? "",
-                      name: "",
-                      unit: "1 pcs",
-                      priceIqd: 0,
-                      description: "",
-                      image: "",
-                      available: true,
-                      stockQuantity: null,
-                      featured: false,
-                      sortOrder: products.length * 10,
-                    })
-                  }
-                  disabled={busy || imageUploading || categories.length === 0}
-                >
-                  <Plus className="h-4 w-4" /> Add product
-                </Button>
-              </div>
-              <div className="relative mt-4">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  value={productQuery}
-                  onChange={(event) => setProductQuery(event.target.value)}
-                  placeholder="Search products or categories"
-                  aria-label="Search products"
-                  className="pl-9"
-                />
-              </div>
-              <div className="mt-4 divide-y divide-border">
-                {filteredProducts.map((product) => (
-                  <div key={product.id} className="flex items-center gap-3 py-3">
-                    {adminImagePreview(product.image) ? (
-                      <img
-                        src={adminImagePreview(product.image)}
-                        alt=""
-                        className="h-12 w-12 rounded-md border border-border bg-white object-contain p-1"
-                      />
-                    ) : (
-                      <div
-                        className="h-12 w-12 rounded-md border border-border bg-surface"
-                        aria-hidden
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">
-                        {product.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {product.priceIqd.toLocaleString("en-US")} IQD ·{" "}
-                        {product.available ? "Available" : "Unavailable"}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setProductDraft({
-                          id: product.id,
-                          categoryId: product.categoryId,
-                          name: product.name,
-                          unit: product.unit,
-                          priceIqd: product.priceIqd,
-                          description: product.description,
-                          image: product.image,
-                          available: product.available,
-                          stockQuantity: product.stockQuantity,
-                          featured: product.featured,
-                          sortOrder: product.sortOrder,
-                        })
-                      }
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Delete ${product.name}`}
-                      onClick={() => void handleDeleteProduct(product.id)}
-                      disabled={busy || previewReadOnly}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+              <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-foreground">Products</h2>
+                    <p className="text-xs text-muted-foreground">{products.length} products</p>
                   </div>
-                ))}
-                {filteredProducts.length === 0 && (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    {products.length === 0
-                      ? "No products yet. Add the first product using the form."
-                      : "No products match this search."}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div ref={productEditorRef} className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-foreground">
-                  {productDraft ? "Edit product" : "Product details"}
-                </h2>
-                {productDraft && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setProductDraft(null)}
-                    aria-label="Close product editor"
+                    size="sm"
+                    onClick={() =>
+                      setProductDraft({
+                        id: "",
+                        categoryId: categories[0]?.id ?? "",
+                        name: "",
+                        unit: "1 pcs",
+                        priceIqd: 0,
+                        description: "",
+                        image: "",
+                        available: true,
+                        stockQuantity: null,
+                        featured: false,
+                        sortOrder: products.length * 10,
+                      })
+                    }
+                    disabled={busy || imageUploading || categories.length === 0}
                   >
-                    <X className="h-4 w-4" />
+                    <Plus className="h-4 w-4" /> Add product
                   </Button>
-                )}
+                </div>
+                <div className="relative mt-4">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="search"
+                    value={productQuery}
+                    onChange={(event) => setProductQuery(event.target.value)}
+                    placeholder="Search products or categories"
+                    aria-label="Search products"
+                    className="pl-9"
+                  />
+                </div>
+                <div className="mt-4 divide-y divide-border">
+                  {filteredProducts.map((product) => (
+                    <div key={product.id} className="flex items-center gap-3 py-3">
+                      {adminImagePreview(product.image) ? (
+                        <img
+                          src={adminImagePreview(product.image)}
+                          alt=""
+                          className="h-12 w-12 rounded-md border border-border bg-white object-contain p-1"
+                        />
+                      ) : (
+                        <div
+                          className="h-12 w-12 rounded-md border border-border bg-surface"
+                          aria-hidden
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {product.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {product.priceIqd.toLocaleString("en-US")} IQD ·{" "}
+                          {product.available ? "Available" : "Unavailable"}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setProductDraft({
+                            id: product.id,
+                            categoryId: product.categoryId,
+                            name: product.name,
+                            unit: product.unit,
+                            priceIqd: product.priceIqd,
+                            description: product.description,
+                            image: product.image,
+                            available: product.available,
+                            stockQuantity: product.stockQuantity,
+                            featured: product.featured,
+                            sortOrder: product.sortOrder,
+                          })
+                        }
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Delete ${product.name}`}
+                        onClick={() => void handleDeleteProduct(product.id)}
+                        disabled={busy || previewReadOnly}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                  {filteredProducts.length === 0 && (
+                    <p className="py-8 text-center text-sm text-muted-foreground">
+                      {products.length === 0
+                        ? "No products yet. Add the first product using the form."
+                        : "No products match this search."}
+                    </p>
+                  )}
+                </div>
               </div>
-              {productDraft ? (
-                <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="product-name">Product name</Label>
-                    <Input
-                      id="product-name"
-                      required
-                      minLength={2}
-                      value={productDraft.name}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft
-                            ? {
-                                ...draft,
-                                name: event.target.value,
-                                id: draft.id || slugify(event.target.value),
-                              }
-                            : draft,
-                        )
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="product-id">Product ID (lowercase slug)</Label>
-                    <Input
-                      id="product-id"
-                      required
-                      value={productDraft.id}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft ? { ...draft, id: slugify(event.target.value) } : draft,
-                        )
-                      }
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
+
+              <div
+                ref={productEditorRef}
+                className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-bold text-foreground">
+                    {productDraft ? "Edit product" : "Product details"}
+                  </h2>
+                  {productDraft && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setProductDraft(null)}
+                      aria-label="Close product editor"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                {productDraft ? (
+                  <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
                     <div className="space-y-1">
-                      <Label htmlFor="product-price">Price (IQD)</Label>
+                      <Label htmlFor="product-name">Product name</Label>
                       <Input
-                        id="product-price"
+                        id="product-name"
+                        required
+                        minLength={2}
+                        value={productDraft.name}
+                        onChange={(event) =>
+                          setProductDraft((draft) =>
+                            draft
+                              ? {
+                                  ...draft,
+                                  name: event.target.value,
+                                  id: draft.id || slugify(event.target.value),
+                                }
+                              : draft,
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="product-id">Product ID (lowercase slug)</Label>
+                      <Input
+                        id="product-id"
+                        required
+                        value={productDraft.id}
+                        onChange={(event) =>
+                          setProductDraft((draft) =>
+                            draft ? { ...draft, id: slugify(event.target.value) } : draft,
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label htmlFor="product-price">Price (IQD)</Label>
+                        <Input
+                          id="product-price"
+                          type="number"
+                          min="0"
+                          step="1"
+                          required
+                          value={productDraft.priceIqd}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, priceIqd: Number(event.target.value) } : draft,
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-unit">Unit</Label>
+                        <Input
+                          id="product-unit"
+                          required
+                          value={productDraft.unit}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, unit: event.target.value } : draft,
+                            )
+                          }
+                          placeholder="1 kg / 1 pcs"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="product-category">Category</Label>
+                      <select
+                        id="product-category"
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        value={productDraft.categoryId}
+                        onChange={(event) =>
+                          setProductDraft((draft) =>
+                            draft ? { ...draft, categoryId: event.target.value } : draft,
+                          )
+                        }
+                      >
+                        {categories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="product-description">Description</Label>
+                      <Textarea
+                        id="product-description"
+                        value={productDraft.description}
+                        onChange={(event) =>
+                          setProductDraft((draft) =>
+                            draft ? { ...draft, description: event.target.value } : draft,
+                          )
+                        }
+                        rows={3}
+                      />
+                    </div>
+                    <ImageUpload
+                      value={productDraft.image}
+                      onChange={(image) =>
+                        setProductDraft((draft) => (draft ? { ...draft, image } : draft))
+                      }
+                      folder="products"
+                      label="Product image"
+                      disabled={busy}
+                      onUploadingChange={setImageUploading}
+                    />
+                    <div className="space-y-1">
+                      <Label htmlFor="product-stock">
+                        Stock quantity (leave blank for unlimited)
+                      </Label>
+                      <Input
+                        id="product-stock"
                         type="number"
                         min="0"
                         step="1"
-                        required
-                        value={productDraft.priceIqd}
+                        value={productDraft.stockQuantity ?? ""}
                         onChange={(event) =>
                           setProductDraft((draft) =>
-                            draft ? { ...draft, priceIqd: Number(event.target.value) } : draft,
+                            draft
+                              ? {
+                                  ...draft,
+                                  stockQuantity:
+                                    event.target.value === "" ? null : Number(event.target.value),
+                                }
+                              : draft,
                           )
                         }
                       />
                     </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="product-unit">Unit</Label>
-                      <Input
-                        id="product-unit"
-                        required
-                        value={productDraft.unit}
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={productDraft.available}
                         onChange={(event) =>
                           setProductDraft((draft) =>
-                            draft ? { ...draft, unit: event.target.value } : draft,
+                            draft ? { ...draft, available: event.target.checked } : draft,
                           )
                         }
-                        placeholder="1 kg / 1 pcs"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="product-category">Category</Label>
-                    <select
-                      id="product-category"
-                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                      value={productDraft.categoryId}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft ? { ...draft, categoryId: event.target.value } : draft,
-                        )
-                      }
-                    >
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="product-description">Description</Label>
-                    <Textarea
-                      id="product-description"
-                      value={productDraft.description}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft ? { ...draft, description: event.target.value } : draft,
-                        )
-                      }
-                      rows={3}
-                    />
-                  </div>
-                  <ImageUpload
-                    value={productDraft.image}
-                    onChange={(image) =>
-                      setProductDraft((draft) => (draft ? { ...draft, image } : draft))
-                    }
-                    folder="products"
-                    label="Product image"
-                    disabled={busy}
-                    onUploadingChange={setImageUploading}
-                  />
-                  <div className="space-y-1">
-                    <Label htmlFor="product-stock">
-                      Stock quantity (leave blank for unlimited)
-                    </Label>
-                    <Input
-                      id="product-stock"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={productDraft.stockQuantity ?? ""}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft
-                            ? {
-                                ...draft,
-                                stockQuantity:
-                                  event.target.value === "" ? null : Number(event.target.value),
-                              }
-                            : draft,
-                        )
-                      }
-                    />
-                  </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={productDraft.available}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft ? { ...draft, available: event.target.checked } : draft,
-                        )
-                      }
-                    />{" "}
-                    Available for order
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={productDraft.featured}
-                      onChange={(event) =>
-                        setProductDraft((draft) =>
-                          draft ? { ...draft, featured: event.target.checked } : draft,
-                        )
-                      }
-                    />{" "}
-                    Featured product
-                  </label>
-                  <Button type="submit" className="w-full" disabled={busy || previewReadOnly}>
-                    <Save className="h-4 w-4" /> Save product
-                  </Button>
-                </form>
-              ) : (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  Select a product to edit, or choose Add product to create a new catalog item.
-                  Upload an image directly from your phone camera or photo library.
-                </p>
-              )}
-            </div>
+                      />{" "}
+                      Available for order
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={productDraft.featured}
+                        onChange={(event) =>
+                          setProductDraft((draft) =>
+                            draft ? { ...draft, featured: event.target.checked } : draft,
+                          )
+                        }
+                      />{" "}
+                      Featured product
+                    </label>
+                    <Button type="submit" className="w-full" disabled={busy || previewReadOnly}>
+                      <Save className="h-4 w-4" /> Save product
+                    </Button>
+                  </form>
+                ) : (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Select a product to edit, or choose Add product to create a new catalog item.
+                    Upload an image directly from your phone camera or photo library.
+                  </p>
+                )}
+              </div>
             </section>
           </div>
         )}

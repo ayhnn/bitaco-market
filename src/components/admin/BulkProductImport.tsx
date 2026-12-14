@@ -162,7 +162,9 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
       content = compressed;
     } else if (method === 8) {
       if (typeof DecompressionStream === "undefined") {
-        throw new Error("ZIP extraction is not supported by this browser. Update Safari and try again.");
+        throw new Error(
+          "ZIP extraction is not supported by this browser. Update Safari and try again.",
+        );
       }
       const stream = new Blob([compressed])
         .stream()
@@ -185,7 +187,7 @@ export function BulkProductImport({
   onImported: () => Promise<void>;
   disabled?: boolean;
 }) {
-  const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
+  const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
   const [archive, setArchive] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -199,13 +201,20 @@ export function BulkProductImport({
     let catalogSaved = false;
     try {
       const files = await unzipArchive(archive);
-      const csvEntry = [...files.entries()].find(([name]) => name.endsWith("bitaco_products_catalog.csv"));
+      const csvEntry = [...files.entries()].find(([name]) =>
+        name.endsWith("bitaco_products_catalog.csv"),
+      );
       if (!csvEntry) throw new Error("The ZIP must contain bitaco_products_catalog.csv.");
 
       const rows = parseCsv(new TextDecoder("utf-8").decode(csvEntry[1]));
       const missing = rows.filter((product) => !files.has(product.image_filename));
       if (missing.length) {
-        throw new Error(`Missing image for: ${missing.slice(0, 3).map((item) => item.name_badini).join(", ")}.`);
+        throw new Error(
+          `Missing image for: ${missing
+            .slice(0, 3)
+            .map((item) => item.name_badini)
+            .join(", ")}.`,
+        );
       }
       const provisionalProducts = rows.filter((product) => product.review_note.trim());
       if (provisionalProducts.length) {
@@ -221,9 +230,12 @@ export function BulkProductImport({
         .in("id", categoryIds);
       if (categoryReadError) throw categoryReadError;
 
-      const existingById = new Map((existingCategories ?? []).map((category) => [category.id, category]));
+      const existingById = new Map(
+        (existingCategories ?? []).map((category) => [category.id, category]),
+      );
       const categoryNames = new Map<string, string>();
-      for (const product of rows) categoryNames.set(product.category_id, product.category_name_badini);
+      for (const product of rows)
+        categoryNames.set(product.category_id, product.category_name_badini);
 
       const categoryPayload = [...categoryNames.entries()].map(([id, name]) => {
         const existing = existingById.get(id);
@@ -247,10 +259,15 @@ export function BulkProductImport({
           batch.map(async (product) => {
             const imageBytes = files.get(product.image_filename);
             if (!imageBytes) throw new Error(`Image not found: ${product.image_filename}`);
-            const sourceImage = new Blob([imageBytes.buffer.slice(
-              imageBytes.byteOffset,
-              imageBytes.byteOffset + imageBytes.byteLength,
-            ) as ArrayBuffer], { type: "image/webp" });
+            const sourceImage = new Blob(
+              [
+                imageBytes.buffer.slice(
+                  imageBytes.byteOffset,
+                  imageBytes.byteOffset + imageBytes.byteLength,
+                ) as ArrayBuffer,
+              ],
+              { type: "image/webp" },
+            );
             const processed = await normalizeProductImage(sourceImage);
             const path = `products/imported/${batchId}/${product.id}.${processed.extension}`;
             const { error } = await storage.upload(path, processed.blob, {
@@ -269,14 +286,14 @@ export function BulkProductImport({
         if (failedUpload) throw failedUpload.reason;
       }
 
-      const { error: categorySaveError } = await supabase.from("categories").upsert(categoryPayload, {
-        onConflict: "id",
-      });
+      const { error: categorySaveError } = await supabase
+        .from("categories")
+        .upsert(categoryPayload, {
+          onConflict: "id",
+        });
       if (categorySaveError) throw categorySaveError;
 
-      const categoryPosition = new Map(
-        categoryIds.map((id) => [id, CATEGORY_ORDER[id] ?? 100]),
-      );
+      const categoryPosition = new Map(categoryIds.map((id) => [id, CATEGORY_ORDER[id] ?? 100]));
       const categoryCounters = new Map<string, number>();
       const productPayload = rows.map((product) => {
         const nextPosition = (categoryCounters.get(product.category_id) ?? 0) + 1;
@@ -317,12 +334,17 @@ export function BulkProductImport({
       }
     } catch (error) {
       if (!catalogSaved && uploadedPaths.length) {
-        await supabase.storage.from("product-images").remove(uploadedPaths).catch(() => undefined);
+        await supabase.storage
+          .from("product-images")
+          .remove(uploadedPaths)
+          .catch(() => undefined);
       }
       const errorMessage = error instanceof Error ? error.message : "Catalog import failed.";
-      setMessage(catalogSaved
-        ? "The catalog was saved, but the admin view could not refresh. Reload this page."
-        : errorMessage);
+      setMessage(
+        catalogSaved
+          ? "The catalog was saved, but the admin view could not refresh. Reload this page."
+          : errorMessage,
+      );
       toast.error(errorMessage);
     } finally {
       setBusy(false);
@@ -338,7 +360,8 @@ export function BulkProductImport({
             Bulk product import
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Import the prepared Kurdish catalog, regular prices, categories, and 84 optimized product images from one ZIP file.
+            Import the prepared Kurdish catalog, regular prices, categories, and 84 optimized
+            product images from one ZIP file.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -348,7 +371,9 @@ export function BulkProductImport({
       </div>
 
       {previewReadOnly && (
-        <p className="mt-3 text-sm text-amber-700">Bulk import is disabled in the read-only preview.</p>
+        <p className="mt-3 text-sm text-amber-700">
+          Bulk import is disabled in the read-only preview.
+        </p>
       )}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
@@ -359,8 +384,16 @@ export function BulkProductImport({
           className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
           aria-label="Choose prepared product catalog ZIP"
         />
-        <Button type="button" onClick={() => void importCatalog()} disabled={!archive || busy || previewReadOnly || disabled}>
-          {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+        <Button
+          type="button"
+          onClick={() => void importCatalog()}
+          disabled={!archive || busy || previewReadOnly || disabled}
+        >
+          {busy ? (
+            <LoaderCircle className="h-4 w-4 animate-spin" />
+          ) : (
+            <Upload className="h-4 w-4" />
+          )}
           {busy ? "Importing…" : "Import catalog"}
         </Button>
       </div>
@@ -376,7 +409,8 @@ export function BulkProductImport({
         </p>
       )}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Uploads WebP images directly to the product-images bucket, then saves product data. Use only an archive prepared for Bitaco Market.
+        Uploads WebP images directly to the product-images bucket, then saves product data. Use only
+        an archive prepared for Bitaco Market.
       </p>
     </section>
   );

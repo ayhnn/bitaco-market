@@ -21,35 +21,82 @@ export function isValidWhatsappNumber(value: string): boolean {
   return /^9647\d{9}$/.test(normalizeWhatsappNumber(value));
 }
 
-export function buildOrderMessage(order: OrderSnapshot): string {
+export function buildOrderMessage(order: OrderSnapshot, locale: "en" | "ku" | "ar" = "en"): string {
+  const labels = {
+    en: {
+      request: "BITACO MARKET — ORDER REQUEST",
+      code: "Order code",
+      payment: "Payment: Cash on delivery (IQD)",
+      name: "Name",
+      phone: "Phone",
+      address: "Delivery address",
+      items: "ITEMS",
+      subtotal: "Subtotal",
+      delivery: "Delivery fee",
+      unset: "Not set",
+      total: "Total",
+      beforeFee: " (before any delivery fee)",
+      confirm: "Please confirm availability and delivery details.",
+    },
+    ku: {
+      request: "بازاڕی بیتاکۆ — داواکاری",
+      code: "کۆدی داواکاری",
+      payment: "پارەدان: پارەدان لە کاتی گەیاندن (دیناری عێراقی)",
+      name: "ناو",
+      phone: "مۆبایل",
+      address: "ناونیشانی گەیاندن",
+      items: "بەرهەمەکان",
+      subtotal: "کۆی بەشەکان",
+      delivery: "کرێی گەیاندن",
+      unset: "دیاری نەکراوە",
+      total: "کۆی گشتی",
+      beforeFee: " (پێش زیادکردنی کرێی گەیاندن)",
+      confirm: "تکایە بەردەستبوونی بەرهەم و وردەکاری گەیاندن پشتڕاست بکەرەوە.",
+    },
+    ar: {
+      request: "سوق بيتاكو — طلب جديد",
+      code: "رقم الطلب",
+      payment: "الدفع: نقدًا عند الاستلام (دينار عراقي)",
+      name: "الاسم",
+      phone: "الهاتف",
+      address: "عنوان التوصيل",
+      items: "المنتجات",
+      subtotal: "المجموع الفرعي",
+      delivery: "رسوم التوصيل",
+      unset: "غير محددة",
+      total: "الإجمالي",
+      beforeFee: " (قبل إضافة رسوم التوصيل)",
+      confirm: "يرجى تأكيد توفر المنتجات وتفاصيل التوصيل.",
+    },
+  }[locale];
   const lines = [
-    "BITACO MARKET — ORDER REQUEST",
-    `Order code: #${order.code}`,
-    "Payment: Cash on delivery (IQD)",
+    labels.request,
+    `${labels.code}: #${order.code}`,
+    labels.payment,
     "",
-    `Name: ${order.customer.customerName}`,
-    `Phone: ${order.customer.phoneNumber}`,
-    `Delivery address: ${order.customer.deliveryAddress}`,
+    `${labels.name}: ${order.customer.customerName}`,
+    `${labels.phone}: ${order.customer.phoneNumber}`,
+    `${labels.address}: ${order.customer.deliveryAddress}`,
     "",
-    "ITEMS",
+    labels.items,
     ...order.items.map(
       ({ product, quantity }, index) =>
-        `${index + 1}. ${quantity} × ${product.name} (${product.unit}) — ${formatIqd(product.priceIqd * quantity)}`,
+        `${index + 1}. ${quantity} × ${product.name} (${product.unit}) — ${formatIqd(product.priceIqd * quantity, locale)}`,
     ),
     "",
-    `Subtotal: ${formatIqd(order.subtotalIqd)}`,
+    `${labels.subtotal}: ${formatIqd(order.subtotalIqd, locale)}`,
   ];
 
   if (order.deliveryFeeIqd !== null) {
-    lines.push(`Delivery fee: ${formatIqd(order.deliveryFeeIqd)}`);
+    lines.push(`${labels.delivery}: ${formatIqd(order.deliveryFeeIqd, locale)}`);
   } else {
-    lines.push("Delivery fee: Not set");
+    lines.push(`${labels.delivery}: ${labels.unset}`);
   }
 
   lines.push(
-    `Total: ${formatIqd(order.totalIqd)}${order.deliveryFeeIqd === null ? " (before any delivery fee)" : ""}`,
+    `${labels.total}: ${formatIqd(order.totalIqd, locale)}${order.deliveryFeeIqd === null ? labels.beforeFee : ""}`,
     "",
-    "Please confirm availability and delivery details.",
+    labels.confirm,
   );
 
   return lines.join("\n");

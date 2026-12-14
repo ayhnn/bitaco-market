@@ -12,6 +12,7 @@ import {
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
 import { useCartActions } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
+import { useI18n } from "@/lib/i18n";
 
 interface ProductDetailDialogProps {
   product: Product | null;
@@ -20,6 +21,7 @@ interface ProductDetailDialogProps {
 
 export function ProductDetailDialog({ product, onClose }: ProductDetailDialogProps) {
   const { addItem, setIsOpen } = useCartActions();
+  const { locale, t } = useI18n();
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
 
   const handleAdd = () => {
     addItem(product, quantity);
-    toast.success("Added " + quantity + " × " + product.name + " to cart");
+    toast.success(`${quantity} × ${product.name} · ${t("addToCart")}`);
     onClose();
     setIsOpen(true);
   };
@@ -43,7 +45,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
             src={resolveProductImage(product.image)}
             alt={product.name}
             loading="eager"
-            className="h-36 w-36 rounded-lg object-contain sm:h-full sm:w-full sm:rounded-none"
+            className="studio-product-image h-36 w-36 rounded-lg bg-white object-contain p-2 sm:h-full sm:w-full sm:rounded-none"
           />
         </div>
 
@@ -65,18 +67,18 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
           </p>
 
           <p className="mt-3 text-lg font-bold tabular-nums text-foreground sm:mt-5 sm:text-2xl">
-            {formatIqd(product.priceIqd)}
+            {formatIqd(product.priceIqd, locale)}
           </p>
 
           <div className="mt-3 flex flex-col gap-2.5 sm:mt-auto sm:pt-6">
             <div className="flex items-center justify-between rounded-md border border-border px-2.5 py-0.5">
-              <span className="text-xs font-medium text-muted-foreground">Quantity</span>
+              <span className="text-xs font-medium text-muted-foreground">{t("quantity")}</span>
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-10 w-10"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
                 >
@@ -89,7 +91,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-10 w-10"
                   onClick={() => setQuantity((q) => Math.min(99, q + 1))}
                   aria-label="Increase quantity"
                 >
@@ -100,7 +102,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
 
             <Button onClick={handleAdd} className="h-10 w-full text-sm">
               <ShoppingBag className="h-4 w-4" />
-              Add to cart · {formatIqd(product.priceIqd * quantity)}
+              Add to cart · {formatIqd(product.priceIqd * quantity, locale)}
             </Button>
           </div>
         </div>

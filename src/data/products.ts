@@ -75,8 +75,10 @@ export function resolveProductImage(image: string): string {
   return image || heroMarketImg;
 }
 
-export function formatIqd(amount: number): string {
-  return `${new Intl.NumberFormat("en-US").format(Math.round(amount))} IQD`;
+export function formatIqd(amount: number, locale: "en" | "ku" | "ar" = "en"): string {
+  const numberLocale = locale === "en" ? "en-US" : "ar-IQ";
+  const currency = locale === "en" ? "IQD" : "د.ع";
+  return `${new Intl.NumberFormat(numberLocale).format(Math.round(amount))} ${currency}`;
 }
 
 export function isProductOrderable(product: Product): boolean {

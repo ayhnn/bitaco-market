@@ -16,6 +16,8 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { SiteFooter, SiteHeader } from "@/components/Layout";
 import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
+import { I18nProvider } from "@/lib/i18n";
+import { MobileCartBar } from "@/components/MobileCartBar";
 
 function NotFoundComponent() {
   return (
@@ -85,12 +87,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Bitaco Market — Duhok Local Market" },
       {
         name: "description",
-        content: "Shop groceries and household essentials from Bitaco Market in Duhok, Iraq. Prices are shown in IQD.",
+        content:
+          "Shop groceries and household essentials from Bitaco Market in Duhok, Iraq. Prices are shown in IQD.",
       },
       { property: "og:title", content: "Bitaco Market — Duhok Local Market" },
       {
         property: "og:description",
-        content: "Shop groceries and household essentials from Bitaco Market in Duhok, Iraq. Prices are shown in IQD.",
+        content:
+          "Shop groceries and household essentials from Bitaco Market in Duhok, Iraq. Prices are shown in IQD.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -134,17 +138,20 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CartProvider>
-        <div className="flex min-h-screen flex-col">
-          <SiteHeader />
-          <main className="flex-1">
-            <Outlet />
-          </main>
-          <SiteFooter />
-        </div>
-        <CartDrawer />
-        <Toaster position="bottom-right" />
-      </CartProvider>
+      <I18nProvider>
+        <CartProvider>
+          <div className="flex min-h-screen flex-col">
+            <SiteHeader />
+            <main className="flex-1 pb-20 md:pb-0">
+              <Outlet />
+            </main>
+            <SiteFooter />
+          </div>
+          <CartDrawer />
+          <MobileCartBar />
+          <Toaster position="bottom-right" />
+        </CartProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

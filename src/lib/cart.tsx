@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { isProductOrderable, maxProductQuantity, type Product } from "@/data/products";
 
 export interface CartItem {
@@ -7,6 +16,7 @@ export interface CartItem {
 }
 
 const STORAGE_KEY = "bitaco-market-cart-v2";
+const LAST_ORDER_STORAGE_KEY = "bitaco-market-last-order-v1";
 
 export function calculateSubtotal(items: readonly CartItem[]): number {
   return items.reduce((sum, item) => sum + item.product.priceIqd * item.quantity, 0);
@@ -51,6 +61,9 @@ interface CartContextValue {
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   replaceItems: (items: CartItem[]) => void;
+  hasLastOrder: boolean;
+  saveLastOrder: (items: CartItem[]) => void;
+  repeatLastOrder: () => void;
   clearCart: () => void;
 }
 
@@ -64,9 +77,43 @@ const CartActionsContext = createContext<CartActions | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [lastOrderItems, setLastOrderItems] = useState<CartItem[]>([]);
   const hydratedRef = useRef(false);
 
   useEffect(() => {
+    try {
+      const lastOrderRaw = window.localStorage.getItem(LAST_ORDER_STORAGE_KEY);
+      if (lastOrderRaw) {
+        const parsed = JSON.parse(lastOrderRaw) as unknown;
+        if (Array.isArray(parsed)) {
+          setLastOrderItems(
+            parsed.flatMap((entry): CartItem[] => {
+              if (!entry || typeof entry !== "object") return [];
+              const candidate = entry as { product?: unknown; quantity?: unknown };
+              if (
+                !isStoredProduct(candidate.product) ||
+                typeof candidate.quantity !== "number" ||
+                !Number.isFinite(candidate.quantity) ||
+                candidate.quantity < 1
+              )
+                return [];
+              return [
+                {
+                  product: candidate.product,
+                  quantity: Math.min(
+                    maxProductQuantity(candidate.product),
+                    Math.floor(candidate.quantity),
+                  ),
+                },
+              ];
+            }),
+          );
+        }
+      }
+    } catch {
+      // An unavailable or corrupted repeat-order snapshot should not block cart recovery.
+    }
+
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -153,6 +200,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems(nextItems);
   }, []);
 
+  const saveLastOrder = useCallback((orderItems: CartItem[]) => {
+    const snapshot = orderItems
+      .filter(({ product, quantity }) => isProductOrderable(product) && quantity > 0)
+      .map(({ product, quantity }) => ({
+        product,
+        quantity: Math.min(maxProductQuantity(product), Math.floor(quantity)),
+      }));
+    setLastOrderItems(snapshot);
+    try {
+      window.localStorage.setItem(LAST_ORDER_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // The current page can still use the in-memory snapshot.
+    }
+  }, []);
+
+  const repeatLastOrder = useCallback(() => {
+    setItems(
+      lastOrderItems
+        .filter(({ product }) => isProductOrderable(product))
+        .map(({ product, quantity }) => ({
+          product,
+          quantity: Math.min(maxProductQuantity(product), quantity),
+        })),
+    );
+    setIsOpen(true);
+  }, [lastOrderItems]);
+
   const clearCart = useCallback(() => setItems([]), []);
 
   const actions = useMemo<CartActions>(
@@ -178,9 +252,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       removeItem,
       replaceItems,
+      hasLastOrder: lastOrderItems.length > 0,
+      saveLastOrder,
+      repeatLastOrder,
       clearCart,
     }),
-    [items, isOpen, addItem, updateQuantity, removeItem, replaceItems, clearCart],
+    [
+      items,
+      isOpen,
+      lastOrderItems,
+      addItem,
+      updateQuantity,
+      removeItem,
+      replaceItems,
+      saveLastOrder,
+      repeatLastOrder,
+      clearCart,
+    ],
   );
 
   return (

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
 import { useCartActions } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
+import { useI18n } from "@/lib/i18n";
 
 interface ProductCardProps {
   product: Product;
@@ -12,10 +13,11 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onSelect }: ProductCardProps) {
   const { addItem } = useCartActions();
+  const { locale, t } = useI18n();
 
   const handleQuickAdd = () => {
     addItem(product, 1);
-    toast.success("Added " + product.name + " to cart");
+    toast.success(`${product.name} · ${t("addToCart")}`);
   };
 
   return (
@@ -23,14 +25,14 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
       <button
         type="button"
         onClick={() => onSelect(product)}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square"
+        className="relative aspect-square w-full overflow-hidden bg-white text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={"View details for " + product.name}
       >
         <ProductImage
           src={resolveProductImage(product.image)}
           alt={product.name + " (" + product.unit + ")"}
           loading="lazy"
-          className="h-full w-full object-contain p-3 sm:p-4"
+          className="studio-product-image h-full w-full object-contain p-3 sm:p-4"
         />
       </button>
 
@@ -41,7 +43,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         <button
           type="button"
           onClick={() => onSelect(product)}
-          className="mt-1 line-clamp-2 min-h-10 text-left text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:text-base"
+          className="mt-1 line-clamp-2 min-h-10 text-start text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:text-base"
         >
           {product.name}
         </button>
@@ -49,17 +51,17 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
           <span className="text-sm font-bold tabular-nums text-foreground sm:text-base">
-            {formatIqd(product.priceIqd)}
+            {formatIqd(product.priceIqd, locale)}
           </span>
           <Button
             type="button"
             size="sm"
             onClick={handleQuickAdd}
-            className="h-8 gap-1.5 px-2.5"
+            className="h-10 gap-1.5 px-2.5"
             aria-label={"Add " + product.name + " to cart"}
           >
             <Plus className="h-3.5 w-3.5" />
-            Add
+            {t("add")}
           </Button>
         </div>
       </div>

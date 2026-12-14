@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatIqd, type Product } from "@/data/products";
 import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
+import { matchesCatalogSearch } from "@/lib/catalog-search";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
@@ -28,6 +29,14 @@ describe("Bitaco Market storefront rules", () => {
   it("formats prices consistently in Iraqi Dinar (IQD)", () => {
     expect(formatIqd(1500)).toBe("1,500 IQD");
     expect(formatIqd(14000)).toBe("14,000 IQD");
+    expect(formatIqd(1500, "ar")).toContain("د.ع");
+  });
+
+  it("normalizes Arabic-script search and tolerates a one-character typo", () => {
+    const kurdishProduct = { ...product, name: "کەلار تۆماتە", category: "خواردەمەنی" };
+    expect(matchesCatalogSearch(kurdishProduct, "كەلار")).toBe(true);
+    expect(matchesCatalogSearch(product, "tomatoe")).toBe(true);
+    expect(matchesCatalogSearch(product, "not-a-match")).toBe(false);
   });
 
   it("calculates cart subtotal and delivery total accurately", () => {
