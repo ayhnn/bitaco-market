@@ -36,7 +36,7 @@ function trimWhiteMargins(src: string): Promise<string> {
             const green = pixels[offset + 1];
             const blue = pixels[offset + 2];
             const isVisibleProductPixel =
-              alpha > 16 && (red < 247 || green < 247 || blue < 247);
+              alpha > 16 && (red < 252 || green < 252 || blue < 252);
             if (!isVisibleProductPixel) continue;
             left = Math.min(left, x);
             top = Math.min(top, y);
@@ -53,8 +53,9 @@ function trimWhiteMargins(src: string): Promise<string> {
           return resolve(src);
         }
 
-        const padX = Math.max(2, Math.round(boxWidth * 0.07));
-        const padY = Math.max(2, Math.round(boxHeight * 0.07));
+        // Keep a generous safety margin so light-colored packaging and thin product edges remain visible.
+        const padX = Math.max(8, Math.round(boxWidth * 0.24));
+        const padY = Math.max(8, Math.round(boxHeight * 0.24));
         const cropLeft = Math.max(0, Math.floor((left - padX) / ratio));
         const cropTop = Math.max(0, Math.floor((top - padY) / ratio));
         const cropRight = Math.min(image.naturalWidth, Math.ceil((right + padX + 1) / ratio));
