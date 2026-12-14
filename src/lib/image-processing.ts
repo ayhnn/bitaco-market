@@ -7,7 +7,7 @@ export interface NormalizedProductImage {
 const CANVAS_SIZE = 800;
 const CONTENT_SIZE = 672;
 
-function loadImage(blob: Blob, objectUrl: string): Promise<HTMLImageElement> {
+function loadImage(objectUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.decoding = "async";
@@ -38,7 +38,7 @@ export async function normalizeProductImage(source: Blob): Promise<NormalizedPro
   const objectUrl = URL.createObjectURL(source);
 
   try {
-    const image = await loadImage(source, objectUrl);
+    const image = await loadImage(objectUrl);
     const width = image.naturalWidth;
     const height = image.naturalHeight;
 
