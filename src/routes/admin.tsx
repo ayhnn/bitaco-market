@@ -248,7 +248,8 @@ function AdminPage() {
       (product) =>
         Boolean(product.image) &&
         !product.image.startsWith("local:") &&
-        !/^https?:\\/\\//i.test(product.image),
+        !product.image.startsWith("http://") &&
+        !product.image.startsWith("https://"),
     );
     const skipped = adminData.products.length - storedProducts.length;
 
@@ -263,6 +264,7 @@ function AdminPage() {
     if (!confirmed) return;
 
     setStudioBusy(true);
+    setBusy(true);
     setStudioProgress(`0/${storedProducts.length}`);
     const storage = supabase.storage.from("product-images");
     let completed = 0;
@@ -309,6 +311,7 @@ function AdminPage() {
       toast.error(messageOf(error));
     } finally {
       setStudioBusy(false);
+      setBusy(false);
       setStudioProgress("");
     }
   };
@@ -484,7 +487,7 @@ function AdminPage() {
                 </Button>
               </div>
             </section>
-            <BulkProductImport onImported={refreshAdminData} />
+            <BulkProductImport onImported={refreshAdminData} disabled={busy} />
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
             <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3">
