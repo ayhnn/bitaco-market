@@ -603,7 +603,6 @@ function AdminPage() {
                     <Label htmlFor="product-description">Description</Label>
                     <Textarea
                       id="product-description"
-                      required
                       value={productDraft.description}
                       onChange={(event) =>
                         setProductDraft((draft) =>

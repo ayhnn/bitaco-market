@@ -12,6 +12,7 @@ type CatalogRow = {
   unit: string;
   price_iqd: number;
   image_filename: string;
+  review_note: string;
 };
 
 const CATEGORY_ORDER: Record<string, number> = {
@@ -86,6 +87,7 @@ function parseCsv(input: string): CatalogRow[] {
       unit: get("unit"),
       price_iqd: price,
       image_filename: get("image_filename"),
+      review_note: headers.includes("review_note") ? get("review_note") : "",
     };
     if (
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(product.id) ||
@@ -198,6 +200,12 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
       if (missing.length) {
         throw new Error(`Missing image for: ${missing.slice(0, 3).map((item) => item.name_badini).join(", ")}.`);
       }
+      const provisionalProducts = rows.filter((product) => product.review_note.trim());
+      if (provisionalProducts.length) {
+        setMessage(
+          `${provisionalProducts.length} products have uncertain names or package details. They will be imported with provisional labels for later admin review.`,
+        );
+      }
 
       const categoryIds = [...new Set(rows.map((product) => product.category_id))];
       const { data: existingCategories, error: categoryReadError } = await supabase
@@ -286,7 +294,11 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
       if (productSaveError) throw productSaveError;
       catalogSaved = true;
 
-      const successMessage = `${rows.length} products imported across ${categoryPayload.length} Kurdish categories.`;
+      const successMessage = `${rows.length} products imported across ${categoryPayload.length} Kurdish categories.${
+        provisionalProducts.length
+          ? ` ${provisionalProducts.length} products have provisional names or package details and should be checked in the admin list.`
+          : ""
+      }`;
       setMessage(successMessage);
       toast.success(successMessage);
       setArchive(null);
