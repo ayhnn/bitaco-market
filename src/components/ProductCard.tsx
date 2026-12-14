@@ -22,7 +22,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
       <button
         type="button"
         onClick={() => onSelect(product)}
-        className="relative aspect-square w-full overflow-hidden bg-surface text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative aspect-[4/3] w-full overflow-hidden bg-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square"
         aria-label={"View details for " + product.name}
       >
         <img
@@ -31,7 +31,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           width={816}
           height={816}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full scale-[1.45] object-contain transition-transform duration-300 group-hover:scale-[1.52]"
         />
       </button>
 
