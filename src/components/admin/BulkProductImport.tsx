@@ -3,6 +3,7 @@ import { Archive, CheckCircle2, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeProductImage } from "@/lib/image-processing";
 
 type CatalogRow = {
   id: string;
@@ -240,14 +241,15 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
           batch.map(async (product) => {
             const imageBytes = files.get(product.image_filename);
             if (!imageBytes) throw new Error(`Image not found: ${product.image_filename}`);
-            const path = `products/imported/${batchId}/${product.id}.webp`;
-            const imageBlob = new Blob([imageBytes.buffer.slice(
+            const sourceImage = new Blob([imageBytes.buffer.slice(
               imageBytes.byteOffset,
               imageBytes.byteOffset + imageBytes.byteLength,
             ) as ArrayBuffer], { type: "image/webp" });
-            const { error } = await storage.upload(path, imageBlob, {
+            const processed = await normalizeProductImage(sourceImage);
+            const path = `products/imported/${batchId}/${product.id}.${processed.extension}`;
+            const { error } = await storage.upload(path, processed.blob, {
               cacheControl: "31536000",
-              contentType: "image/webp",
+              contentType: processed.contentType,
               upsert: false,
             });
             if (error) throw error;
