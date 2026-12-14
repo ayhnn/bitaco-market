@@ -32,7 +32,7 @@ export const productInputSchema = z.object({
   name: z.string().trim().min(2).max(120),
   unit: z.string().trim().min(1).max(40),
   priceIqd: z.number().int().min(0).max(100_000_000),
-  description: z.string().trim().min(2).max(500),
+  description: z.string().trim().max(500),
   image: imageSchema,
   available: z.boolean(),
   stockQuantity: z.number().int().min(0).max(1_000_000).nullable(),
