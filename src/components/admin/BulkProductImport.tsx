@@ -176,16 +176,18 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
 }
 
 export function BulkProductImport({ onImported }: { onImported: () => Promise<void> }) {
+  const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
   const [archive, setArchive] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   const importCatalog = async () => {
-    if (!archive || busy) return;
+    if (!archive || busy || previewReadOnly) return;
     setBusy(true);
     setMessage("");
 
     const uploadedPaths: string[] = [];
+    let catalogSaved = false;
     try {
       const files = await unzipArchive(archive);
       const csvEntry = [...files.entries()].find(([name]) => name.endsWith("bitaco_products_catalog.csv"));
@@ -226,7 +228,7 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
 
       for (let start = 0; start < rows.length; start += 4) {
         const batch = rows.slice(start, start + 4);
-        await Promise.all(
+        const uploadResults = await Promise.allSettled(
           batch.map(async (product) => {
             const imageBytes = files.get(product.image_filename);
             if (!imageBytes) throw new Error(`Image not found: ${product.image_filename}`);
@@ -245,6 +247,10 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
             imagePathById.set(product.id, path);
           }),
         );
+        const failedUpload = uploadResults.find(
+          (result): result is PromiseRejectedResult => result.status === "rejected",
+        );
+        if (failedUpload) throw failedUpload.reason;
       }
 
       const { error: categorySaveError } = await supabase.from("categories").upsert(categoryPayload, {
@@ -278,18 +284,25 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
         onConflict: "id",
       });
       if (productSaveError) throw productSaveError;
+      catalogSaved = true;
 
-      await onImported();
       const successMessage = `${rows.length} products imported across ${categoryPayload.length} Kurdish categories.`;
       setMessage(successMessage);
       toast.success(successMessage);
       setArchive(null);
+      try {
+        await onImported();
+      } catch {
+        setMessage(`${successMessage} Refresh the page to reload the catalog.`);
+      }
     } catch (error) {
-      if (uploadedPaths.length) {
+      if (!catalogSaved && uploadedPaths.length) {
         await supabase.storage.from("product-images").remove(uploadedPaths).catch(() => undefined);
       }
       const errorMessage = error instanceof Error ? error.message : "Catalog import failed.";
-      setMessage(errorMessage);
+      setMessage(catalogSaved
+        ? "The catalog was saved, but the admin view could not refresh. Reload this page."
+        : errorMessage);
       toast.error(errorMessage);
     } finally {
       setBusy(false);
@@ -314,16 +327,19 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
         </div>
       </div>
 
+      {previewReadOnly && (
+        <p className="mt-3 text-sm text-amber-700">Bulk import is disabled in the read-only preview.</p>
+      )}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           type="file"
           accept=".zip,application/zip"
-          disabled={busy}
+          disabled={busy || previewReadOnly}
           onChange={(event) => setArchive(event.target.files?.[0] ?? null)}
           className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
           aria-label="Choose prepared product catalog ZIP"
         />
-        <Button type="button" onClick={() => void importCatalog()} disabled={!archive || busy}>
+        <Button type="button" onClick={() => void importCatalog()} disabled={!archive || busy || previewReadOnly}>
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           {busy ? "Importing…" : "Import catalog"}
         </Button>
