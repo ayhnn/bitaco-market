@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { resolveProductImage } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeProductImage } from "@/lib/image-processing";
 
 interface ImageUploadProps {
   value: string;
@@ -57,23 +58,29 @@ export function ImageUpload({
     onUploadingChange?.(true);
 
     try {
-      const extension =
-        file.name
-          .split(".")
-          .pop()
-          ?.toLowerCase()
-          .replace(/[^a-z0-9]/g, "") || "jpg";
       const safeFolder = folder === "products" ? "products" : "categories";
       const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
       const uploadFolder = previewReadOnly ? "preview/" + safeFolder : safeFolder;
-      const path = uploadFolder + "/" + crypto.randomUUID() + "." + extension;
+      const processed =
+        folder === "products"
+          ? await normalizeProductImage(file)
+          : {
+              blob: file,
+              contentType: file.type,
+              extension: file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg",
+            };
+      const path = uploadFolder + "/" + crypto.randomUUID() + "." + processed.extension;
       const { error } = await supabase.storage
         .from("product-images")
-        .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+        .upload(path, processed.blob, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: processed.contentType,
+        });
 
       if (error) throw error;
       onChange(path);
-      toast.success("Image uploaded.");
+      toast.success(folder === "products" ? "Photo optimized and uploaded." : "Image uploaded.");
     } catch (error) {
       setPreview(getPreviewUrl(value));
       toast.error(error instanceof Error ? error.message : "Image could not be uploaded.");
@@ -99,7 +106,7 @@ export function ImageUpload({
             <img
               src={preview}
               alt="Selected image preview"
-              className="h-full w-full object-cover"
+              className={`h-full w-full ${folder === "products" ? "bg-white object-contain p-2" : "object-cover"}`}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -155,7 +162,7 @@ export function ImageUpload({
             Choose from phone
           </Button>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            PNG, JPG or WEBP. Maximum 5 MB.
+            PNG, JPG, WebP or AVIF · Max 5 MB. Product photos are centered on a white 800 × 800 canvas.
           </p>
         </div>
       </div>
