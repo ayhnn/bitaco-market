@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
 import { useCartActions } from "@/lib/cart";
+import { ProductImage } from "@/components/ProductImage";
 
 interface ProductCardProps {
   product: Product;
@@ -25,13 +26,11 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         className="relative aspect-[4/3] w-full overflow-hidden bg-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:aspect-square"
         aria-label={"View details for " + product.name}
       >
-        <img
+        <ProductImage
           src={resolveProductImage(product.image)}
           alt={product.name + " (" + product.unit + ")"}
-          width={816}
-          height={816}
           loading="lazy"
-          className="h-full w-full scale-[1.45] object-contain transition-transform duration-300 group-hover:scale-[1.52]"
+          className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03] sm:p-4"
         />
       </button>
 
