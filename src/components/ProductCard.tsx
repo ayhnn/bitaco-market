@@ -30,7 +30,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           src={resolveProductImage(product.image)}
           alt={product.name + " (" + product.unit + ")"}
           loading="lazy"
-          className="h-full w-full object-contain p-0"
+          className="h-full w-full object-contain p-3 sm:p-4"
         />
       </button>
 

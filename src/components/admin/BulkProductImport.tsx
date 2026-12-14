@@ -3,6 +3,7 @@ import { Archive, CheckCircle2, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeProductImage } from "@/lib/image-processing";
 
 type CatalogRow = {
   id: string;
@@ -177,14 +178,20 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
   return result;
 }
 
-export function BulkProductImport({ onImported }: { onImported: () => Promise<void> }) {
+export function BulkProductImport({
+  onImported,
+  disabled = false,
+}: {
+  onImported: () => Promise<void>;
+  disabled?: boolean;
+}) {
   const previewReadOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
   const [archive, setArchive] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   const importCatalog = async () => {
-    if (!archive || busy || previewReadOnly) return;
+    if (!archive || busy || previewReadOnly || disabled) return;
     setBusy(true);
     setMessage("");
 
@@ -240,14 +247,15 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
           batch.map(async (product) => {
             const imageBytes = files.get(product.image_filename);
             if (!imageBytes) throw new Error(`Image not found: ${product.image_filename}`);
-            const path = `products/imported/${batchId}/${product.id}.webp`;
-            const imageBlob = new Blob([imageBytes.buffer.slice(
+            const sourceImage = new Blob([imageBytes.buffer.slice(
               imageBytes.byteOffset,
               imageBytes.byteOffset + imageBytes.byteLength,
             ) as ArrayBuffer], { type: "image/webp" });
-            const { error } = await storage.upload(path, imageBlob, {
+            const processed = await normalizeProductImage(sourceImage);
+            const path = `products/imported/${batchId}/${product.id}.${processed.extension}`;
+            const { error } = await storage.upload(path, processed.blob, {
               cacheControl: "31536000",
-              contentType: "image/webp",
+              contentType: processed.contentType,
               upsert: false,
             });
             if (error) throw error;
@@ -346,12 +354,12 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
         <input
           type="file"
           accept=".zip,application/zip"
-          disabled={busy || previewReadOnly}
+          disabled={busy || previewReadOnly || disabled}
           onChange={(event) => setArchive(event.target.files?.[0] ?? null)}
           className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
           aria-label="Choose prepared product catalog ZIP"
         />
-        <Button type="button" onClick={() => void importCatalog()} disabled={!archive || busy || previewReadOnly}>
+        <Button type="button" onClick={() => void importCatalog()} disabled={!archive || busy || previewReadOnly || disabled}>
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           {busy ? "Importing…" : "Import catalog"}
         </Button>

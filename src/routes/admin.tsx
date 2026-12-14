@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { LogOut, Plus, Save, Search, Trash2, X } from "lucide-react";
+import { LogOut, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
+import { normalizeProductImage } from "@/lib/image-processing";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -83,6 +84,8 @@ function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
+  const [studioBusy, setStudioBusy] = useState(false);
+  const [studioProgress, setStudioProgress] = useState("");
   const [authError, setAuthError] = useState("");
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
@@ -238,6 +241,81 @@ function AdminPage() {
     }
   };
 
+  const standardizeStoredProductImages = async () => {
+    if (studioBusy || previewReadOnly || !adminData) return;
+
+    const storedProducts = adminData.products.filter(
+      (product) =>
+        Boolean(product.image) &&
+        !product.image.startsWith("local:") &&
+        !product.image.startsWith("http://") &&
+        !product.image.startsWith("https://"),
+    );
+    const skipped = adminData.products.length - storedProducts.length;
+
+    if (storedProducts.length === 0) {
+      toast.info("No Supabase-stored product photos were found to process.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Standardize ${storedProducts.length} stored product photos? New 800 × 800 white-background copies will be created and linked to the products. Original files will remain in storage. ${skipped} local, remote, or empty image entries will be skipped.`,
+    );
+    if (!confirmed) return;
+
+    setStudioBusy(true);
+    setBusy(true);
+    setStudioProgress(`0/${storedProducts.length}`);
+    const storage = supabase.storage.from("product-images");
+    let completed = 0;
+    let failed = 0;
+
+    try {
+      for (let index = 0; index < storedProducts.length; index += 1) {
+        const product = storedProducts[index];
+        try {
+          const { data, error } = await storage.download(product.image);
+          if (error || !data) throw error ?? new Error("Photo could not be downloaded.");
+
+          const processed = await normalizeProductImage(data);
+          const newPath = `products/studio/${product.id}-${crypto.randomUUID()}.${processed.extension}`;
+          const { error: uploadError } = await storage.upload(newPath, processed.blob, {
+            cacheControl: "31536000",
+            contentType: processed.contentType,
+            upsert: false,
+          });
+          if (uploadError) throw uploadError;
+
+          const { error: updateError } = await supabase
+            .from("products")
+            .update({ image: newPath })
+            .eq("id", product.id);
+          if (updateError) {
+            await storage.remove([newPath]);
+            throw updateError;
+          }
+
+          completed += 1;
+        } catch {
+          failed += 1;
+        }
+        setStudioProgress(`${index + 1}/${storedProducts.length}`);
+      }
+
+      if (completed > 0) await refreshAdminData();
+
+      const summary = `${completed} photo(s) standardized; ${failed} failed; ${skipped} skipped.`;
+      if (failed > 0) toast.error(summary);
+      else toast.success(summary);
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setStudioBusy(false);
+      setBusy(false);
+      setStudioProgress("");
+    }
+  };
+
   if (loading) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-muted-foreground">
@@ -386,7 +464,30 @@ function AdminPage() {
 
         {section === "products" && (
           <div className="mt-6 space-y-6">
-            <BulkProductImport onImported={refreshAdminData} />
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Product photo studio
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Standardize existing Supabase product photos to 800 × 800, white background, and preserved proportions. Original files are kept.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void standardizeStoredProductImages()}
+                  disabled={studioBusy || busy || imageUploading || previewReadOnly}
+                  className="shrink-0"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {studioBusy ? `Processing ${studioProgress}…` : "Standardize existing photos"}
+                </Button>
+              </div>
+            </section>
+            <BulkProductImport onImported={refreshAdminData} disabled={busy} />
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
             <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3">
@@ -435,7 +536,7 @@ function AdminPage() {
                       <img
                         src={adminImagePreview(product.image)}
                         alt=""
-                        className="h-12 w-12 rounded-md border border-border bg-surface object-cover"
+                        className="h-12 w-12 rounded-md border border-border bg-white object-contain p-1"
                       />
                     ) : (
                       <div
