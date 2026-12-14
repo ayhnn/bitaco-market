@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
 import { useCartActions } from "@/lib/cart";
+import { ProductImage } from "@/components/ProductImage";
 
 interface ProductDetailDialogProps {
   product: Product | null;
@@ -38,12 +39,11 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
     <Dialog open={Boolean(product)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[76dvh] w-[calc(100%-2rem)] max-w-sm gap-0 overflow-y-auto rounded-xl p-0 sm:max-h-[82dvh] sm:max-w-2xl sm:grid sm:grid-cols-[0.85fr_1.15fr] sm:overflow-hidden">
         <div className="flex h-40 items-center justify-center bg-surface sm:h-full sm:min-h-[22rem]">
-          <img
+          <ProductImage
             src={resolveProductImage(product.image)}
             alt={product.name}
-            width={816}
-            height={816}
-            className="h-36 w-36 rounded-lg object-contain sm:h-full sm:w-full sm:rounded-none sm:object-cover"
+            loading="eager"
+            className="h-36 w-36 rounded-lg object-contain sm:h-full sm:w-full sm:rounded-none"
           />
         </div>
 
