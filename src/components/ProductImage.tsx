@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const trimmedImageCache = new Map<string, Promise<string>>();
 
@@ -103,7 +103,9 @@ interface ProductImageProps {
 export function ProductImage({ src, alt, className, loading = "lazy" }: ProductImageProps) {
   const [displaySrc, setDisplaySrc] = useState(src);
 
-  if (displaySrc !== src) setDisplaySrc(src);
+  useEffect(() => {
+    setDisplaySrc(src);
+  }, [src]);
 
   const handleLoad = () => {
     if (displaySrc !== src) return;
