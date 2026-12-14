@@ -23,6 +23,7 @@ import {
 } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/admin/ImageUpload";
+import { BulkProductImport } from "@/components/admin/BulkProductImport";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -384,7 +385,9 @@ function AdminPage() {
         </div>
 
         {section === "products" && (
-          <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+          <div className="mt-6 space-y-6">
+            <BulkProductImport onImported={refreshAdminData} />
+            <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
             <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -678,7 +681,8 @@ function AdminPage() {
                 </p>
               )}
             </div>
-          </section>
+            </section>
+          </div>
         )}
 
         {section === "categories" && (
