@@ -171,7 +171,7 @@ function AdminPage() {
     if (!productDraft) return;
     setBusy(true);
     try {
-      await saveProduct(productDraft);
+      await saveProduct({ data: productDraft });
       await refreshAdminData();
       setProductDraft(null);
       toast.success("Product saved.");
@@ -187,7 +187,7 @@ function AdminPage() {
     if (!categoryDraft) return;
     setBusy(true);
     try {
-      await saveCategory(categoryDraft);
+      await saveCategory({ data: categoryDraft });
       await refreshAdminData();
       setCategoryDraft(null);
       toast.success("Category saved.");
@@ -202,7 +202,7 @@ function AdminPage() {
     if (!window.confirm("Delete this product? This cannot be undone.")) return;
     setBusy(true);
     try {
-      await deleteProduct({ id });
+      await deleteProduct({ data: { id } });
       await refreshAdminData();
       toast.success("Product deleted.");
     } catch (error) {
@@ -216,7 +216,7 @@ function AdminPage() {
     if (!window.confirm("Delete this category? Products must be moved first.")) return;
     setBusy(true);
     try {
-      await deleteCategory({ id });
+      await deleteCategory({ data: { id } });
       await refreshAdminData();
       toast.success("Category deleted.");
     } catch (error) {
@@ -231,7 +231,7 @@ function AdminPage() {
     if (!settingsDraft) return;
     setBusy(true);
     try {
-      await saveSettings(settingsDraft);
+      await saveSettings({ data: settingsDraft });
       await refreshAdminData();
       toast.success("Store settings saved.");
     } catch (error) {
