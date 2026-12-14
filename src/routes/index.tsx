@@ -7,6 +7,7 @@ import { ProductDetailDialog } from "@/components/ProductDetailDialog";
 import { Button } from "@/components/ui/button";
 import { resolveProductImage, type Product } from "@/data/products";
 import { useStorefront } from "@/lib/catalog";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const { data } = useStorefront();
+  const { t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const popularProducts = data.products.filter((product) => product.featured).slice(0, 6);
 
@@ -47,18 +49,18 @@ function HomePage() {
         <div className="hero-overlay absolute inset-0 -z-10" aria-hidden="true" />
         <div className="mx-auto flex min-h-[320px] max-w-6xl flex-col justify-center px-4 py-12 sm:min-h-[380px] sm:px-6 lg:min-h-[420px]">
           <p className="text-xs font-semibold tracking-wide text-ink-foreground/80">
-            DUHOK · IRAQI DINAR · CASH ON DELIVERY
+            {t("homeTagline")}
           </p>
           <h1 className="mt-3 max-w-2xl text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-            Everyday shopping, made easy.
+            {t("homeTitle")}
           </h1>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-ink-foreground/85 sm:text-base">
-            Groceries and home essentials, delivered to your door in Duhok.
+            {t("homeDescription")}
           </p>
           <div className="mt-6">
             <Button asChild size="lg" className="h-11 px-6">
               <Link to="/shop" search={{ category: undefined, q: undefined }}>
-                Browse products
+                {t("browse")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
@@ -69,20 +71,18 @@ function HomePage() {
       <section className="bg-background py-8 sm:py-10">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-foreground sm:text-2xl">Shop by category</h2>
+            <h2 className="text-xl font-bold text-foreground sm:text-2xl">{t("shopByCategory")}</h2>
             <Link
               to="/shop"
               search={{ category: undefined, q: undefined }}
               className="shrink-0 text-sm font-semibold text-primary hover:underline"
             >
-              All products
+              {t("allProducts")}
             </Link>
           </div>
 
           {data.categories.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Categories will appear here when available.
-            </p>
+            <p className="mt-4 text-sm text-muted-foreground">{t("categoriesAvailable")}</p>
           ) : (
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
               {data.categories.map((category) => (
@@ -116,35 +116,30 @@ function HomePage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-bold text-foreground sm:text-2xl">Popular products</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Customer favorites</p>
+                <h2 className="text-xl font-bold text-foreground sm:text-2xl">
+                  {t("popularProducts")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("favorites")}</p>
               </div>
               <Link
                 to="/shop"
                 search={{ category: undefined, q: undefined }}
                 className="shrink-0 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
               >
-                View all
+                {t("viewAll")}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               {popularProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onSelect={setSelectedProduct}
-                />
+                <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}
             </div>
           </div>
         </section>
       )}
 
-      <ProductDetailDialog
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
+      <ProductDetailDialog product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </>
   );
 }

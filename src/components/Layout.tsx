@@ -4,9 +4,11 @@ import { Menu, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useCart } from "@/lib/cart";
+import { useI18n, type Locale } from "@/lib/i18n";
 
 export function SiteHeader() {
   const { itemCount, setIsOpen } = useCart();
+  const { locale, setLocale, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinkClass =
@@ -23,30 +25,43 @@ export function SiteHeader() {
             B
           </span>
           <span className="truncate font-display text-base font-bold tracking-tight text-foreground sm:text-lg">
-            Bitaco Market
+            {t("market")}
           </span>
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
           <Link to="/shop" search={{ category: undefined, q: undefined }} className={navLinkClass}>
-            Shop
+            {t("shop")}
           </Link>
           <Link to="/delivery" className={navLinkClass}>
-            Delivery
+            {t("delivery")}
           </Link>
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <label className="sr-only" htmlFor="site-language">
+            {t("language")}
+          </label>
+          <select
+            id="site-language"
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as Locale)}
+            className="h-11 max-w-[5.5rem] rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground sm:max-w-none sm:text-sm"
+          >
+            <option value="en">English</option>
+            <option value="ku">کوردی</option>
+            <option value="ar">العربية</option>
+          </select>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setIsOpen(true)}
-            className="relative h-9 gap-2 px-2.5 sm:px-3"
-            aria-label={"Open shopping cart with " + itemCount + " items"}
+            className="relative h-11 gap-2 px-3"
+            aria-label={`${t("openCart")} ${itemCount}`}
           >
             <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Cart</span>
+            <span className="hidden sm:inline">{t("cart")}</span>
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold tabular-nums text-primary-foreground">
               {itemCount}
             </span>
@@ -58,8 +73,8 @@ export function SiteHeader() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 md:hidden"
-                aria-label="Open menu"
+                className="h-11 w-11 md:hidden"
+                aria-label={t("menu")}
               >
                 <Menu className="h-5 w-5" />
               </Button>
@@ -75,28 +90,24 @@ export function SiteHeader() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={navLinkClass}
                 >
-                  Shop products
+                  {t("shopProducts")}
                 </Link>
                 <Link
                   to="/delivery"
                   onClick={() => setMobileMenuOpen(false)}
                   className={navLinkClass}
                 >
-                  Delivery information
+                  {t("deliveryInfo")}
                 </Link>
-                <Link
-                  to="/about"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={navLinkClass}
-                >
-                  About
+                <Link to="/about" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
+                  {t("about")}
                 </Link>
                 <Link
                   to="/contact"
                   onClick={() => setMobileMenuOpen(false)}
                   className={navLinkClass}
                 >
-                  Contact
+                  {t("contact")}
                 </Link>
               </nav>
             </SheetContent>
@@ -108,27 +119,35 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const { t } = useI18n();
   return (
     <footer className="border-t border-border bg-background">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
-          <p className="font-display text-sm font-bold text-foreground">Bitaco Market</p>
+          <p className="font-display text-sm font-bold text-foreground">{t("market")}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             Duhok, Iraq · Prices in IQD · Cash on delivery
           </p>
         </div>
-        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-          <Link to="/shop" search={{ category: undefined, q: undefined }} className="hover:text-primary">
-            Shop
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground"
+        >
+          <Link
+            to="/shop"
+            search={{ category: undefined, q: undefined }}
+            className="hover:text-primary"
+          >
+            {t("shop")}
           </Link>
           <Link to="/delivery" className="hover:text-primary">
-            Delivery
+            {t("delivery")}
           </Link>
           <Link to="/about" className="hover:text-primary">
-            About
+            {t("about")}
           </Link>
           <Link to="/contact" className="hover:text-primary">
-            Contact
+            {t("contact")}
           </Link>
         </nav>
       </div>

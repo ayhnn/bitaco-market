@@ -186,3 +186,19 @@
 @utility hero-overlay {
   background: var(--hero-scrim);
 }
+
+.studio-product-image {
+  filter: brightness(1.025) contrast(1.02) drop-shadow(0 3px 7px oklch(0.2 0.02 150 / 0.08));
+}
+
+[dir="rtl"] .hero-overlay {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .text-left {
+  text-align: right;
+}
+
+[dir="rtl"] .text-right {
+  text-align: left;
+}
