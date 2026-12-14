@@ -200,10 +200,10 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
       if (missing.length) {
         throw new Error(`Missing image for: ${missing.slice(0, 3).map((item) => item.name_badini).join(", ")}.`);
       }
-      const needsReview = rows.filter((product) => product.review_note.trim());
-      if (needsReview.length) {
+      const provisionalProducts = rows.filter((product) => product.review_note.trim());
+      if (provisionalProducts.length) {
         setMessage(
-          `${needsReview.length} products have uncertain names or package details. They will be imported with provisional labels for later admin review.`,
+          `${provisionalProducts.length} products have uncertain names or package details. They will be imported with provisional labels for later admin review.`,
         );
       }
 
@@ -294,10 +294,9 @@ export function BulkProductImport({ onImported }: { onImported: () => Promise<vo
       if (productSaveError) throw productSaveError;
       catalogSaved = true;
 
-      const needsReview = rows.filter((product) => product.review_note.trim());
       const successMessage = `${rows.length} products imported across ${categoryPayload.length} Kurdish categories.${
-        needsReview.length
-          ? ` ${needsReview.length} products have provisional names or package details and should be checked in the admin list.`
+        provisionalProducts.length
+          ? ` ${provisionalProducts.length} products have provisional names or package details and should be checked in the admin list.`
           : ""
       }`;
       setMessage(successMessage);
