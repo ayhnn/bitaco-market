@@ -59,6 +59,11 @@ const CONTENT_SIZE = Math.round(CANVAS_SIZE * 0.78);
 const WEBP_QUALITY = 0.84;
 
 const pipelines = new Map<string, Promise<BackgroundRemover>>();
+const previewCanvases = new WeakMap<
+  StudioDraft,
+  { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; imageData: ImageData }
+>();
+const visibleBoundsCache = new WeakMap<Uint8Array, ImageBounds | null>();
 let inferenceQueue: Promise<void> = Promise.resolve();
 
 export function getScaledDimensions(width: number, height: number, maxSize = MAX_SOURCE_SIZE) {
@@ -147,7 +152,7 @@ async function getPipeline(
     const transformers = await import("@huggingface/transformers");
     const environment = transformers.env as TransformersEnvironment;
     environment.useBrowserCache = true;
-    environment.useWasmCache = true;
+    environment.useWasmCache = false;
     environment.remoteHost = `${window.location.origin}/`;
     environment.remotePathTemplate = "studio-assets/{model}/resolve/{revision}/";
     environment.backends.onnx.wasm.numThreads = 1;
@@ -185,7 +190,7 @@ async function hasWebGpuAdapter(): Promise<boolean> {
   }
 }
 
-async function inferMask(
+export async function inferMask(
   sourceCanvas: HTMLCanvasElement,
   onProgress?: (message: string) => void,
 ): Promise<{ mask: Uint8Array; backend: "webgpu" | "wasm" }> {
@@ -204,14 +209,15 @@ async function inferMask(
     } catch (error) {
       lastError = error;
       if (device === "webgpu") {
-        if (remover) {
-          await remover.dispose().catch((disposeError: unknown) => {
-            console.warn("Could not release the WebGPU photo model.", disposeError);
-          });
-        }
-        pipelines.delete(device);
         console.warn("WebGPU photo processing failed; trying WASM.", error);
       }
+    } finally {
+      if (remover) {
+        await remover.dispose().catch((disposeError: unknown) => {
+          console.warn(`Could not release the ${device} photo model.`, disposeError);
+        });
+      }
+      pipelines.delete(device);
     }
   }
 
@@ -247,6 +253,7 @@ export async function createStudioDraft(
   source: Blob,
   onProgress?: (message: string) => void,
   useAi = true,
+  signal?: AbortSignal,
 ): Promise<StudioDraft> {
   if (typeof document === "undefined" || typeof URL === "undefined") {
     throw new Error("The photo studio is available in the browser only.");
@@ -261,6 +268,7 @@ export async function createStudioDraft(
   await previous;
 
   try {
+    if (signal?.aborted) throw new DOMException("Photo processing was cancelled.", "AbortError");
     let mask: Uint8Array;
     let backend: StudioDraft["backend"];
     try {
@@ -298,6 +306,8 @@ export async function createStudioDraft(
       backend,
     };
   } finally {
+    sourceData.canvas.width = 0;
+    sourceData.canvas.height = 0;
     release?.();
   }
 }
@@ -307,9 +317,13 @@ export async function createNonProductDraft(source: Blob): Promise<StudioDraft> 
     throw new Error("The photo studio is available in the browser only.");
   }
   const { canvas, pixels } = await prepareSource(source);
-  const mask = new Uint8Array(canvas.width * canvas.height);
+  const width = canvas.width;
+  const height = canvas.height;
+  const mask = new Uint8Array(width * height);
   mask.fill(255);
-  return { width: canvas.width, height: canvas.height, pixels, mask, backend: "flood-fill" };
+  canvas.width = 0;
+  canvas.height = 0;
+  return { width, height, pixels, mask, backend: "flood-fill" };
 }
 
 function findVisibleBounds(mask: Uint8Array, width: number, height: number): ImageBounds | null {
@@ -335,7 +349,16 @@ export function getStudioImageGeometry(
   mask: Uint8Array | null,
   original = false,
 ): StudioImageGeometry {
-  const bounds = mask && !original ? findVisibleBounds(mask, draft.width, draft.height) : null;
+  let bounds: ImageBounds | null = null;
+  if (mask && !original) {
+    const cachedBounds = visibleBoundsCache.get(mask);
+    if (cachedBounds !== undefined) {
+      bounds = cachedBounds;
+    } else {
+      bounds = findVisibleBounds(mask, draft.width, draft.height);
+      visibleBoundsCache.set(mask, bounds);
+    }
+  }
   const crop = bounds ?? { x: 0, y: 0, width: draft.width, height: draft.height };
   const scale = Math.min(CONTENT_SIZE / crop.width, CONTENT_SIZE / crop.height);
   const drawWidth = Math.max(1, Math.round(crop.width * scale));
@@ -356,15 +379,31 @@ export function drawStudioPreview(
   draft: StudioDraft,
   mask: Uint8Array | null,
   original = false,
+  cropMask: Uint8Array | null = mask,
 ) {
-  target.width = CANVAS_SIZE;
-  target.height = CANVAS_SIZE;
+  if (target.width !== CANVAS_SIZE) target.width = CANVAS_SIZE;
+  if (target.height !== CANVAS_SIZE) target.height = CANVAS_SIZE;
   const context = target.getContext("2d");
   if (!context) throw new Error("This browser could not draw the product preview.");
 
   context.fillStyle = "#FFFFFF";
   context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-  const pixels = new Uint8ClampedArray(draft.pixels.data);
+  let cache = previewCanvases.get(draft);
+  if (!cache) {
+    const canvas = document.createElement("canvas");
+    canvas.width = draft.width;
+    canvas.height = draft.height;
+    const scratchContext = canvas.getContext("2d");
+    if (!scratchContext) throw new Error("This browser could not compose the product preview.");
+    cache = {
+      canvas,
+      context: scratchContext,
+      imageData: new ImageData(draft.width, draft.height),
+    };
+    previewCanvases.set(draft, cache);
+  }
+  const pixels = cache.imageData.data;
+  pixels.set(draft.pixels.data);
   const visibleMask = original ? null : mask;
   if (visibleMask) {
     for (let index = 0; index < visibleMask.length; index += 1) {
@@ -372,13 +411,8 @@ export function drawStudioPreview(
     }
   }
 
-  const geometry = getStudioImageGeometry(draft, visibleMask, original);
-  const scratch = document.createElement("canvas");
-  scratch.width = draft.width;
-  scratch.height = draft.height;
-  const scratchContext = scratch.getContext("2d");
-  if (!scratchContext) throw new Error("This browser could not compose the product preview.");
-  scratchContext.putImageData(new ImageData(pixels, draft.width, draft.height), 0, 0);
+  const geometry = getStudioImageGeometry(draft, original ? null : cropMask, original);
+  cache.context.putImageData(cache.imageData, 0, 0);
 
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
@@ -389,7 +423,7 @@ export function drawStudioPreview(
     context.shadowOffsetY = 8;
   }
   context.drawImage(
-    scratch,
+    cache.canvas,
     geometry.crop.x,
     geometry.crop.y,
     geometry.crop.width,
@@ -405,14 +439,32 @@ export function drawStudioPreview(
   context.shadowOffsetY = 0;
 }
 
-export async function exportStudioImage(draft: StudioDraft, mask: Uint8Array): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  drawStudioPreview(canvas, draft, mask);
-  const result = await canvasToBlob(canvas, "image/webp", WEBP_QUALITY);
-  if (!result || result.type !== "image/webp") {
-    throw new Error("This browser cannot export WebP product photos.");
+export function releaseStudioPreview(draft: StudioDraft) {
+  const cache = previewCanvases.get(draft);
+  if (cache) {
+    cache.canvas.width = 0;
+    cache.canvas.height = 0;
+    previewCanvases.delete(draft);
   }
-  return result;
+}
+
+export async function exportStudioImage(
+  draft: StudioDraft,
+  mask: Uint8Array,
+  cropMask: Uint8Array | null = mask,
+): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  try {
+    drawStudioPreview(canvas, draft, mask, false, cropMask);
+    const result = await canvasToBlob(canvas, "image/webp", WEBP_QUALITY);
+    if (!result || result.type !== "image/webp") {
+      throw new Error("This browser cannot export WebP product photos.");
+    }
+    return result;
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 export async function normalizeProductImage(source: Blob): Promise<{
@@ -421,11 +473,15 @@ export async function normalizeProductImage(source: Blob): Promise<{
   extension: "webp";
 }> {
   const draft = await createStudioDraft(source);
-  return {
-    blob: await exportStudioImage(draft, draft.mask),
-    contentType: "image/webp",
-    extension: "webp",
-  };
+  try {
+    return {
+      blob: await exportStudioImage(draft, draft.mask),
+      contentType: "image/webp",
+      extension: "webp",
+    };
+  } finally {
+    releaseStudioPreview(draft);
+  }
 }
 
 export async function normalizeImage(source: Blob): Promise<{
@@ -435,16 +491,22 @@ export async function normalizeImage(source: Blob): Promise<{
 }> {
   const draft = await createNonProductDraft(source);
   const canvas = document.createElement("canvas");
-  drawStudioPreview(canvas, draft, draft.mask);
-  const webp = await canvasToBlob(canvas, "image/webp", WEBP_QUALITY);
-  if (webp?.type === "image/webp") {
-    return { blob: webp, contentType: "image/webp", extension: "webp" };
+  try {
+    drawStudioPreview(canvas, draft, draft.mask);
+    const webp = await canvasToBlob(canvas, "image/webp", WEBP_QUALITY);
+    if (webp?.type === "image/webp") {
+      return { blob: webp, contentType: "image/webp", extension: "webp" };
+    }
+    const jpeg = await canvasToBlob(canvas, "image/jpeg", 0.9);
+    if (jpeg?.type === "image/jpeg") {
+      return { blob: jpeg, contentType: "image/jpeg", extension: "jpg" };
+    }
+    throw new Error("This browser cannot export the category photo. Try a newer browser.");
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+    releaseStudioPreview(draft);
   }
-  const jpeg = await canvasToBlob(canvas, "image/jpeg", 0.9);
-  if (jpeg?.type === "image/jpeg") {
-    return { blob: jpeg, contentType: "image/jpeg", extension: "jpg" };
-  }
-  throw new Error("This browser cannot export the category photo. Try a newer browser.");
 }
 
 function removeEdgeBackground(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {

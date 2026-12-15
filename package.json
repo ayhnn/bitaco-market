@@ -16,6 +16,7 @@
     "cf-typegen": "wrangler types"
   },
   "overrides": {
+    "onnxruntime-web": "1.31.1",
     "rolldown": "1.2.1",
     "shell-quote": ">=1.11.0"
   },

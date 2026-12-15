@@ -7,6 +7,7 @@ import {
   drawStudioPreview,
   exportStudioImage,
   getStudioImageGeometry,
+  releaseStudioPreview,
   type StudioDraft,
 } from "@/lib/studio-image";
 
@@ -47,9 +48,18 @@ export function StudioPhotoEditor({
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
     setBusy(true);
     setError("");
-    void createStudioDraft(source, setProgress, useAiBackgroundRemoval)
+    setDraft(null);
+    void createStudioDraft(
+      source,
+      (message) => {
+        if (active) setProgress(message);
+      },
+      useAiBackgroundRemoval,
+      controller.signal,
+    )
       .then((result) => {
         if (!active) return;
         const mask = new Uint8Array(result.mask);
@@ -76,17 +86,34 @@ export function StudioPhotoEditor({
 
     return () => {
       active = false;
+      controller.abort();
+      if (draftRef.current) releaseStudioPreview(draftRef.current);
+      draftRef.current = null;
+      maskRef.current = null;
+      baselineMaskRef.current = null;
+      undoRef.current = [];
+      redoRef.current = [];
     };
   }, [source, useAiBackgroundRemoval]);
 
   useEffect(() => {
     if (!draft || !canvasRef.current) return;
-    drawStudioPreview(canvasRef.current, draft, maskRef.current, showOriginal);
+    drawStudioPreview(
+      canvasRef.current,
+      draft,
+      maskRef.current,
+      showOriginal,
+      baselineMaskRef.current,
+    );
   }, [draft, maskVersion, showOriginal]);
 
   useEffect(
     () => () => {
       if (renderFrameRef.current !== null) cancelAnimationFrame(renderFrameRef.current);
+      if (canvasRef.current) {
+        canvasRef.current.width = 0;
+        canvasRef.current.height = 0;
+      }
     },
     [],
   );
@@ -95,7 +122,7 @@ export function StudioPhotoEditor({
     const currentDraft = draftRef.current;
     const canvas = canvasRef.current;
     if (!currentDraft || !canvas) return;
-    drawStudioPreview(canvas, currentDraft, maskRef.current, showOriginal);
+    drawStudioPreview(canvas, currentDraft, maskRef.current, showOriginal, baselineMaskRef.current);
   }, [showOriginal]);
 
   const render = useCallback(() => {
@@ -208,7 +235,7 @@ export function StudioPhotoEditor({
     setError("");
     setProgress("Preparing WebP preview…");
     try {
-      const output = await exportStudioImage(currentDraft, currentMask);
+      const output = await exportStudioImage(currentDraft, currentMask, baselineMaskRef.current);
       await onApprove(output);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The edited photo could not be saved.");

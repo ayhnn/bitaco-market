@@ -41,7 +41,7 @@ describe("same-origin BiRefNet model assets", () => {
     expect(fetcher).toHaveBeenCalledWith(
       new URL(
         "ort-wasm-simd-threaded.asyncify.wasm",
-        "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/",
+        "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/",
       ),
       { method: "GET", redirect: "follow" },
     );

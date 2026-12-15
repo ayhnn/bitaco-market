@@ -22,10 +22,11 @@ MIT-licensed, and Transformers.js is Apache-2.0; ONNX Runtime Web is MIT. The ON
 third-party conversion of the upstream checkpoint, and model training-data terms have not been
 independently adjudicated. The configured export currently tracks its `main` revision rather than a
 verified immutable commit, so review its provenance and pin a commit before production use.
-Model and WASM assets are cached by the browser and edge; the WASM runtime is fetched on demand
-through a same-origin allowlisted proxy rather than shipped in the storefront build. Source photos
-stay on-device until an administrator approves the edited image. WebGPU is preferred when available,
-with single-threaded WASM fallback.
+ONNX Runtime Web 1.31.1 is used through a same-origin allowlisted proxy. Model and runtime assets
+benefit from browser and edge HTTP caching; the WASM runtime is fetched on demand rather than kept
+in a second in-memory cache, reducing retained mobile memory. It is not shipped in the storefront
+build. Source photos stay on-device until an administrator approves the edited image. WebGPU is
+preferred when available, with single-threaded WASM fallback.
 Admin users can manually erase/restore mask areas, undo/redo, and compare the source. The five-product
 trial requires individual selection and approval; it does not automatically modify the catalog.
 Physical iPhone Safari performance has not been verified.

@@ -2,7 +2,7 @@ const STUDIO_ASSET_PREFIX = "/studio-assets/";
 const MODEL_ASSET_BASE = "https://huggingface.co/";
 const MODEL_REPOSITORY = "onnx-community/BiRefNet_lite-ONNX";
 const MODEL_REVISION = "main";
-const ONNX_RUNTIME_VERSION = "1.31.0-dev.20260914-8d85527a0";
+const ONNX_RUNTIME_VERSION = "1.31.1";
 const RUNTIME_ASSET_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ONNX_RUNTIME_VERSION}/dist/`;
 const RUNTIME_FILES = new Set([
   "ort-wasm-simd-threaded.mjs",

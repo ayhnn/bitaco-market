@@ -8,6 +8,7 @@ const studioMocks = vi.hoisted(() => ({
   drawStudioPreview: vi.fn(),
   exportStudioImage: vi.fn(),
   getStudioImageGeometry: vi.fn(),
+  releaseStudioPreview: vi.fn(),
 }));
 
 vi.mock("@/lib/studio-image", () => studioMocks);
