@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { inferMask } from "./studio-image";
 
 const runtime = vi.hoisted(() => ({
   env: {
@@ -7,6 +6,7 @@ const runtime = vi.hoisted(() => ({
     useWasmCache: true,
     remoteHost: "",
     remotePathTemplate: "",
+    fetch: vi.fn(),
     backends: { onnx: { wasm: { numThreads: 0, wasmPaths: { mjs: "", wasm: "" } } } },
   },
   pipeline: vi.fn(),
@@ -14,10 +14,15 @@ const runtime = vi.hoisted(() => ({
 
 vi.mock("@huggingface/transformers", () => runtime);
 
+let inferMask: typeof import("./studio-image").inferMask;
+
 describe("BiRefNet runtime lifecycle", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    vi.useRealTimers();
     Object.defineProperty(navigator, "gpu", { configurable: true, value: undefined });
+    vi.resetModules();
+    ({ inferMask } = await import("./studio-image"));
   });
 
   it("uses the WASM model output and disposes the model session after inference", async () => {
@@ -47,5 +52,108 @@ describe("BiRefNet runtime lifecycle", () => {
     expect(runtime.env.backends.onnx.wasm.wasmPaths.wasm).toContain(
       "/studio-assets/runtime/ort-wasm-simd-threaded.asyncify.wasm",
     );
+  });
+
+  it("releases a failed WebGPU session before trying WASM", async () => {
+    Object.defineProperty(navigator, "gpu", {
+      configurable: true,
+      value: { requestAdapter: vi.fn().mockResolvedValue({}) },
+    });
+    const failedWebGpuModel = Object.assign(
+      vi.fn().mockRejectedValue(new Error("GPU allocation failed")),
+      { dispose: vi.fn().mockResolvedValue(undefined) },
+    );
+    const wasmModel = Object.assign(
+      vi.fn().mockResolvedValue({
+        width: 1,
+        height: 1,
+        channels: 4,
+        data: new Uint8Array([10, 20, 30, 200]),
+      }),
+      { dispose: vi.fn().mockResolvedValue(undefined) },
+    );
+    runtime.pipeline.mockResolvedValueOnce(failedWebGpuModel).mockResolvedValueOnce(wasmModel);
+    const progress: string[] = [];
+
+    const result = await inferMask(document.createElement("canvas"), (message) => {
+      progress.push(message);
+    });
+
+    expect(result).toEqual({ mask: new Uint8Array([200]), backend: "wasm" });
+    expect(failedWebGpuModel.dispose).toHaveBeenCalledOnce();
+    expect(wasmModel.dispose).toHaveBeenCalledOnce();
+    expect(runtime.pipeline.mock.calls.map((call) => call[2]?.device)).toEqual(["webgpu", "wasm"]);
+    expect(progress.some((message) => message.includes("before WASM fallback"))).toBe(true);
+  });
+
+  it("serializes concurrent requests so only one model inference runs at a time", async () => {
+    let activeInferences = 0;
+    let maxActiveInferences = 0;
+    let activeModels = 0;
+    let maxActiveModels = 0;
+    runtime.pipeline.mockImplementation(async () => {
+      activeModels += 1;
+      maxActiveModels = Math.max(maxActiveModels, activeModels);
+      return Object.assign(
+        vi.fn(async () => {
+          activeInferences += 1;
+          maxActiveInferences = Math.max(maxActiveInferences, activeInferences);
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          activeInferences -= 1;
+          return {
+            width: 1,
+            height: 1,
+            channels: 4,
+            data: new Uint8Array([1, 2, 3, 255]),
+          };
+        }),
+        {
+          dispose: vi.fn().mockImplementation(async () => {
+            activeModels -= 1;
+          }),
+        },
+      );
+    });
+
+    await Promise.all([
+      inferMask(document.createElement("canvas")),
+      inferMask(document.createElement("canvas")),
+    ]);
+
+    expect(maxActiveInferences).toBe(1);
+    expect(maxActiveModels).toBe(1);
+    expect(activeModels).toBe(0);
+  });
+
+  it("aborts pending model downloads when the load timeout expires", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockResolvedValue(new Response());
+    vi.stubGlobal("fetch", fetchMock);
+    runtime.pipeline.mockReturnValue(new Promise(() => undefined));
+
+    const result = inferMask(document.createElement("canvas"));
+    const rejection = expect(result).rejects.toThrow("model loading timed out");
+    await vi.advanceTimersByTimeAsync(120_000);
+    await rejection;
+
+    await runtime.env.fetch("https://model.test/weights.onnx");
+    expect(fetchMock.mock.calls[0]?.[1]?.signal.aborted).toBe(true);
+  });
+
+  it("stops a hung inference and prevents an unsafe second backend attempt", async () => {
+    vi.useFakeTimers();
+    const hungModel = Object.assign(
+      vi.fn(() => new Promise<never>(() => undefined)),
+      { dispose: vi.fn().mockResolvedValue(undefined) },
+    );
+    runtime.pipeline.mockResolvedValue(hungModel);
+
+    const result = inferMask(document.createElement("canvas"));
+    const rejection = expect(result).rejects.toThrow("inference timed out");
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    await rejection;
+    expect(hungModel.dispose).toHaveBeenCalledOnce();
+    expect(runtime.pipeline).toHaveBeenCalledOnce();
   });
 });

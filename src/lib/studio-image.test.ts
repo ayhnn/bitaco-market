@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { getScaledDimensions, getStudioImageGeometry, type StudioDraft } from "./studio-image";
 
 describe("studio photo geometry", () => {
-  it("downscales large phone photos without exceeding the inference limit", () => {
-    expect(getScaledDimensions(4032, 3024)).toEqual({ width: 1024, height: 768 });
-    expect(getScaledDimensions(640, 480)).toEqual({ width: 640, height: 480 });
+  it("downscales large phone photos to the mobile inference limit", () => {
+    expect(getScaledDimensions(4032, 3024)).toEqual({ width: 512, height: 384 });
+    expect(getScaledDimensions(640, 480)).toEqual({ width: 512, height: 384 });
   });
 
   it("trims transparent margins and centers the visible product with padding", () => {

@@ -6,6 +6,7 @@ export interface StudioDraft {
   pixels: ImageData;
   mask: Uint8Array;
   backend: "webgpu" | "wasm" | "flood-fill";
+  diagnostic?: string;
 }
 
 interface ImageBounds {
@@ -41,6 +42,7 @@ interface TransformersEnvironment {
       };
     };
   };
+  fetch: (input: string | URL, init?: RequestInit) => Promise<Response>;
 }
 
 interface NavigatorWithGpu extends Navigator {
@@ -53,18 +55,56 @@ interface NavigatorWithGpu extends Navigator {
 
 const MODEL_ID = "onnx-community/BiRefNet_lite-ONNX";
 const MODEL_REVISION = "main";
-const MAX_SOURCE_SIZE = 1024;
+const MAX_SOURCE_SIZE = 512;
 const CANVAS_SIZE = 800;
 const CONTENT_SIZE = Math.round(CANVAS_SIZE * 0.78);
 const WEBP_QUALITY = 0.84;
+const IMAGE_DECODE_TIMEOUT_MS = 30_000;
+const MODEL_LOAD_TIMEOUT_MS = 120_000;
+const INFERENCE_TIMEOUT_MS = 60_000;
+const RESOURCE_DISPOSE_TIMEOUT_MS = 10_000;
+const WEBGPU_ADAPTER_TIMEOUT_MS = 5_000;
 
-const pipelines = new Map<string, Promise<BackgroundRemover>>();
+let activePipeline: {
+  device: "webgpu" | "wasm";
+  promise: Promise<BackgroundRemover>;
+  controller: AbortController;
+} | null = null;
+let runtimeDisabledReason: string | null = null;
 const previewCanvases = new WeakMap<
   StudioDraft,
   { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; imageData: ImageData }
 >();
 const visibleBoundsCache = new WeakMap<Uint8Array, ImageBounds | null>();
 let inferenceQueue: Promise<void> = Promise.resolve();
+
+class StudioTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StudioTimeoutError";
+  }
+}
+
+function withTimeout<T>(operation: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    operation,
+    new Promise<T>((_, reject) => {
+      timeout = setTimeout(() => reject(new StudioTimeoutError(message)), timeoutMs);
+    }),
+  ]).finally(() => {
+    if (timeout !== undefined) clearTimeout(timeout);
+  });
+}
+
+function withInferenceLock<T>(operation: () => Promise<T>): Promise<T> {
+  const previous = inferenceQueue;
+  let release!: () => void;
+  inferenceQueue = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return previous.then(operation).finally(release);
+}
 
 export function getScaledDimensions(width: number, height: number, maxSize = MAX_SOURCE_SIZE) {
   if (
@@ -97,13 +137,27 @@ function loadImage(source: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(source);
     const image = new Image();
+    const timeout = setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+      image.onload = null;
+      image.onerror = null;
+      image.src = "";
+      reject(new Error("Opening the selected photo timed out. Try a smaller image."));
+    }, IMAGE_DECODE_TIMEOUT_MS);
+    const cleanup = () => {
+      clearTimeout(timeout);
+      URL.revokeObjectURL(objectUrl);
+      image.onload = null;
+      image.onerror = null;
+    };
     image.decoding = "async";
     image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
+      cleanup();
       resolve(image);
     };
     image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
+      cleanup();
+      image.src = "";
       reject(new Error("The selected image could not be opened."));
     };
     image.src = objectUrl;
@@ -112,14 +166,26 @@ function loadImage(source: Blob): Promise<HTMLImageElement> {
 
 async function prepareSource(source: Blob) {
   const image = await loadImage(source);
-  const dimensions = getScaledDimensions(image.naturalWidth, image.naturalHeight);
-  const canvas = document.createElement("canvas");
-  canvas.width = dimensions.width;
-  canvas.height = dimensions.height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("This browser could not prepare the product photo.");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return { canvas, pixels: context.getImageData(0, 0, canvas.width, canvas.height) };
+  try {
+    const dimensions = getScaledDimensions(image.naturalWidth, image.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = dimensions.width;
+    canvas.height = dimensions.height;
+    try {
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("This browser could not prepare the product photo.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return { canvas, pixels: context.getImageData(0, 0, canvas.width, canvas.height) };
+    } catch (error) {
+      canvas.width = 0;
+      canvas.height = 0;
+      throw error;
+    }
+  } finally {
+    image.onload = null;
+    image.onerror = null;
+    image.src = "";
+  }
 }
 
 function formatProgress(info: ProgressInfo): string {
@@ -128,7 +194,7 @@ function formatProgress(info: ProgressInfo): string {
     const file = "file" in info ? info.file : "AI model";
     return `Downloading ${file} (${percent}%)`;
   }
-  return "Loading the AI photo model…";
+  return "Loading BiRefNet model components…";
 }
 
 function needsLegacySafariWasm() {
@@ -145,9 +211,19 @@ async function getPipeline(
   device: "webgpu" | "wasm",
   onProgress?: (message: string) => void,
 ): Promise<BackgroundRemover> {
-  const cached = pipelines.get(device);
-  if (cached) return cached;
+  if (runtimeDisabledReason) throw new Error(runtimeDisabledReason);
+  if (activePipeline) {
+    if (activePipeline.device !== device) {
+      throw new Error("Another BiRefNet backend is still releasing its resources.");
+    }
+    return withTimeout(
+      activePipeline.promise,
+      MODEL_LOAD_TIMEOUT_MS,
+      "BiRefNet model loading timed out.",
+    );
+  }
 
+  const loadController = new AbortController();
   const loadPromise = (async () => {
     const transformers = await import("@huggingface/transformers");
     const environment = transformers.env as TransformersEnvironment;
@@ -155,6 +231,7 @@ async function getPipeline(
     environment.useWasmCache = false;
     environment.remoteHost = `${window.location.origin}/`;
     environment.remotePathTemplate = "studio-assets/{model}/resolve/{revision}/";
+    environment.fetch = (input, init) => fetch(input, { ...init, signal: loadController.signal });
     environment.backends.onnx.wasm.numThreads = 1;
     const wasmSuffix = needsLegacySafariWasm() ? "" : ".asyncify";
     environment.backends.onnx.wasm.wasmPaths = {
@@ -169,61 +246,160 @@ async function getPipeline(
       progress_callback: (info) => onProgress?.(formatProgress(info)),
     }) as Promise<BackgroundRemover>;
   })();
-  pipelines.set(device, loadPromise);
+  activePipeline = { device, promise: loadPromise, controller: loadController };
 
   try {
-    return await loadPromise;
+    return await withTimeout(
+      loadPromise,
+      MODEL_LOAD_TIMEOUT_MS,
+      "BiRefNet model loading timed out. Check your connection and try again.",
+    );
   } catch (error) {
-    pipelines.delete(device);
+    if (error instanceof StudioTimeoutError) {
+      runtimeDisabledReason =
+        "BiRefNet loading timed out. Further model attempts are paused; reload to retry AI.";
+      loadController.abort();
+      void loadPromise
+        .then(async (remover) => {
+          try {
+            await remover.dispose();
+          } catch (disposeError) {
+            runtimeDisabledReason =
+              "BiRefNet resources could not be released safely. Reload before trying AI again.";
+            console.warn("Could not release a late BiRefNet model load.", disposeError);
+          }
+        })
+        .catch((loadError: unknown) => {
+          if (!loadController.signal.aborted) {
+            console.warn("Late BiRefNet model loading failed.", loadError);
+          }
+        })
+        .finally(() => {
+          if (activePipeline?.promise === loadPromise) activePipeline = null;
+        });
+    } else if (activePipeline?.promise === loadPromise) {
+      loadController.abort();
+      activePipeline = null;
+    }
     throw error;
   }
 }
 
-async function hasWebGpuAdapter(): Promise<boolean> {
+async function hasWebGpuAdapter(onProgress?: (message: string) => void): Promise<boolean> {
   if (typeof navigator === "undefined") return false;
   const gpu = (navigator as NavigatorWithGpu).gpu;
   if (!gpu) return false;
+  onProgress?.("Checking WebGPU support…");
   try {
-    return (await gpu.requestAdapter({ powerPreference: "low-power" })) !== null;
+    return (
+      (await withTimeout(
+        gpu.requestAdapter({ powerPreference: "low-power" }),
+        WEBGPU_ADAPTER_TIMEOUT_MS,
+        "WebGPU adapter check timed out.",
+      )) !== null
+    );
   } catch {
     return false;
   }
 }
 
-export async function inferMask(
+async function disposePipeline(
+  device: "webgpu" | "wasm",
+  remover: BackgroundRemover,
+  onProgress?: (message: string) => void,
+) {
+  onProgress?.(`Releasing ${device === "webgpu" ? "WebGPU" : "WASM"} resources…`);
+  try {
+    await withTimeout(
+      remover.dispose(),
+      RESOURCE_DISPOSE_TIMEOUT_MS,
+      `The ${device} model did not release its resources in time.`,
+    );
+  } catch (error) {
+    runtimeDisabledReason =
+      "BiRefNet resources could not be released safely. Reload before trying AI again.";
+    console.warn("Could not safely dispose the BiRefNet model.", error);
+  } finally {
+    if (activePipeline?.device === device) activePipeline = null;
+  }
+}
+
+async function inferMaskExclusive(
   sourceCanvas: HTMLCanvasElement,
   onProgress?: (message: string) => void,
+  signal?: AbortSignal,
 ): Promise<{ mask: Uint8Array; backend: "webgpu" | "wasm" }> {
-  const firstDevice: "webgpu" | "wasm" = (await hasWebGpuAdapter()) ? "webgpu" : "wasm";
+  if (runtimeDisabledReason) throw new Error(runtimeDisabledReason);
+  const firstDevice: "webgpu" | "wasm" = (await hasWebGpuAdapter(onProgress)) ? "webgpu" : "wasm";
   const devices: Array<"webgpu" | "wasm"> = [firstDevice];
   if (firstDevice === "webgpu") devices.push("wasm");
 
   let lastError: unknown;
   for (const device of devices) {
     let remover: BackgroundRemover | undefined;
+    let timedOut = false;
     try {
-      onProgress?.(device === "webgpu" ? "Preparing WebGPU…" : "Using WASM fallback…");
+      if (signal?.aborted) throw new DOMException("Photo processing was cancelled.", "AbortError");
+      onProgress?.(
+        device === "webgpu"
+          ? "Loading BiRefNet for WebGPU (512 px)…"
+          : "Loading BiRefNet for single-threaded WASM…",
+      );
       remover = await getPipeline(device, onProgress);
-      const foreground = await remover(sourceCanvas);
-      return { mask: extractAlphaMask(foreground), backend: device };
+      if (signal?.aborted) throw new DOMException("Photo processing was cancelled.", "AbortError");
+      onProgress?.(
+        `Running BiRefNet on ${device === "webgpu" ? "WebGPU" : "single-threaded WASM"} (512 px)…`,
+      );
+      const inference = remover(sourceCanvas);
+      let foreground: RawImage | undefined;
+      try {
+        foreground = await withTimeout(
+          inference,
+          INFERENCE_TIMEOUT_MS,
+          `BiRefNet ${device} inference timed out after 60 seconds.`,
+        );
+        return { mask: extractAlphaMask(foreground), backend: device };
+      } catch (error) {
+        if (error instanceof StudioTimeoutError) {
+          timedOut = true;
+          runtimeDisabledReason = `BiRefNet ${device} inference timed out. Reload before trying AI again.`;
+          void inference.then((lateImage) => lateImage.data.fill(0)).catch(() => undefined);
+        }
+        throw error;
+      } finally {
+        foreground?.data.fill(0);
+      }
     } catch (error) {
+      if (signal?.aborted) throw error;
       lastError = error;
       if (device === "webgpu") {
-        console.warn("WebGPU photo processing failed; trying WASM.", error);
+        const reason = error instanceof Error ? error.message : "unknown runtime error";
+        onProgress?.(
+          timedOut
+            ? `WebGPU timed out; switching to safe local cleanup (${reason}).`
+            : `WebGPU failed (${reason}); releasing it before WASM fallback…`,
+        );
+        console.warn("WebGPU photo processing failed.", error);
       }
     } finally {
       if (remover) {
-        await remover.dispose().catch((disposeError: unknown) => {
-          console.warn(`Could not release the ${device} photo model.`, disposeError);
-        });
+        await disposePipeline(device, remover, onProgress);
       }
-      pipelines.delete(device);
     }
+    if (timedOut || runtimeDisabledReason) break;
   }
 
   throw lastError instanceof Error
     ? lastError
     : new Error("The BiRefNet photo model could not process this image.");
+}
+
+export function inferMask(
+  sourceCanvas: HTMLCanvasElement,
+  onProgress?: (message: string) => void,
+  signal?: AbortSignal,
+): Promise<{ mask: Uint8Array; backend: "webgpu" | "wasm" }> {
+  return withInferenceLock(() => inferMaskExclusive(sourceCanvas, onProgress, signal));
 }
 
 function extractAlphaMask(image: RawImage): Uint8Array {
@@ -249,67 +425,81 @@ function extractAlphaMask(image: RawImage): Uint8Array {
   return mask;
 }
 
-export async function createStudioDraft(
+export function createStudioDraft(
   source: Blob,
   onProgress?: (message: string) => void,
   useAi = true,
   signal?: AbortSignal,
 ): Promise<StudioDraft> {
   if (typeof document === "undefined" || typeof URL === "undefined") {
-    throw new Error("The photo studio is available in the browser only.");
+    return Promise.reject(new Error("The photo studio is available in the browser only."));
   }
 
-  const sourceData = await prepareSource(source);
-  const previous = inferenceQueue;
-  let release: (() => void) | undefined;
-  inferenceQueue = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await previous;
-
-  try {
+  return withInferenceLock(async () => {
     if (signal?.aborted) throw new DOMException("Photo processing was cancelled.", "AbortError");
-    let mask: Uint8Array;
-    let backend: StudioDraft["backend"];
+    onProgress?.("Preparing a memory-safe 512 px image…");
+    const sourceData = await prepareSource(source);
+    let keepsPixelData = false;
     try {
-      if (!useAi) throw new Error("AI background removal is disabled by the administrator.");
-      const result = await inferMask(sourceData.canvas, onProgress);
-      if (result.mask.length !== sourceData.canvas.width * sourceData.canvas.height) {
-        throw new Error("The AI mask dimensions do not match the product photo.");
+      if (signal?.aborted) throw new DOMException("Photo processing was cancelled.", "AbortError");
+      let mask: Uint8Array;
+      let backend: StudioDraft["backend"];
+      let diagnostic: string;
+      try {
+        if (!useAi) throw new Error("AI background removal is disabled by the administrator.");
+        const result = await inferMaskExclusive(sourceData.canvas, onProgress, signal);
+        if (result.mask.length !== sourceData.canvas.width * sourceData.canvas.height) {
+          throw new Error("The AI mask dimensions do not match the product photo.");
+        }
+        mask = result.mask;
+        backend = result.backend;
+        diagnostic = `Background removed with ${result.backend === "webgpu" ? "WebGPU" : "WASM"}.`;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        const reason = error instanceof Error ? error.message : "unknown inference error";
+        onProgress?.(`BiRefNet unavailable (${reason}); applying local edge cleanup…`);
+        console.warn("BiRefNet failed; using the local edge-cleanup fallback.", error);
+        if (runtimeDisabledReason) {
+          mask = new Uint8Array(sourceData.canvas.width * sourceData.canvas.height);
+          mask.fill(255);
+          diagnostic =
+            "AI stopped safely; original kept for manual editing. Reload before retrying AI.";
+        } else {
+          const context = sourceData.canvas.getContext("2d", { willReadFrequently: true });
+          if (!context) throw new Error("This browser could not prepare the product photo.");
+          removeEdgeBackground(sourceData.canvas, context);
+          const fallbackPixels = context.getImageData(
+            0,
+            0,
+            sourceData.canvas.width,
+            sourceData.canvas.height,
+          );
+          mask = new Uint8Array(sourceData.canvas.width * sourceData.canvas.height);
+          for (let index = 0; index < mask.length; index += 1) {
+            mask[index] = fallbackPixels.data[index * 4 + 3]!;
+          }
+          fallbackPixels.data.fill(0);
+          diagnostic = "AI unavailable; local edge cleanup is ready for review.";
+        }
+        backend = "flood-fill";
       }
-      mask = result.mask;
-      backend = result.backend;
-    } catch (error) {
-      console.warn("BiRefNet failed; using the local edge-cleanup fallback.", error);
-      const context = sourceData.canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("This browser could not prepare the product photo.");
-      removeEdgeBackground(sourceData.canvas, context);
-      const fallbackPixels = context.getImageData(
-        0,
-        0,
-        sourceData.canvas.width,
-        sourceData.canvas.height,
-      );
-      mask = new Uint8Array(sourceData.canvas.width * sourceData.canvas.height);
-      for (let index = 0; index < mask.length; index += 1) {
-        mask[index] = fallbackPixels.data[index * 4 + 3]!;
-      }
-      backend = "flood-fill";
-      onProgress?.("AI unavailable; using edge-cleanup fallback.");
-    }
+      onProgress?.(diagnostic);
 
-    return {
-      width: sourceData.canvas.width,
-      height: sourceData.canvas.height,
-      pixels: sourceData.pixels,
-      mask,
-      backend,
-    };
-  } finally {
-    sourceData.canvas.width = 0;
-    sourceData.canvas.height = 0;
-    release?.();
-  }
+      keepsPixelData = true;
+      return {
+        width: sourceData.canvas.width,
+        height: sourceData.canvas.height,
+        pixels: sourceData.pixels,
+        mask,
+        backend,
+        diagnostic,
+      };
+    } finally {
+      sourceData.canvas.width = 0;
+      sourceData.canvas.height = 0;
+      if (!keepsPixelData) sourceData.pixels.data.fill(0);
+    }
+  });
 }
 
 export async function createNonProductDraft(source: Blob): Promise<StudioDraft> {

@@ -71,9 +71,10 @@ export function StudioPhotoEditor({
         setDraft(result);
         setMaskVersion((version) => version + 1);
         setProgress(
-          result.backend === "flood-fill"
-            ? "AI unavailable; review the local edge-cleanup result."
-            : `Background removed with ${result.backend === "webgpu" ? "WebGPU" : "WASM"}.`,
+          result.diagnostic ??
+            (result.backend === "flood-fill"
+              ? "AI unavailable; review the local edge-cleanup result."
+              : `Background removed with ${result.backend === "webgpu" ? "WebGPU" : "WASM"}.`),
         );
       })
       .catch((cause: unknown) => {
