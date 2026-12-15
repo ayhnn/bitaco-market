@@ -24,8 +24,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
-import { normalizeImage } from "@/lib/image-processing";
 import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
+import { BatchImageUpgrade } from "@/components/admin/BatchImageUpgrade";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -85,10 +85,6 @@ function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
-  const [studioBusy, setStudioBusy] = useState(false);
-  const [studioProgress, setStudioProgress] = useState("");
-  const [studioTotal, setStudioTotal] = useState(0);
-  const [studioRemoveBackground, setStudioRemoveBackground] = useState(true);
   const [authError, setAuthError] = useState("");
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
@@ -241,106 +237,6 @@ function AdminPage() {
       toast.error(messageOf(error));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const standardizeStoredProductImages = async () => {
-    if (studioBusy || previewReadOnly || !adminData) return;
-
-    const storedProducts: Array<{ id: string; image: string }> = [];
-    let scannedProducts = 0;
-    try {
-      for (let offset = 0; ; offset += 500) {
-        const { data, error } = await supabase
-          .from("products")
-          .select("id, image")
-          .order("id")
-          .range(offset, offset + 499);
-        if (error) throw error;
-        const page = data ?? [];
-        scannedProducts += page.length;
-        storedProducts.push(...page.filter((product) => Boolean(product.image)));
-        if (page.length < 500) break;
-      }
-    } catch (error) {
-      toast.error(messageOf(error));
-      return;
-    }
-
-    const skipped = scannedProducts - storedProducts.length;
-
-    if (storedProducts.length === 0) {
-      toast.info("No product photos were found to process.");
-      return;
-    }
-
-    setStudioBusy(true);
-    setBusy(true);
-    setStudioTotal(storedProducts.length);
-    setStudioProgress(`0/${storedProducts.length}`);
-    const storage = supabase.storage.from("product-images");
-    let completed = 0;
-    let failed = 0;
-
-    try {
-      for (let index = 0; index < storedProducts.length; index += 1) {
-        const product = storedProducts[index];
-        if (!product)
-          throw new Error("The product list changed while photos were being processed.");
-        try {
-          let sourceImage: Blob;
-          if (product.image.startsWith("local:")) {
-            const response = await fetch(resolveProductImage(product.image));
-            if (!response.ok) throw new Error("Local product photo could not be downloaded.");
-            sourceImage = await response.blob();
-          } else if (product.image.startsWith("https://") || product.image.startsWith("http://")) {
-            const response = await fetch(product.image);
-            if (!response.ok) throw new Error("Remote product photo could not be downloaded.");
-            sourceImage = await response.blob();
-          } else {
-            const { data, error } = await storage.download(product.image);
-            if (error || !data) throw error ?? new Error("Photo could not be downloaded.");
-            sourceImage = data;
-          }
-
-          const processed = await normalizeImage(sourceImage, studioRemoveBackground);
-          const newPath = `products/studio/${product.id}-${crypto.randomUUID()}.${processed.extension}`;
-          const { error: uploadError } = await storage.upload(newPath, processed.blob, {
-            cacheControl: "31536000",
-            contentType: processed.contentType,
-            upsert: false,
-          });
-          if (uploadError) throw uploadError;
-
-          const { error: updateError } = await supabase
-            .from("products")
-            .update({ image: newPath })
-            .eq("id", product.id);
-          if (updateError) {
-            await storage.remove([newPath]);
-            throw updateError;
-          }
-
-          completed += 1;
-        } catch (error) {
-          console.error("Could not standardize product photo", { productId: product.id, error });
-          failed += 1;
-        }
-        setStudioProgress(`${index + 1}/${storedProducts.length}`);
-      }
-
-      if (completed > 0) await refreshAdminData();
-
-      const summary = `${completed} photo(s) standardized; ${failed} failed; ${skipped} skipped.`;
-      if (failed > 0) toast.error(summary);
-      else toast.success(summary);
-    } catch (error) {
-      toast.error(messageOf(error));
-    } finally {
-      setStudioBusy(false);
-      setBusy(false);
-      setStudioProgress("");
-      setStudioTotal(0);
     }
   };
 
@@ -497,53 +393,14 @@ function AdminPage() {
 
         {section === "products" && (
           <div className="mt-6 space-y-6">
-            <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Product photo studio
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Standardize all existing product photos to 800 × 800 WebP with a white
-                    background and preserved proportions. Original images remain unchanged.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void standardizeStoredProductImages()}
-                  disabled={studioBusy || busy || imageUploading || previewReadOnly}
-                  className="shrink-0"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  {studioBusy ? `Processing ${studioProgress}…` : "Standardize existing photos"}
-                </Button>
-              </div>
-              <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  checked={studioRemoveBackground}
-                  onChange={(event) => setStudioRemoveBackground(event.target.checked)}
-                  disabled={studioBusy || busy}
-                  className="h-4 w-4 accent-primary"
-                />
-                Remove simple edge-connected backgrounds while processing
-              </label>
-              {studioBusy && (
-                <div className="mt-3 space-y-1">
-                  <progress
-                    className="h-2 w-full accent-primary"
-                    value={Number(studioProgress.split("/")[0]) || 0}
-                    max={studioTotal}
-                    aria-label="Photo standardization progress"
-                  />
-                  <p className="text-xs text-muted-foreground" aria-live="polite">
-                    Processing {studioProgress}
-                  </p>
-                </div>
-              )}
-            </section>
+            <BatchImageUpgrade
+              products={products}
+              onImported={refreshAdminData}
+              disabled={busy}
+              imageUploading={imageUploading}
+              previewReadOnly={previewReadOnly}
+              onBusyChange={setBusy}
+            />
             <BulkProductImport onImported={refreshAdminData} disabled={busy} />
             <PromoPosterGenerator products={products} />
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">

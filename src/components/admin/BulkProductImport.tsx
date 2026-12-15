@@ -3,7 +3,7 @@ import { Archive, CheckCircle2, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { normalizeProductImage } from "@/lib/image-processing";
+import { normalizeProductImage } from "@/lib/studio-image";
 
 type CatalogRow = {
   id: string;

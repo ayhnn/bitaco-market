@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { resolveProductImage } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
-import { normalizeImage } from "@/lib/image-processing";
+import { normalizeImage } from "@/lib/studio-image";
+import { StudioPhotoEditor } from "@/components/admin/StudioPhotoEditor";
 
 interface ImageUploadProps {
   value: string;
@@ -37,6 +38,7 @@ export function ImageUpload({
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState(getPreviewUrl(value));
+  const [editingSource, setEditingSource] = useState<Blob | null>(null);
   const [removeBackground, setRemoveBackground] = useState(() => {
     try {
       return window.localStorage.getItem(BACKGROUND_REMOVAL_KEY) !== "false";
@@ -67,17 +69,20 @@ export function ImageUpload({
       return;
     }
 
+    if (folder === "products") {
+      setEditingSource(file);
+      return;
+    }
+
     const objectUrl = URL.createObjectURL(file);
-    const previousPreview = preview;
-    setPreview(objectUrl);
     setUploading(true);
     onUploadingChange?.(true);
 
     try {
-      const safeFolder = folder === "products" ? "products" : "categories";
+      const safeFolder = "categories";
       const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
       const uploadFolder = previewReadOnly ? "preview/" + safeFolder : safeFolder;
-      const processed = await normalizeImage(file, folder === "products" && removeBackground);
+      const processed = await normalizeImage(file);
       const path = uploadFolder + "/" + crypto.randomUUID() + "." + processed.extension;
       const { error } = await supabase.storage.from("product-images").upload(path, processed.blob, {
         cacheControl: "3600",
@@ -87,12 +92,38 @@ export function ImageUpload({
 
       if (error) throw error;
       onChange(path);
-      toast.success(folder === "products" ? "Photo optimized and uploaded." : "Image uploaded.");
+      setPreview(getPreviewUrl(path));
+      toast.success("Image uploaded.");
     } catch (error) {
-      setPreview(previousPreview || getPreviewUrl(value));
       toast.error(error instanceof Error ? error.message : "Image could not be uploaded.");
     } finally {
       URL.revokeObjectURL(objectUrl);
+      setUploading(false);
+      onUploadingChange?.(false);
+    }
+  };
+
+  const uploadApprovedProductImage = async (image: Blob) => {
+    const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
+    const uploadFolder = previewReadOnly ? "preview/products" : "products";
+    setUploading(true);
+    onUploadingChange?.(true);
+    try {
+      const path = `${uploadFolder}/${crypto.randomUUID()}.webp`;
+      const { error } = await supabase.storage.from("product-images").upload(path, image, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: "image/webp",
+      });
+      if (error) throw error;
+      onChange(path);
+      setPreview(getPreviewUrl(path));
+      setEditingSource(null);
+      toast.success("Approved product photo uploaded. Save the product to apply it.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Approved photo could not be uploaded.");
+      throw error;
+    } finally {
       setUploading(false);
       onUploadingChange?.(false);
     }
@@ -116,85 +147,95 @@ export function ImageUpload({
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{label}</p>
-      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
-        <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface">
-          {preview ? (
-            <img
-              src={preview}
-              alt="Selected image preview"
-              className={`h-full w-full ${folder === "products" ? "bg-white object-contain p-2" : "object-cover"}`}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-muted-foreground">
-              <ImagePlus className="h-7 w-7" />
-            </div>
-          )}
-          {value && (
-            <button
-              type="button"
-              onClick={() => onChange("")}
-              disabled={disabled || uploading}
-              className="absolute top-1.5 right-1.5 rounded-full bg-background/95 p-1 text-foreground shadow-sm"
-              aria-label="Remove image"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-col justify-center gap-2">
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={handleFile}
-          />
-          <input
-            ref={galleryInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFile}
-          />
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => cameraInputRef.current?.click()}
-            disabled={disabled || uploading}
-          >
-            <Camera className="h-4 w-4" />
-            {uploading ? "Uploading..." : "Take photo"}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => galleryInputRef.current?.click()}
-            disabled={disabled || uploading}
-          >
-            <Upload className="h-4 w-4" />
-            Choose from phone
-          </Button>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Phone photos up to 12 MB are resized and saved as WebP on a white 800 × 800 canvas.
-          </p>
-          {folder === "products" && (
-            <label className="flex min-h-10 items-center gap-2 text-xs font-medium text-foreground">
-              <input
-                type="checkbox"
-                checked={removeBackground}
-                onChange={(event) => handleBackgroundRemovalChange(event.target.checked)}
-                disabled={disabled || uploading}
-                className="h-4 w-4 accent-primary"
+      {editingSource && folder === "products" ? (
+        <StudioPhotoEditor
+          key={`${editingSource.size}-${editingSource.type}`}
+          source={editingSource}
+          useAiBackgroundRemoval={removeBackground}
+          onApprove={uploadApprovedProductImage}
+          onCancel={() => setEditingSource(null)}
+        />
+      ) : (
+        <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
+          <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface">
+            {preview ? (
+              <img
+                src={preview}
+                alt="Selected image preview"
+                className={`h-full w-full ${folder === "products" ? "bg-white object-contain p-2" : "object-cover"}`}
               />
-              <Sparkles className="h-4 w-4 text-primary" />
-              Automatically remove a plain background
-            </label>
-          )}
+            ) : (
+              <div className="flex h-full items-center justify-center text-muted-foreground">
+                <ImagePlus className="h-7 w-7" />
+              </div>
+            )}
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange("")}
+                disabled={disabled || uploading}
+                className="absolute top-1.5 right-1.5 rounded-full bg-background/95 p-1 text-foreground shadow-sm"
+                aria-label="Remove image"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col justify-center gap-2">
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={handleFile}
+            />
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFile}
+            />
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => cameraInputRef.current?.click()}
+              disabled={disabled || uploading}
+            >
+              <Camera className="h-4 w-4" />
+              {uploading ? "Uploading..." : "Take photo"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => galleryInputRef.current?.click()}
+              disabled={disabled || uploading}
+            >
+              <Upload className="h-4 w-4" />
+              Choose from phone
+            </Button>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Phone photos up to 12 MB are resized and saved as WebP on a white 800 × 800 canvas.
+            </p>
+            {folder === "products" && (
+              <label className="flex min-h-10 items-center gap-2 text-xs font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  checked={removeBackground}
+                  onChange={(event) => handleBackgroundRemovalChange(event.target.checked)}
+                  disabled={disabled || uploading}
+                  className="h-4 w-4 accent-primary"
+                />
+                <Sparkles className="h-4 w-4 text-primary" />
+                Use AI background removal (falls back to edge cleanup)
+              </label>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -14,5 +14,20 @@ export default defineConfig({
     react(),
     tailwindcss(),
     tsconfigPaths(),
+    {
+      name: "exclude-onnxruntime-wasm-asset",
+      generateBundle(_options, bundle) {
+        // The admin-only runtime fetches this file on demand through the cached asset proxy.
+        for (const [fileName, output] of Object.entries(bundle)) {
+          if (
+            output.type === "asset" &&
+            fileName.includes("ort-wasm-simd-threaded") &&
+            fileName.endsWith(".wasm")
+          ) {
+            delete bundle[fileName];
+          }
+        }
+      },
+    },
   ],
 });
