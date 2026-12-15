@@ -142,18 +142,43 @@ describe("BiRefNet runtime lifecycle", () => {
 
   it("stops a hung inference and prevents an unsafe second backend attempt", async () => {
     vi.useFakeTimers();
+    let completeInference:
+      | ((image: { width: number; height: number; channels: number; data: Uint8Array }) => void)
+      | undefined;
+    const pendingInference = new Promise<{
+      width: number;
+      height: number;
+      channels: number;
+      data: Uint8Array;
+    }>((resolve) => {
+      completeInference = resolve;
+    });
     const hungModel = Object.assign(
-      vi.fn(() => new Promise<never>(() => undefined)),
+      vi.fn(() => pendingInference),
       { dispose: vi.fn().mockResolvedValue(undefined) },
     );
     runtime.pipeline.mockResolvedValue(hungModel);
 
-    const result = inferMask(document.createElement("canvas"));
+    const canvas = document.createElement("canvas");
+    const result = inferMask(canvas);
     const rejection = expect(result).rejects.toThrow("inference timed out");
     await vi.advanceTimersByTimeAsync(60_000);
 
     await rejection;
     expect(hungModel.dispose).toHaveBeenCalledOnce();
     expect(runtime.pipeline).toHaveBeenCalledOnce();
+    expect(canvas.width).toBe(300);
+
+    vi.useRealTimers();
+    if (!completeInference) throw new Error("The test inference did not start.");
+    completeInference({
+      width: 1,
+      height: 1,
+      channels: 4,
+      data: new Uint8Array([0, 0, 0, 255]),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(canvas.width).toBe(0);
+    expect(canvas.height).toBe(0);
   });
 });

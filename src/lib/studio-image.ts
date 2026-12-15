@@ -76,6 +76,7 @@ const previewCanvases = new WeakMap<
   { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; imageData: ImageData }
 >();
 const visibleBoundsCache = new WeakMap<Uint8Array, ImageBounds | null>();
+const canvasesAwaitingInferenceCleanup = new WeakSet<HTMLCanvasElement>();
 let inferenceQueue: Promise<void> = Promise.resolve();
 
 class StudioTimeoutError extends Error {
@@ -363,7 +364,15 @@ async function inferMaskExclusive(
         if (error instanceof StudioTimeoutError) {
           timedOut = true;
           runtimeDisabledReason = `BiRefNet ${device} inference timed out. Reload before trying AI again.`;
-          void inference.then((lateImage) => lateImage.data.fill(0)).catch(() => undefined);
+          canvasesAwaitingInferenceCleanup.add(sourceCanvas);
+          void inference
+            .then((lateImage) => lateImage.data.fill(0))
+            .catch(() => undefined)
+            .finally(() => {
+              canvasesAwaitingInferenceCleanup.delete(sourceCanvas);
+              sourceCanvas.width = 0;
+              sourceCanvas.height = 0;
+            });
         }
         throw error;
       } finally {
@@ -458,7 +467,7 @@ export function createStudioDraft(
         if (signal?.aborted) throw error;
         const reason = error instanceof Error ? error.message : "unknown inference error";
         onProgress?.(`BiRefNet unavailable (${reason}); applying local edge cleanup…`);
-        console.warn("BiRefNet failed; using the local edge-cleanup fallback.", error);
+        console.warn("BiRefNet could not complete; using the safe photo fallback.", error);
         if (runtimeDisabledReason) {
           mask = new Uint8Array(sourceData.canvas.width * sourceData.canvas.height);
           mask.fill(255);
@@ -495,8 +504,10 @@ export function createStudioDraft(
         diagnostic,
       };
     } finally {
-      sourceData.canvas.width = 0;
-      sourceData.canvas.height = 0;
+      if (!canvasesAwaitingInferenceCleanup.has(sourceData.canvas)) {
+        sourceData.canvas.width = 0;
+        sourceData.canvas.height = 0;
+      }
       if (!keepsPixelData) sourceData.pixels.data.fill(0);
     }
   });
