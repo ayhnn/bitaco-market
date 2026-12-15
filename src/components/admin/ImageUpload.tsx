@@ -12,6 +12,7 @@ interface ImageUploadProps {
   onChange: (value: string) => void;
   folder: "products" | "categories";
   label: string;
+  previewReadOnly?: boolean;
   disabled?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
 }
@@ -31,6 +32,7 @@ export function ImageUpload({
   onChange,
   folder,
   label,
+  previewReadOnly = false,
   disabled = false,
   onUploadingChange,
 }: ImageUploadProps) {
@@ -80,7 +82,6 @@ export function ImageUpload({
 
     try {
       const safeFolder = "categories";
-      const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
       const uploadFolder = previewReadOnly ? "preview/" + safeFolder : safeFolder;
       const processed = await normalizeImage(file);
       const path = uploadFolder + "/" + crypto.randomUUID() + "." + processed.extension;
@@ -104,7 +105,6 @@ export function ImageUpload({
   };
 
   const uploadApprovedProductImage = async (image: Blob) => {
-    const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
     const uploadFolder = previewReadOnly ? "preview/products" : "products";
     setUploading(true);
     onUploadingChange?.(true);

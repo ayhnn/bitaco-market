@@ -141,6 +141,7 @@ export const getAdminData = createServerFn({ method: "GET" })
     if (!(await isAdmin(context))) {
       return {
         isAdmin: false,
+        previewReadOnly: process.env["PREVIEW_READ_ONLY"] === "true",
         email: user?.email ?? "",
         categories: [] as Category[],
         products: [] as Product[],
@@ -183,7 +184,14 @@ export const getAdminData = createServerFn({ method: "GET" })
       openingHours: settingsRow.opening_hours,
     };
 
-    return { isAdmin: true, email: user?.email ?? "", categories, products, settings };
+    return {
+      isAdmin: true,
+      previewReadOnly: process.env["PREVIEW_READ_ONLY"] === "true",
+      email: user?.email ?? "",
+      categories,
+      products,
+      settings,
+    };
   });
 
 export const saveProduct = createServerFn({ method: "POST" })

@@ -36,6 +36,7 @@ export function BatchImageUpgrade({
 }: BatchImageUpgradeProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
+  const [approvedPreviews, setApprovedPreviews] = useState<Record<string, string>>({});
   const [activeProduct, setActiveProduct] = useState<SampleProduct | null>(null);
   const [source, setSource] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,11 +99,11 @@ export function BatchImageUpgrade({
   };
 
   const approveProductImage = async (image: Blob) => {
-    if (!activeProduct || previewReadOnly) {
-      throw new Error("Saving product images is disabled in this preview.");
-    }
+    if (!activeProduct) throw new Error("Select a sample product before saving its photo.");
     const storage = supabase.storage.from("product-images");
-    const newPath = `products/studio/${activeProduct.id}-${crypto.randomUUID()}.webp`;
+    const newPath = previewReadOnly
+      ? `preview/products/${crypto.randomUUID()}.webp`
+      : `products/studio/${activeProduct.id}-${crypto.randomUUID()}.webp`;
     const { error: uploadError } = await storage.upload(newPath, image, {
       cacheControl: "31536000",
       contentType: "image/webp",
@@ -110,31 +111,45 @@ export function BatchImageUpgrade({
     });
     if (uploadError) throw uploadError;
 
-    const { error: updateError } = await supabase
-      .from("products")
-      .update({ image: newPath })
-      .eq("id", activeProduct.id)
-      .select("id")
-      .single();
-    if (updateError) {
-      const { error: cleanupError } = await storage.remove([newPath]);
-      if (cleanupError) {
-        console.error("Could not remove the unreferenced approved product image.", cleanupError);
+    if (!previewReadOnly) {
+      const { error: updateError } = await supabase
+        .from("products")
+        .update({ image: newPath })
+        .eq("id", activeProduct.id)
+        .select("id")
+        .single();
+      if (updateError) {
+        const { error: cleanupError } = await storage.remove([newPath]);
+        if (cleanupError) {
+          console.error("Could not remove the unreferenced approved product image.", cleanupError);
+        }
+        throw updateError;
       }
-      throw updateError;
     }
 
     setSelectedIds((selected) => selected.filter((id) => id !== activeProduct.id));
     setApprovedIds((approved) => [...approved, activeProduct.id]);
+    if (previewReadOnly) {
+      setApprovedPreviews((previews) => ({
+        ...previews,
+        [activeProduct.id]: storage.getPublicUrl(newPath).data.publicUrl,
+      }));
+    }
     setActiveProduct(null);
     setSource(null);
     setBusy(false);
     onBusyChange?.(false);
-    toast.success(`${activeProduct.name} photo approved and saved.`);
-    try {
-      await onImported();
-    } catch {
-      toast.error("The image was saved. Reload the admin page to refresh the product list.");
+    toast.success(
+      previewReadOnly
+        ? `${activeProduct.name} photo saved to preview storage; the catalog is unchanged.`
+        : `${activeProduct.name} photo approved and saved.`,
+    );
+    if (!previewReadOnly) {
+      try {
+        await onImported();
+      } catch {
+        toast.error("The image was saved. Reload the admin page to refresh the product list.");
+      }
     }
   };
 
@@ -160,7 +175,8 @@ export function BatchImageUpgrade({
 
       {previewReadOnly && (
         <p className="mt-3 text-sm text-amber-700">
-          Saving product images is disabled in the read-only preview.
+          Approved photos are saved to isolated preview storage only; catalog products stay
+          unchanged.
         </p>
       )}
 
@@ -223,7 +239,21 @@ export function BatchImageUpgrade({
                       Preview
                     </Button>
                   )}
-                  {approved && <span className="text-xs font-medium text-primary">Approved</span>}
+                  {approved && (
+                    <span className="flex items-center gap-2 text-xs font-medium text-primary">
+                      {previewReadOnly ? "Preview saved" : "Approved"}
+                      {approvedPreviews[product.id] && (
+                        <a
+                          href={approvedPreviews[product.id]}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline"
+                        >
+                          View image
+                        </a>
+                      )}
+                    </span>
+                  )}
                   {selected && !approved && (
                     <Check className="h-4 w-4 shrink-0 text-primary" aria-label="Selected" />
                   )}

@@ -77,10 +77,11 @@ function adminImagePreview(value: string) {
 }
 
 function AdminPage() {
-  const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [adminData, setAdminData] = useState<AdminData | null>(null);
+  const previewReadOnly =
+    adminData?.previewReadOnly ?? import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
   const [section, setSection] = useState<Section>("products");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -638,6 +639,7 @@ function AdminPage() {
                       }
                       folder="products"
                       label="Product image"
+                      previewReadOnly={previewReadOnly}
                       disabled={busy}
                       onUploadingChange={setImageUploading}
                     />
@@ -833,6 +835,7 @@ function AdminPage() {
                     }
                     folder="categories"
                     label="Category image"
+                    previewReadOnly={previewReadOnly}
                     disabled={busy}
                     onUploadingChange={setImageUploading}
                   />
