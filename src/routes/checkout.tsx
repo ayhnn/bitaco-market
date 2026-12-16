@@ -72,6 +72,7 @@ function CheckoutPage() {
     saveCustomerDetails({ customerName, phoneNumber, deliveryAddress });
   }, [customerName, phoneNumber, deliveryAddress, customerDetailsHydrated]);
 
+  const isDemoCatalog = data.catalogMode === "demo";
   const settings = data.settings;
   const whatsappNumber = settings.whatsappNumber || DEFAULT_STORE_WHATSAPP;
   const deliveryFeeIqd = settings.deliveryFeeIqd;
@@ -84,6 +85,10 @@ function CheckoutPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isCheckingCatalog) return;
+    if (isDemoCatalog) {
+      toast.error("Checkout is disabled while the sample catalog is displayed.");
+      return;
+    }
 
     const parsed = checkoutSchema.safeParse({ customerName, phoneNumber, deliveryAddress });
     if (!parsed.success) {
@@ -355,6 +360,14 @@ function CheckoutPage() {
             noValidate
             className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7"
           >
+            {isDemoCatalog && (
+              <div
+                role="status"
+                className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+              >
+                This is a sample catalog for preview only. Orders cannot be prepared until the live Supabase catalog is connected.
+              </div>
+            )}
             <div className="flex items-start gap-2.5 rounded-md bg-secondary p-3.5 text-xs text-secondary-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>{t("confirmWhatsapp")}</p>
@@ -430,7 +443,7 @@ function CheckoutPage() {
               </p>
             )}
 
-            <Button type="submit" size="lg" className="w-full" disabled={isCheckingCatalog}>
+            <Button type="submit" size="lg" className="w-full" disabled={isCheckingCatalog || isDemoCatalog}>
               {isCheckingCatalog ? "Checking products..." : `${t("prepareOrder")} · ${formatIqd(subtotalIqd, locale)}`}
             </Button>
           </form>
