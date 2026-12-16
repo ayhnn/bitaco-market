@@ -24,7 +24,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
-import { normalizeImage } from "@/lib/image-processing";
+import { normalizeProductImage } from "@/lib/image-processing";
 import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
 
 export const Route = createFileRoute("/admin")({
@@ -171,7 +171,7 @@ function AdminPage() {
 
   const saveProductDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!productDraft) return;
+    if (!productDraft || imageUploading) return;
     setBusy(true);
     try {
       await saveProduct({ data: productDraft });
@@ -303,7 +303,9 @@ function AdminPage() {
             sourceImage = data;
           }
 
-          const processed = await normalizeImage(sourceImage, studioRemoveBackground);
+          const processed = await normalizeProductImage(sourceImage, {
+            removeBackground: studioRemoveBackground,
+          });
           const newPath = `products/studio/${product.id}-${crypto.randomUUID()}.${processed.extension}`;
           const { error: uploadError } = await storage.upload(newPath, processed.blob, {
             cacheControl: "31536000",
@@ -831,7 +833,11 @@ function AdminPage() {
                       />{" "}
                       Featured product
                     </label>
-                    <Button type="submit" className="w-full" disabled={busy || previewReadOnly}>
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={busy || imageUploading || previewReadOnly}
+                    >
                       <Save className="h-4 w-4" /> Save product
                     </Button>
                   </form>
