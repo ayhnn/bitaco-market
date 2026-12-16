@@ -28,8 +28,8 @@ interface ProductImageLayout {
 }
 
 const CANVAS_SIZE = 800;
-const CONTENT_SIZE = 672;
-const MIN_CONTENT_MARGIN = 24;
+const CONTENT_SIZE = 720;
+const MIN_CONTENT_MARGIN = 16;
 const MAX_SOURCE_SIZE = 1600;
 const MIN_PRODUCT_SCALE = 0.75;
 const MAX_PRODUCT_SCALE = 1.1;
@@ -90,7 +90,7 @@ export function findVisibleBounds(
   pixels: Uint8ClampedArray,
   width: number,
   height: number,
-  paddingRatio = 0.1,
+  paddingRatio = 0.03,
 ): VisibleImageBounds | null {
   let left = width;
   let top = height;

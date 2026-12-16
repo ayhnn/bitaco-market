@@ -48,14 +48,14 @@ describe("product image processing geometry", () => {
     expect(webp.size).toBe(12);
   });
 
-  it("finds transparent image bounds and preserves a safety pad", () => {
+  it("trims transparent margins tightly while leaving a safety pad", () => {
     const bounds = findVisibleBounds(
-      pixelsWithVisibleRectangle(20, 16, { x: 5, y: 4, width: 10, height: 8 }),
-      20,
-      16,
+      pixelsWithVisibleRectangle(200, 160, { x: 50, y: 40, width: 100, height: 80 }),
+      200,
+      160,
     );
 
-    expect(bounds).toEqual({ x: 4, y: 3, width: 12, height: 10 });
+    expect(bounds).toEqual({ x: 47, y: 38, width: 106, height: 84 });
   });
 
   it("reports an empty image instead of inventing visible product bounds", () => {
@@ -64,16 +64,16 @@ describe("product image processing geometry", () => {
 
   it("centers the full product proportionally and keeps manual offsets inside the canvas", () => {
     const centered = calculateProductImageLayout({ x: 0, y: 0, width: 200, height: 100 });
-    expect(centered).toEqual({ x: 64, y: 232, width: 672, height: 336 });
+    expect(centered).toEqual({ x: 40, y: 220, width: 720, height: 360 });
 
     const adjusted = calculateProductImageLayout(
       { x: 0, y: 0, width: 200, height: 100 },
       { scale: 1.1, offsetX: 100, offsetY: -100 },
     );
     expect(adjusted.width / adjusted.height).toBeCloseTo(2, 2);
-    expect(adjusted.x).toBeGreaterThanOrEqual(24);
-    expect(adjusted.y).toBeGreaterThanOrEqual(24);
-    expect(adjusted.x + adjusted.width).toBeLessThanOrEqual(776);
-    expect(adjusted.y + adjusted.height).toBeLessThanOrEqual(776);
+    expect(adjusted.x).toBeGreaterThanOrEqual(16);
+    expect(adjusted.y).toBeGreaterThanOrEqual(16);
+    expect(adjusted.x + adjusted.width).toBeLessThanOrEqual(784);
+    expect(adjusted.y + adjusted.height).toBeLessThanOrEqual(784);
   });
 });
