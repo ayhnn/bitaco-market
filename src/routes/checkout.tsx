@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_STORE_WHATSAPP, formatIqd } from "@/data/products";
-import { calculateOrderTotal, generateOrderCode, useCart, type CartItem } from "@/lib/cart";
+import { calculateOrderTotal, calculateSubtotal, generateOrderCode, useCart, type CartItem } from "@/lib/cart";
+import { getCheckoutProducts } from "@/lib/catalog.functions";
+import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/checkout-schema";
 import { useStorefront } from "@/lib/catalog";
 import {
@@ -45,7 +47,7 @@ type FormErrors = Partial<Record<keyof CheckoutFormValues, string>>;
 
 function CheckoutPage() {
   const { data } = useStorefront();
-  const { items, subtotalIqd, clearCart, saveLastOrder } = useCart();
+  const { items, subtotalIqd, clearCart, saveLastOrder, replaceItems } = useCart();
   const { locale, t } = useI18n();
   const [customerDetailsHydrated, setCustomerDetailsHydrated] = useState(false);
   const [customerName, setCustomerName] = useState("");
@@ -55,6 +57,7 @@ function CheckoutPage() {
   const [minimumOrderError, setMinimumOrderError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<OrderSnapshot | null>(null);
   const [whatsappOpened, setWhatsappOpened] = useState(false);
+  const [isCheckingCatalog, setIsCheckingCatalog] = useState(false);
 
   useEffect(() => {
     const details = readCustomerDetails();
@@ -78,10 +81,11 @@ function CheckoutPage() {
       ? buildWhatsAppUrl(whatsappNumber, buildOrderMessage(confirmedOrder, locale))
       : null;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = checkoutSchema.safeParse({ customerName, phoneNumber, deliveryAddress });
+    if (isCheckingCatalog) return;
 
+    const parsed = checkoutSchema.safeParse({ customerName, phoneNumber, deliveryAddress });
     if (!parsed.success) {
       const nextErrors: FormErrors = {};
       for (const issue of parsed.error.issues) {
@@ -101,21 +105,54 @@ function CheckoutPage() {
       return;
     }
 
-    if (minimumOrderIqd > 0 && subtotalIqd < minimumOrderIqd) {
-      setMinimumOrderError(`${t("minimumOrder")}: ${formatIqd(minimumOrderIqd, locale)}.`);
-      return;
-    }
-
     setErrors({});
     setMinimumOrderError("");
-    setConfirmedOrder({
-      code: generateOrderCode(),
-      customer: parsed.data,
-      items: [...items] as readonly CartItem[],
-      subtotalIqd,
-      deliveryFeeIqd,
-      totalIqd: calculateOrderTotal(subtotalIqd, deliveryFeeIqd),
-    });
+    setIsCheckingCatalog(true);
+    try {
+      // Never trust product prices or stock saved in localStorage at checkout.
+      const latestProducts = await getCheckoutProducts({
+        data: { ids: items.map(({ product }) => product.id) },
+      });
+      const reconciliation = reconcileCheckoutCart(items, latestProducts);
+
+      if (reconciliation.hasChanges) {
+        replaceItems(reconciliation.items);
+        toast.warning(
+          "Your cart was updated because product availability, stock, or prices changed. Review it and submit again.",
+        );
+        return;
+      }
+
+      if (reconciliation.items.length === 0) {
+        toast.error("Your cart no longer contains available products.");
+        return;
+      }
+
+      const currentSubtotalIqd = calculateSubtotal(reconciliation.items);
+      if (minimumOrderIqd > 0 && currentSubtotalIqd < minimumOrderIqd) {
+        setMinimumOrderError(
+          `${t("minimumOrder")}: ${formatIqd(minimumOrderIqd, locale)}.`,
+        );
+        return;
+      }
+
+      setConfirmedOrder({
+        code: generateOrderCode(),
+        customer: parsed.data,
+        items: reconciliation.items,
+        subtotalIqd: currentSubtotalIqd,
+        deliveryFeeIqd,
+        totalIqd: calculateOrderTotal(currentSubtotalIqd, deliveryFeeIqd),
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Current product details could not be checked. Please try again.",
+      );
+    } finally {
+      setIsCheckingCatalog(false);
+    }
   };
 
   const copyOrderDetails = async () => {
@@ -393,8 +430,8 @@ function CheckoutPage() {
               </p>
             )}
 
-            <Button type="submit" size="lg" className="w-full">
-              {t("prepareOrder")} · {formatIqd(subtotalIqd, locale)}
+            <Button type="submit" size="lg" className="w-full" disabled={isCheckingCatalog}>
+              {isCheckingCatalog ? "Checking products..." : `${t("prepareOrder")} · ${formatIqd(subtotalIqd, locale)}`}
             </Button>
           </form>
 
