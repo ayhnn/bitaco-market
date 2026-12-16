@@ -57,6 +57,13 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       obj.httpMetadata?.cacheControl ?? "public, max-age=31536000, immutable",
     );
     headers.set("x-content-type-options", "nosniff");
+    if (obj.httpEtag) {
+      headers.set("etag", obj.httpEtag);
+      const ifNoneMatch = request.headers.get("if-none-match");
+      if (ifNoneMatch && ifNoneMatch === obj.httpEtag) {
+        return new Response(null, { status: 304, headers });
+      }
+    }
     if (request.method === "HEAD") {
       return new Response(null, { status: 200, headers });
     }

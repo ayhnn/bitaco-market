@@ -20,8 +20,10 @@ import {
   SEED_SETTINGS,
 } from "@/lib/catalog-seed";
 import { parseProductVariants } from "@/data/products";
-import { getD1 } from "@/lib/cloudflare.server";
+import { getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
 import { signImagePaths } from "@/lib/images.server";
+import { deductOrderStockSchema } from "@/lib/stock-deduction";
+import { deductOrderStockInDb, type DeductOrderStockResult } from "@/lib/stock-deduction.server";
 
 interface D1CategoryRow {
   id: string;
@@ -301,4 +303,20 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
       const requested = new Set(data.ids);
       return SEED_PRODUCTS.filter((product) => requested.has(product.id));
     }
+  });
+
+export const deductOrderStock = createServerFn({ method: "POST" })
+  .inputValidator((input) => deductOrderStockSchema.parse(input))
+  .handler(async ({ data }): Promise<DeductOrderStockResult> => {
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      return {
+        ok: true,
+        deducted: false,
+        alreadyProcessed: false,
+        updatedCount: 0,
+      };
+    }
+
+    const db = await getD1();
+    return deductOrderStockInDb(db, data);
   });

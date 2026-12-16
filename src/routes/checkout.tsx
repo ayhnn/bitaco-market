@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
   Copy,
@@ -26,7 +27,7 @@ import {
   getCartLineKey,
   useCart,
 } from "@/lib/cart";
-import { getCheckoutProducts } from "@/lib/catalog.functions";
+import { deductOrderStock, getCheckoutProducts } from "@/lib/catalog.functions";
 import { useStorefront } from "@/lib/catalog";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/checkout-schema";
@@ -69,6 +70,7 @@ export const Route = createFileRoute("/checkout")({
 type FormErrors = Partial<Record<keyof CheckoutFormValues, string>>;
 
 function CheckoutPage() {
+  const queryClient = useQueryClient();
   const { data } = useStorefront();
   const { items, subtotalIqd, clearCart, replaceItems } = useCart();
   const { locale, t } = useI18n();
@@ -80,8 +82,10 @@ function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [minimumOrderError, setMinimumOrderError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<OrderSnapshot | null>(null);
+  const [confirmedOrderKey, setConfirmedOrderKey] = useState<string | null>(null);
   const [whatsappOpened, setWhatsappOpened] = useState(false);
   const [isCheckingCatalog, setIsCheckingCatalog] = useState(false);
+  const deductedOrderKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const saved = loadSavedCustomerProfile();
@@ -182,12 +186,47 @@ function CheckoutPage() {
         setHasSavedProfile(true);
       }
       saveOrderToHistory(snapshot);
+      const uniqueSuffix =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      setConfirmedOrderKey(`${snapshot.code}-${uniqueSuffix}`);
+      setWhatsappOpened(false);
       setConfirmedOrder(snapshot);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("checkoutCheckFailed"));
     } finally {
       setIsCheckingCatalog(false);
     }
+  };
+
+  const handleOpenWhatsapp = () => {
+    setWhatsappOpened(true);
+    if (!confirmedOrder || !confirmedOrderKey) return;
+    if (deductedOrderKeysRef.current.has(confirmedOrderKey)) return;
+
+    const orderKey = confirmedOrderKey;
+    deductedOrderKeysRef.current.add(orderKey);
+
+    void deductOrderStock({
+      data: {
+        orderKey,
+        orderCode: confirmedOrder.code,
+        items: confirmedOrder.items.map((item) => ({
+          productId: item.product.id,
+          ...(item.variantId ? { variantId: item.variantId } : {}),
+          quantity: item.quantity,
+        })),
+      },
+    })
+      .then((result) => {
+        if (result.deducted) {
+          void queryClient.invalidateQueries({ queryKey: ["storefront"] });
+        }
+      })
+      .catch(() => {
+        deductedOrderKeysRef.current.delete(orderKey);
+      });
   };
 
   const copyOrderDetails = async () => {
@@ -291,7 +330,7 @@ function CheckoutPage() {
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => setWhatsappOpened(true)}
+                      onClick={handleOpenWhatsapp}
                     >
                       <MessageCircle className="h-4 w-4" /> {t("openWhatsapp")}
                     </a>
@@ -402,6 +441,8 @@ function CheckoutPage() {
                 onClick={() => {
                   clearCart();
                   setConfirmedOrder(null);
+                  setConfirmedOrderKey(null);
+                  setWhatsappOpened(false);
                 }}
               >
                 {t("clearCart")}

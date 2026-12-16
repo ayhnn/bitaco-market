@@ -46,6 +46,8 @@ import {
   isValidWhatsappNumber,
   normalizeWhatsappNumber,
 } from "@/lib/whatsapp";
+import { computeDeductedProductStock } from "@/lib/stock-deduction";
+import { deductOrderStockInDb } from "@/lib/stock-deduction.server";
 
 const product: Product = {
   id: "duhok-mountain-tomatoes",
@@ -537,5 +539,97 @@ describe("Bitaco Market storefront rules", () => {
     expect(typeof bucket.list).toBe("function");
     const listed = await bucket.list!({ limit: 50 });
     expect(Array.isArray(listed.objects)).toBe(true);
+  });
+
+  it("computes stock deductions for standard, variant, unlimited, and zero-clamped products", () => {
+    const simple = computeDeductedProductStock({ stockQuantity: 5, variantsJson: "[]" }, [
+      { productId: "duhok-mountain-tomatoes", quantity: 3 },
+    ]);
+    expect(simple.changed).toBe(true);
+    expect(simple.stockQuantity).toBe(2);
+
+    const clamped = computeDeductedProductStock({ stockQuantity: 2, variantsJson: "[]" }, [
+      { productId: "duhok-mountain-tomatoes", quantity: 5 },
+    ]);
+    expect(clamped.changed).toBe(true);
+    expect(clamped.stockQuantity).toBe(0);
+
+    const unlimited = computeDeductedProductStock({ stockQuantity: null, variantsJson: "[]" }, [
+      { productId: "duhok-mountain-tomatoes", quantity: 4 },
+    ]);
+    expect(unlimited.changed).toBe(false);
+    expect(unlimited.stockQuantity).toBeNull();
+
+    const withVariants = computeDeductedProductStock(
+      {
+        stockQuantity: 10,
+        variants: [
+          { id: "1kg", unit: "1 kg", priceIqd: 2500, originalPriceIqd: null, stockQuantity: 8 },
+          { id: "5kg", unit: "5 kg", priceIqd: 11500, originalPriceIqd: null, stockQuantity: 3 },
+        ],
+      },
+      [
+        { productId: "kurdish-basmati-rice", variantId: "1kg", quantity: 2 },
+        { productId: "kurdish-basmati-rice", variantId: "5kg", quantity: 1 },
+      ],
+    );
+    expect(withVariants.changed).toBe(true);
+    expect(withVariants.variants[0]?.stockQuantity).toBe(6);
+    expect(withVariants.variants[1]?.stockQuantity).toBe(2);
+    expect(withVariants.stockQuantity).toBe(10);
+  });
+
+  it("deducts order stock in D1 idempotently when WhatsApp opens", async () => {
+    const db = await getD1();
+    const targetId = "duhok-mountain-tomatoes";
+    const before = await db
+      .prepare("SELECT stock_quantity, variants_json FROM products WHERE id = ?")
+      .bind(targetId)
+      .first<{ stock_quantity: number | null; variants_json: string | null }>();
+    expect(before).not.toBeNull();
+
+    const orderKey = `test-deduct-${Date.now()}`;
+    try {
+      await db.prepare("UPDATE products SET stock_quantity = 12 WHERE id = ?").bind(targetId).run();
+
+      const first = await deductOrderStockInDb(db, {
+        orderKey,
+        orderCode: "4812",
+        items: [{ productId: targetId, quantity: 3 }],
+      });
+      expect(first.deducted).toBe(true);
+      expect(first.alreadyProcessed).toBe(false);
+      expect(first.updatedCount).toBe(1);
+
+      const afterFirst = await db
+        .prepare("SELECT stock_quantity FROM products WHERE id = ?")
+        .bind(targetId)
+        .first<{ stock_quantity: number | null }>();
+      expect(afterFirst?.stock_quantity).toBe(9);
+
+      // Re-clicking Open WhatsApp for the same order must not deduct a second time.
+      const second = await deductOrderStockInDb(db, {
+        orderKey,
+        orderCode: "4812",
+        items: [{ productId: targetId, quantity: 3 }],
+      });
+      expect(second.deducted).toBe(false);
+      expect(second.alreadyProcessed).toBe(true);
+
+      const afterSecond = await db
+        .prepare("SELECT stock_quantity FROM products WHERE id = ?")
+        .bind(targetId)
+        .first<{ stock_quantity: number | null }>();
+      expect(afterSecond?.stock_quantity).toBe(9);
+    } finally {
+      await db
+        .prepare("UPDATE products SET stock_quantity = ?, variants_json = ? WHERE id = ?")
+        .bind(before?.stock_quantity ?? null, before?.variants_json ?? "[]", targetId)
+        .run();
+      await db
+        .prepare("DELETE FROM order_stock_deductions WHERE order_key = ?")
+        .bind(orderKey)
+        .run();
+    }
   });
 });

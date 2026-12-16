@@ -1,0 +1,2141 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  Eye,
+  EyeOff,
+  Image,
+  KeyRound,
+  LayoutGrid,
+  List,
+  LogOut,
+  Package,
+  PauseCircle,
+  Percent,
+  Plus,
+  Save,
+  Search,
+  Settings,
+  Sparkles,
+  Star,
+  Store,
+  Table2,
+  Trash2,
+  Truck,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { BulkProductImport } from "@/components/admin/BulkProductImport";
+import { BulkSpreadsheetEditor } from "@/components/admin/BulkSpreadsheetEditor";
+import { DiscountManager } from "@/components/admin/DiscountManager";
+import { HeroBannerManager } from "@/components/admin/HeroBannerManager";
+import { ImageUpload } from "@/components/admin/ImageUpload";
+import { PromoOfferManager } from "@/components/admin/PromoOfferManager";
+import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
+import { R2MediaCleaner } from "@/components/admin/R2MediaCleaner";
+import { ProductImage } from "@/components/ProductImage";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  formatIqd,
+  getDiscountPercentage,
+  resolveProductImage,
+  type Category,
+  type Product,
+  type ProductVariant,
+  type StoreSettings,
+} from "@/data/products";
+import { useAdminI18n } from "@/lib/admin-i18n";
+import {
+  changeAdminPassword,
+  deleteCategory,
+  deleteProduct,
+  deleteR2ImageObjects,
+  getAdminData,
+  getAdminSetup,
+  quickUpdateProductFlags,
+  saveCategory,
+  saveProduct,
+  saveSettings,
+  setupAdminCredentials,
+  signInAdmin,
+  updateProductImagePath,
+} from "@/lib/admin.functions";
+import { getAdminToken, setAdminToken, uploadAdminImage } from "@/lib/admin-session";
+import { useI18n } from "@/lib/i18n";
+import { normalizeProductImage } from "@/lib/image-processing";
+
+type Section = "products" | "discounts" | "categories" | "banners" | "settings";
+type ProductStatusFilter = "all" | "discounted" | "featured" | "low-stock" | "unavailable";
+type AdminData = Awaited<ReturnType<typeof getAdminData>>;
+type ProductDraft = Pick<
+  Product,
+  | "id"
+  | "categoryId"
+  | "name"
+  | "unit"
+  | "priceIqd"
+  | "originalPriceIqd"
+  | "description"
+  | "image"
+  | "available"
+  | "stockQuantity"
+  | "featured"
+  | "sortOrder"
+> & {
+  variants: ProductVariant[];
+};
+
+interface PendingDelete {
+  type: "product" | "category";
+  id: string;
+  name: string;
+}
+
+function slugify(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 120);
+}
+
+export function AdminConsole() {
+  const queryClient = useQueryClient();
+  const { ta } = useAdminI18n();
+  const { locale, t } = useI18n();
+  const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
+
+  const messageOf = useCallback(
+    (error: unknown) => (error instanceof Error ? error.message : ta("genericError")),
+    [ta],
+  );
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [adminData, setAdminData] = useState<AdminData | null>(null);
+  const [section, setSection] = useState<Section>("products");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [studioBusy, setStudioBusy] = useState(false);
+  const [studioProgress, setStudioProgress] = useState("");
+  const [studioTotal, setStudioTotal] = useState(0);
+  const [studioRemoveBackground, setStudioRemoveBackground] = useState(true);
+  const [authError, setAuthError] = useState("");
+
+  const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
+  const [productIsNew, setProductIsNew] = useState(false);
+  const [productIdManual, setProductIdManual] = useState(false);
+
+  const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
+  const [categoryIsNew, setCategoryIsNew] = useState(false);
+  const [categoryIdManual, setCategoryIdManual] = useState(false);
+
+  const [settingsDraft, setSettingsDraft] = useState<StoreSettings | null>(null);
+  const [productViewMode, setProductViewMode] = useState<"list" | "spreadsheet">("list");
+  const [productQuery, setProductQuery] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState("");
+  const [productStatusFilter, setProductStatusFilter] = useState<ProductStatusFilter>("all");
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+
+  const productEditorRef = useRef<HTMLDivElement>(null);
+  const categoryEditorRef = useRef<HTMLDivElement>(null);
+
+  const [productEditorOpenCount, setProductEditorOpenCount] = useState(0);
+  const [categoryEditorOpenCount, setCategoryEditorOpenCount] = useState(0);
+
+  useEffect(() => {
+    if (productEditorOpenCount === 0 || typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        productEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [productEditorOpenCount]);
+
+  useEffect(() => {
+    if (categoryEditorOpenCount === 0 || typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        categoryEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [categoryEditorOpenCount]);
+
+  const [setupMode, setSetupMode] = useState<"env" | "claimed" | "unclaimed">("env");
+
+  const refreshAdminData = useCallback(async () => {
+    const result = await getAdminData();
+    if (!result.isAdmin || !result.settings) {
+      throw new Error(ta("notAdminError"));
+    }
+    setAdminData(result);
+    setSettingsDraft(result.settings);
+    await queryClient.invalidateQueries({ queryKey: ["storefront"] });
+  }, [queryClient, ta]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve()
+      .then(async () => {
+        const status = await getAdminSetup();
+        if (!active) return;
+        setSetupMode(status.mode);
+        if (status.allowedEmailHint) {
+          setEmail((prev) => prev || status.allowedEmailHint || "");
+        }
+        if (getAdminToken()) {
+          await refreshAdminData();
+        }
+      })
+      .catch((sessionError) => {
+        if (!active) return;
+        setAuthError(messageOf(sessionError));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [messageOf, refreshAdminData]);
+
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy(true);
+    setAuthError("");
+    try {
+      const result =
+        setupMode === "unclaimed"
+          ? await setupAdminCredentials({ data: { email: email.trim(), password } })
+          : await signInAdmin({ data: { email: email.trim(), password } });
+      setAdminToken(result.token);
+      setSetupMode(setupMode === "unclaimed" ? "claimed" : setupMode);
+      await refreshAdminData();
+      setPassword("");
+      toast.success(ta("sessionStarted"));
+    } catch (error) {
+      setAdminToken(null);
+      setAuthError(messageOf(error));
+    } finally {
+      setBusy(false);
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setAdminToken(null);
+    setAdminData(null);
+    setProductDraft(null);
+    setCategoryDraft(null);
+    setPassword("");
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setAuthError("");
+  };
+
+  const saveProductDraft = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!productDraft || imageUploading) return;
+    setBusy(true);
+    try {
+      const normalizedVariants = productDraft.variants
+        .map((variant, idx) => {
+          const cleanUnit = variant.unit.trim();
+          if (!cleanUnit) return null;
+          const cleanId = slugify(variant.id || cleanUnit) || `option-${idx + 1}`;
+          return {
+            id: cleanId,
+            unit: cleanUnit,
+            priceIqd: Math.max(0, Math.round(variant.priceIqd)),
+            originalPriceIqd:
+              variant.originalPriceIqd !== null &&
+              variant.originalPriceIqd !== undefined &&
+              variant.originalPriceIqd > variant.priceIqd
+                ? Math.round(variant.originalPriceIqd)
+                : null,
+            stockQuantity:
+              variant.stockQuantity === null || variant.stockQuantity === undefined
+                ? null
+                : Math.max(0, Math.floor(variant.stockQuantity)),
+          };
+        })
+        .filter((v): v is NonNullable<typeof v> => v !== null);
+
+      await saveProduct({
+        data: {
+          ...productDraft,
+          variants: normalizedVariants,
+        },
+      });
+      await refreshAdminData();
+      setProductDraft(null);
+      toast.success(ta("productSaved"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickToggleProductFlag = async (
+    product: Product,
+    field: "available" | "featured",
+  ) => {
+    if (busy || previewReadOnly) return;
+    setBusy(true);
+    try {
+      await quickUpdateProductFlags({
+        data: {
+          id: product.id,
+          [field]: !product[field],
+        },
+      });
+      await refreshAdminData();
+      toast.success(ta("quickUpdated"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveCategoryDraft = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!categoryDraft) return;
+    setBusy(true);
+    try {
+      await saveCategory({ data: categoryDraft });
+      await refreshAdminData();
+      setCategoryDraft(null);
+      toast.success(ta("categorySaved"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmPendingDelete = async () => {
+    if (!pendingDelete || busy) return;
+    const target = pendingDelete;
+    setPendingDelete(null);
+    setBusy(true);
+    try {
+      if (target.type === "product") {
+        await deleteProduct({ data: { id: target.id } });
+        if (productDraft?.id === target.id) setProductDraft(null);
+        await refreshAdminData();
+        toast.success(ta("productDeleted"));
+      } else {
+        await deleteCategory({ data: { id: target.id } });
+        if (categoryDraft?.id === target.id) setCategoryDraft(null);
+        await refreshAdminData();
+        toast.success(ta("categoryDeleted"));
+      }
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveStoreSettings = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!settingsDraft) return;
+    setBusy(true);
+    try {
+      await saveSettings({
+        data: {
+          ...settingsDraft,
+          deliveryOpen: settingsDraft.deliveryOpen !== false,
+          deliveryClosedNote: settingsDraft.deliveryClosedNote ?? "",
+          freeDeliveryThresholdIqd: settingsDraft.freeDeliveryThresholdIqd ?? null,
+        },
+      });
+      await refreshAdminData();
+      toast.success(ta("settingsSaved"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickToggleDeliveryStatus = async () => {
+    const baseSettings = adminData?.settings ?? settingsDraft;
+    if (!baseSettings || busy || previewReadOnly) return;
+    const nextOpen = baseSettings.deliveryOpen === false;
+    setBusy(true);
+    try {
+      await saveSettings({
+        data: {
+          whatsappNumber: baseSettings.whatsappNumber,
+          deliveryFeeIqd: baseSettings.deliveryFeeIqd,
+          deliveryZones: baseSettings.deliveryZones,
+          minimumOrderIqd: baseSettings.minimumOrderIqd,
+          deliveryWindow: baseSettings.deliveryWindow,
+          storePhone: baseSettings.storePhone,
+          storeAddress: baseSettings.storeAddress,
+          openingHours: baseSettings.openingHours,
+          deliveryOpen: nextOpen,
+          deliveryClosedNote: baseSettings.deliveryClosedNote ?? "",
+          freeDeliveryThresholdIqd: baseSettings.freeDeliveryThresholdIqd ?? null,
+        },
+      });
+      await refreshAdminData();
+      toast.success(ta("deliveryStatusUpdated"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePasswordChange = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy || previewReadOnly) return;
+    if (newPassword !== confirmNewPassword) {
+      toast.error(ta("passwordMismatch"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await changeAdminPassword({
+        data: { currentPassword, newPassword },
+      });
+      setAdminToken(result.token);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      toast.success(ta("passwordUpdated"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const standardizeStoredProductImages = async () => {
+    if (studioBusy || previewReadOnly || !adminData) return;
+
+    const storedProducts = adminData.products.filter((product) => Boolean(product.image));
+    const skipped = adminData.products.length - storedProducts.length;
+
+    if (storedProducts.length === 0) {
+      toast.info(ta("studioNoPhotos"));
+      return;
+    }
+
+    setStudioBusy(true);
+    setBusy(true);
+    setStudioTotal(storedProducts.length);
+    setStudioProgress(`0/${storedProducts.length}`);
+    let completed = 0;
+    let failed = 0;
+
+    try {
+      for (let index = 0; index < storedProducts.length; index += 1) {
+        const product = storedProducts[index];
+        if (!product) {
+          throw new Error(ta("studioListChanged"));
+        }
+        try {
+          const response = await fetch(resolveProductImage(product.image));
+          if (!response.ok) throw new Error(ta("studioDownloadFailed"));
+          const sourceImage = await response.blob();
+
+          const processed = await normalizeProductImage(sourceImage, {
+            removeBackground: studioRemoveBackground,
+          });
+          const uploaded = await uploadAdminImage({
+            blob: processed.blob,
+            folder: "products/studio",
+            filename: `${product.id}-${crypto.randomUUID().slice(0, 8)}`,
+            extension: processed.extension,
+          });
+
+          try {
+            await updateProductImagePath({ data: { id: product.id, image: uploaded.key } });
+          } catch (updateError) {
+            await deleteR2ImageObjects({ data: { keys: [uploaded.key] } }).catch(() => undefined);
+            throw updateError;
+          }
+
+          completed += 1;
+        } catch (error) {
+          console.error("Could not standardize product photo", { productId: product.id, error });
+          failed += 1;
+        }
+        setStudioProgress(`${index + 1}/${storedProducts.length}`);
+      }
+
+      if (completed > 0) await refreshAdminData();
+
+      const summary = ta("studioSummary", { completed, failed, skipped });
+      if (failed > 0) toast.error(summary);
+      else toast.success(summary);
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setStudioBusy(false);
+      setBusy(false);
+      setStudioProgress("");
+      setStudioTotal(0);
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-muted-foreground">
+        {ta("checkingSession")}
+      </main>
+    );
+  }
+
+  if (!adminData?.isAdmin) {
+    return (
+      <main className="bg-surface px-4 py-14 sm:py-20">
+        <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+            {ta("brand")}
+          </p>
+          <h1 className="mt-2 text-2xl font-bold text-foreground">{ta("title")}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {setupMode === "unclaimed" ? ta("setupPrompt") : ta("signInPrompt")}
+          </p>
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">{ta("email")}</Label>
+              <Input
+                id="admin-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                dir="ltr"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">
+                {setupMode === "unclaimed" ? ta("createPasswordLabel") : ta("passwordLabel")}
+              </Label>
+              <Input
+                id="admin-password"
+                name="password"
+                type="password"
+                autoComplete={setupMode === "unclaimed" ? "new-password" : "current-password"}
+                required
+                minLength={setupMode === "unclaimed" ? 8 : 1}
+                dir="ltr"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+            {authError && (
+              <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                {authError}
+              </p>
+            )}
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy
+                ? setupMode === "unclaimed"
+                  ? ta("creatingAccount")
+                  : ta("signingIn")
+                : setupMode === "unclaimed"
+                  ? ta("setUpAdmin")
+                  : ta("signIn")}
+            </Button>
+          </form>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{ta("securityNote")}</p>
+        </div>
+      </main>
+    );
+  }
+
+  const categories = adminData.categories;
+  const products = adminData.products;
+  const discountedProductCount = products.filter(
+    (product) => getDiscountPercentage(product) !== null,
+  ).length;
+  const lowStockProductCount = products.filter(
+    (product) =>
+      !product.available || (product.stockQuantity !== null && product.stockQuantity <= 5),
+  ).length;
+  const normalizedProductQuery = productQuery.trim().toLowerCase();
+  const filteredProducts = products.filter((product) => {
+    if (productCategoryFilter && product.categoryId !== productCategoryFilter) return false;
+    if (productStatusFilter === "discounted" && getDiscountPercentage(product) === null) {
+      return false;
+    }
+    if (productStatusFilter === "featured" && !product.featured) return false;
+    if (
+      productStatusFilter === "low-stock" &&
+      !(product.available && product.stockQuantity !== null && product.stockQuantity <= 5)
+    ) {
+      return false;
+    }
+    if (productStatusFilter === "unavailable" && product.available && product.stockQuantity !== 0) {
+      return false;
+    }
+    if (!normalizedProductQuery) return true;
+    return (
+      product.name.toLowerCase().includes(normalizedProductQuery) ||
+      product.category.toLowerCase().includes(normalizedProductQuery) ||
+      product.id.toLowerCase().includes(normalizedProductQuery)
+    );
+  });
+
+  const navItems: Array<{ id: Section; label: string; icon: typeof Package; badge?: number }> = [
+    { id: "products", label: ta("tabProducts"), icon: Package },
+    {
+      id: "discounts",
+      label: ta("tabDiscounts"),
+      icon: Percent,
+      badge: discountedProductCount,
+    },
+    { id: "categories", label: ta("tabCategories"), icon: LayoutGrid },
+    { id: "banners", label: ta("tabBanners"), icon: Image },
+    { id: "settings", label: ta("tabSettings"), icon: Settings },
+  ];
+
+  const draftDiscountPercent =
+    productDraft &&
+    productDraft.originalPriceIqd !== null &&
+    productDraft.originalPriceIqd > productDraft.priceIqd
+      ? Math.max(
+          1,
+          Math.round(
+            ((productDraft.originalPriceIqd - productDraft.priceIqd) /
+              productDraft.originalPriceIqd) *
+              100,
+          ),
+        )
+      : null;
+
+  return (
+    <main className="min-w-0 bg-surface px-3 py-6 sm:px-4 sm:py-10">
+      <div className="mx-auto min-w-0 max-w-6xl">
+        <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              {ta("brand")}
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">{ta("title")}</h1>
+            <p className="mt-1 truncate text-xs text-muted-foreground sm:text-sm">
+              {ta("signedInAs", { email: adminData.email })}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {adminData.settings && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleQuickToggleDeliveryStatus()}
+                disabled={busy || previewReadOnly}
+                title={ta("quickToggleDelivery")}
+                aria-pressed={adminData.settings.deliveryOpen !== false}
+                className={`h-9 gap-1.5 font-semibold ${
+                  adminData.settings.deliveryOpen !== false
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                    : "border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100"
+                }`}
+              >
+                {adminData.settings.deliveryOpen !== false ? (
+                  <Truck className="h-4 w-4 text-emerald-700" />
+                ) : (
+                  <PauseCircle className="h-4 w-4 text-rose-700" />
+                )}
+                <span>
+                  {adminData.settings.deliveryOpen !== false
+                    ? ta("deliveryOpenBadge")
+                    : ta("deliveryPausedBadge")}
+                </span>
+              </Button>
+            )}
+            <Button asChild size="sm" variant="outline" className="h-9">
+              <Link to="/">
+                <Store className="h-4 w-4" />
+                {ta("viewStore")}
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleLogout}
+              disabled={busy}
+              className="h-9"
+            >
+              <LogOut className="h-4 w-4" />
+              {ta("signOut")}
+            </Button>
+          </div>
+        </header>
+
+        {previewReadOnly && (
+          <div
+            role="status"
+            className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            <strong>{ta("previewNoticeTitle")}</strong> {ta("previewNoticeBody")}
+          </div>
+        )}
+
+        <nav
+          aria-label={ta("sectionsLabel")}
+          className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <Button
+                key={item.id}
+                type="button"
+                size="sm"
+                variant={active ? "default" : "outline"}
+                onClick={() => {
+                  setSection(item.id);
+                  setProductDraft(null);
+                  setCategoryDraft(null);
+                }}
+                className="h-9 shrink-0 gap-1.5 whitespace-nowrap"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      active ? "bg-white/20 text-white" : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </Button>
+            );
+          })}
+        </nav>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => {
+              setSection("products");
+              setProductStatusFilter("all");
+            }}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-xs text-muted-foreground">{ta("statProducts")}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
+              {products.length}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("discounts")}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-xs text-muted-foreground">{ta("statDiscounted")}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-primary">
+              {discountedProductCount}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSection("products");
+              setProductStatusFilter("low-stock");
+            }}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-xs text-muted-foreground">{ta("statLowStock")}</p>
+            <p
+              className={`mt-1 text-2xl font-bold tabular-nums ${
+                lowStockProductCount > 0 ? "text-amber-700" : "text-foreground"
+              }`}
+            >
+              {lowStockProductCount}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("categories")}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-xs text-muted-foreground">{ta("statCategories")}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
+              {categories.length}
+            </p>
+          </button>
+        </div>
+
+        {section === "products" && (
+          <div className="mt-6 space-y-6">
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    {ta("studioTitle")}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{ta("studioSubtitle")}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void standardizeStoredProductImages()}
+                  disabled={studioBusy || busy || imageUploading || previewReadOnly}
+                  className="shrink-0"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {studioBusy
+                    ? ta("studioProcessing", { progress: studioProgress })
+                    : ta("studioButton")}
+                </Button>
+              </div>
+              <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={studioRemoveBackground}
+                  onChange={(event) => setStudioRemoveBackground(event.target.checked)}
+                  disabled={studioBusy || busy}
+                  className="h-4 w-4 accent-primary"
+                />
+                {ta("studioRemoveBg")}
+              </label>
+              {studioBusy && (
+                <div className="mt-3 space-y-1">
+                  <progress
+                    className="h-2 w-full accent-primary"
+                    value={Number(studioProgress.split("/")[0]) || 0}
+                    max={studioTotal}
+                    aria-label={ta("studioProgressLabel")}
+                  />
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
+                    {ta("studioProgressText", { progress: studioProgress })}
+                  </p>
+                </div>
+              )}
+            </section>
+
+            <BulkProductImport onImported={refreshAdminData} disabled={busy} />
+            <PromoPosterGenerator products={products} />
+
+            <section
+              className={
+                productViewMode === "spreadsheet"
+                  ? "grid min-w-0 gap-6"
+                  : "grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]"
+              }
+            >
+              <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {ta("productsCount", { count: products.length })}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="group"
+                      aria-label={ta("tabProducts")}
+                      className="inline-flex rounded-lg border border-border bg-surface p-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setProductViewMode("list")}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                          productViewMode === "list"
+                            ? "bg-white text-foreground shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <List className="h-3.5 w-3.5" />
+                        {ta("viewModeList")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProductViewMode("spreadsheet");
+                          setProductDraft(null);
+                        }}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                          productViewMode === "spreadsheet"
+                            ? "bg-white text-primary shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Table2 className="h-3.5 w-3.5" />
+                        {ta("viewModeSpreadsheet")}
+                      </button>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        setProductViewMode("list");
+                        setProductIsNew(true);
+                        setProductIdManual(false);
+                        setProductDraft({
+                          id: "",
+                          categoryId: categories[0]?.id ?? "",
+                          name: "",
+                          unit: "1 pcs",
+                          priceIqd: 0,
+                          originalPriceIqd: null,
+                          description: "",
+                          image: "",
+                          available: true,
+                          stockQuantity: null,
+                          featured: false,
+                          sortOrder: products.length * 10,
+                          variants: [],
+                        });
+                        setProductEditorOpenCount((c) => c + 1);
+                      }}
+                      disabled={busy || imageUploading || categories.length === 0}
+                    >
+                      <Plus className="h-4 w-4" />
+                      {ta("addProduct")}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="search"
+                      value={productQuery}
+                      onChange={(event) => setProductQuery(event.target.value)}
+                      placeholder={ta("searchPlaceholder")}
+                      aria-label={ta("searchLabel")}
+                      className="ps-9"
+                    />
+                  </div>
+                  <select
+                    value={productCategoryFilter}
+                    onChange={(event) => setProductCategoryFilter(event.target.value)}
+                    aria-label={ta("filterByCategory")}
+                    className="h-10 rounded-md border border-input bg-white px-3 text-sm text-foreground"
+                  >
+                    <option value="">{ta("allCategoriesFilter")}</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {(
+                    [
+                      { id: "all", label: ta("filterAll") },
+                      { id: "discounted", label: ta("filterDiscounted") },
+                      { id: "featured", label: ta("filterFeatured") },
+                      { id: "low-stock", label: ta("filterLowStock") },
+                      { id: "unavailable", label: ta("filterUnavailable") },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setProductStatusFilter(chip.id)}
+                      className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        productStatusFilter === chip.id
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-surface text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                {productViewMode === "spreadsheet" ? (
+                  <BulkSpreadsheetEditor
+                    products={filteredProducts}
+                    disabled={busy || imageUploading}
+                    previewReadOnly={previewReadOnly}
+                    onRefresh={refreshAdminData}
+                  />
+                ) : (
+                  <div className="mt-3 divide-y divide-border">
+                    {filteredProducts.map((product) => {
+                      const discountPct = getDiscountPercentage(product);
+                      const isLowStock =
+                        product.stockQuantity !== null &&
+                        product.stockQuantity > 0 &&
+                        product.stockQuantity <= 5;
+                      const isOutOfStock = !product.available || product.stockQuantity === 0;
+                      return (
+                        <div
+                          key={product.id}
+                          className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <ProductImage
+                              src={product.image ? resolveProductImage(product.image) : ""}
+                              alt={product.name}
+                              width={48}
+                              height={48}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-semibold text-foreground">
+                                  {product.name}
+                                </p>
+                                {discountPct !== null && (
+                                  <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    -{discountPct}%
+                                  </span>
+                                )}
+                                {product.featured && (
+                                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                    {ta("featuredBadge")}
+                                  </span>
+                                )}
+                                {isOutOfStock ? (
+                                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
+                                    {ta("outOfStockBadge")}
+                                  </span>
+                                ) : isLowStock ? (
+                                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                    {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
+                                {product.originalPriceIqd &&
+                                  product.originalPriceIqd > product.priceIqd && (
+                                    <del className="ms-1.5">
+                                      {formatIqd(product.originalPriceIqd, locale)}{" "}
+                                      {t("currencyIqd")}
+                                    </del>
+                                  )}{" "}
+                                ·{" "}
+                                {product.stockQuantity === null
+                                  ? ta("stockUnlimited")
+                                  : ta("stockCount", { count: product.stockQuantity })}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-1 ps-14 sm:ps-0">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label={ta("toggleFeaturedLabel", { name: product.name })}
+                              aria-pressed={product.featured}
+                              disabled={busy || previewReadOnly}
+                              onClick={() => void handleQuickToggleProductFlag(product, "featured")}
+                              className="h-9 w-9"
+                            >
+                              <Star
+                                className={`h-4 w-4 ${
+                                  product.featured
+                                    ? "fill-amber-400 text-amber-500"
+                                    : "text-muted-foreground"
+                                }`}
+                              />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label={ta("toggleAvailableLabel", { name: product.name })}
+                              aria-pressed={product.available}
+                              disabled={busy || previewReadOnly}
+                              onClick={() =>
+                                void handleQuickToggleProductFlag(product, "available")
+                              }
+                              className="h-9 w-9"
+                            >
+                              {product.available ? (
+                                <Eye className="h-4 w-4 text-primary" />
+                              ) : (
+                                <EyeOff className="h-4 w-4 text-muted-foreground" />
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setProductIsNew(false);
+                                setProductIdManual(true);
+                                setProductDraft({
+                                  id: product.id,
+                                  categoryId: product.categoryId,
+                                  name: product.name,
+                                  unit: product.unit,
+                                  priceIqd: product.priceIqd,
+                                  originalPriceIqd: product.originalPriceIqd ?? null,
+                                  description: product.description,
+                                  image: product.image,
+                                  available: product.available,
+                                  stockQuantity: product.stockQuantity,
+                                  featured: product.featured,
+                                  sortOrder: product.sortOrder,
+                                  variants: product.variants ? [...product.variants] : [],
+                                });
+                                setProductEditorOpenCount((c) => c + 1);
+                              }}
+                              className="h-9"
+                            >
+                              {ta("edit")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label={ta("deleteTargetLabel", { name: product.name })}
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "product",
+                                  id: product.id,
+                                  name: product.name,
+                                })
+                              }
+                              disabled={busy || previewReadOnly}
+                              className="h-9 w-9"
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {filteredProducts.length === 0 && (
+                      <p className="py-8 text-center text-sm text-muted-foreground">
+                        {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {productViewMode === "list" && (
+                <div
+                  ref={productEditorRef}
+                  className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-bold text-foreground">
+                      {productDraft
+                        ? productIsNew
+                          ? ta("newProduct")
+                          : ta("editProduct")
+                        : ta("productDetails")}
+                    </h2>
+                    {productDraft && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setProductDraft(null)}
+                        aria-label={ta("closeProductEditor")}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  {productDraft ? (
+                    <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
+                      <div className="space-y-1">
+                        <Label htmlFor="product-name">{ta("productName")}</Label>
+                        <Input
+                          id="product-name"
+                          required
+                          minLength={2}
+                          value={productDraft.name}
+                          onChange={(event) => {
+                            const nextName = event.target.value;
+                            setProductDraft((draft) =>
+                              draft
+                                ? {
+                                    ...draft,
+                                    name: nextName,
+                                    id:
+                                      productIsNew && !productIdManual
+                                        ? slugify(nextName)
+                                        : draft.id,
+                                  }
+                                : draft,
+                            );
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-id">{ta("productId")}</Label>
+                        <Input
+                          id="product-id"
+                          required
+                          dir="ltr"
+                          readOnly={!productIsNew}
+                          disabled={!productIsNew}
+                          value={productDraft.id}
+                          onChange={(event) => {
+                            setProductIdManual(true);
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, id: slugify(event.target.value) } : draft,
+                            );
+                          }}
+                        />
+                        {!productIsNew && (
+                          <p className="text-xs text-muted-foreground">{ta("idLockedHint")}</p>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label htmlFor="product-price">{ta("priceIqd")}</Label>
+                          <Input
+                            id="product-price"
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            dir="ltr"
+                            value={productDraft.priceIqd}
+                            onChange={(event) =>
+                              setProductDraft((draft) =>
+                                draft ? { ...draft, priceIqd: Number(event.target.value) } : draft,
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="product-unit">{ta("unit")}</Label>
+                          <Input
+                            id="product-unit"
+                            required
+                            value={productDraft.unit}
+                            onChange={(event) =>
+                              setProductDraft((draft) =>
+                                draft ? { ...draft, unit: event.target.value } : draft,
+                              )
+                            }
+                            placeholder={ta("unitPlaceholder")}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="product-original-price">{ta("originalPrice")}</Label>
+                          {draftDiscountPercent !== null && (
+                            <span className="rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
+                              -{draftDiscountPercent}%
+                            </span>
+                          )}
+                        </div>
+                        <Input
+                          id="product-original-price"
+                          type="number"
+                          min={productDraft.priceIqd}
+                          step="1"
+                          dir="ltr"
+                          value={productDraft.originalPriceIqd ?? ""}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft
+                                ? {
+                                    ...draft,
+                                    originalPriceIqd:
+                                      event.target.value === "" ? null : Number(event.target.value),
+                                  }
+                                : draft,
+                            )
+                          }
+                        />
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <span className="text-[11px] text-muted-foreground">
+                            {ta("quickDiscountPresets")}:
+                          </span>
+                          {[10, 15, 20, 30].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() =>
+                                setProductDraft((draft) => {
+                                  if (!draft) return draft;
+                                  const basePrice = Math.max(
+                                    draft.priceIqd,
+                                    draft.originalPriceIqd ?? draft.priceIqd,
+                                  );
+                                  if (basePrice <= 0) return draft;
+                                  const nextSale = Math.max(
+                                    0,
+                                    Math.round((basePrice * (100 - pct)) / 100 / 50) * 50,
+                                  );
+                                  return {
+                                    ...draft,
+                                    originalPriceIqd: basePrice,
+                                    priceIqd:
+                                      nextSale < basePrice ? nextSale : Math.max(0, basePrice - 50),
+                                  };
+                                })
+                              }
+                              className="h-7 rounded-full border border-border bg-surface px-2.5 text-[11px] font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                            >
+                              -{pct}%
+                            </button>
+                          ))}
+                          {productDraft.originalPriceIqd !== null && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductDraft((draft) =>
+                                  draft
+                                    ? {
+                                        ...draft,
+                                        priceIqd: Math.max(
+                                          draft.priceIqd,
+                                          draft.originalPriceIqd ?? draft.priceIqd,
+                                        ),
+                                        originalPriceIqd: null,
+                                      }
+                                    : draft,
+                                )
+                              }
+                              className="h-7 rounded-full border border-destructive/30 px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                            >
+                              {ta("clearDiscount")}
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">{ta("originalPriceHint")}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-category">{ta("category")}</Label>
+                        <select
+                          id="product-category"
+                          className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-foreground"
+                          value={productDraft.categoryId}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, categoryId: event.target.value } : draft,
+                            )
+                          }
+                        >
+                          {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {category.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-description">{ta("description")}</Label>
+                        <Textarea
+                          id="product-description"
+                          value={productDraft.description}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, description: event.target.value } : draft,
+                            )
+                          }
+                          rows={3}
+                        />
+                      </div>
+                      <ImageUpload
+                        value={productDraft.image}
+                        onChange={(image) =>
+                          setProductDraft((draft) => (draft ? { ...draft, image } : draft))
+                        }
+                        folder="products"
+                        label={ta("productImage")}
+                        disabled={busy}
+                        onUploadingChange={setImageUploading}
+                      />
+                      <div className="space-y-1">
+                        <Label htmlFor="product-stock">{ta("stockQuantity")}</Label>
+                        <Input
+                          id="product-stock"
+                          type="number"
+                          min="0"
+                          step="1"
+                          dir="ltr"
+                          value={productDraft.stockQuantity ?? ""}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft
+                                ? {
+                                    ...draft,
+                                    stockQuantity:
+                                      event.target.value === "" ? null : Number(event.target.value),
+                                  }
+                                : draft,
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2 rounded-lg border border-border/80 bg-surface/50 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-foreground">
+                              {ta("variantsTitle")}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {ta("variantsHint")}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={productDraft.variants.length >= 12}
+                            onClick={() =>
+                              setProductDraft((draft) =>
+                                draft
+                                  ? {
+                                      ...draft,
+                                      variants: [
+                                        ...draft.variants,
+                                        {
+                                          id: `opt-${draft.variants.length + 1}`,
+                                          unit: "",
+                                          priceIqd: draft.priceIqd,
+                                          originalPriceIqd: draft.originalPriceIqd ?? null,
+                                          stockQuantity: null,
+                                        },
+                                      ],
+                                    }
+                                  : draft,
+                              )
+                            }
+                            className="h-8 shrink-0 text-xs"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            {ta("addVariant")}
+                          </Button>
+                        </div>
+
+                        {productDraft.variants.length > 0 && (
+                          <div className="space-y-2 pt-1">
+                            {productDraft.variants.map((variant, index) => (
+                              <div
+                                key={`${index}-${variant.id}`}
+                                className="grid grid-cols-2 gap-2 rounded-md border border-border bg-white p-2 sm:grid-cols-[1.1fr_1fr_1fr_0.8fr_auto]"
+                              >
+                                <Input
+                                  value={variant.unit}
+                                  placeholder={ta("variantUnitPlaceholder")}
+                                  aria-label={`${ta("unit")} ${index + 1}`}
+                                  onChange={(event) => {
+                                    const nextUnit = event.target.value;
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index
+                                                ? {
+                                                    ...item,
+                                                    unit: nextUnit,
+                                                    id: slugify(nextUnit) || `option-${index + 1}`,
+                                                  }
+                                                : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={50}
+                                  dir="ltr"
+                                  placeholder={ta("priceIqd")}
+                                  aria-label={`${ta("priceIqd")} ${index + 1}`}
+                                  value={variant.priceIqd}
+                                  onChange={(event) => {
+                                    const val = Math.max(0, Number(event.target.value) || 0);
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index ? { ...item, priceIqd: val } : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={50}
+                                  dir="ltr"
+                                  placeholder={ta("spreadsheetOriginalPrice")}
+                                  aria-label={`${ta("originalPrice")} ${index + 1}`}
+                                  value={variant.originalPriceIqd ?? ""}
+                                  onChange={(event) => {
+                                    const raw = event.target.value.trim();
+                                    const val = raw === "" ? null : Math.max(0, Number(raw) || 0);
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index
+                                                ? { ...item, originalPriceIqd: val }
+                                                : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={1}
+                                  dir="ltr"
+                                  placeholder={ta("spreadsheetStock")}
+                                  aria-label={`${ta("spreadsheetStock")} ${index + 1}`}
+                                  value={variant.stockQuantity ?? ""}
+                                  onChange={(event) => {
+                                    const raw = event.target.value.trim();
+                                    const val = raw === "" ? null : Math.max(0, Number(raw) || 0);
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index ? { ...item, stockQuantity: val } : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  aria-label={ta("variantRemove")}
+                                  onClick={() =>
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.filter((_, i) => i !== index),
+                                          }
+                                        : draft,
+                                    )
+                                  }
+                                  className="h-8 w-8 justify-self-end text-destructive"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={productDraft.available}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, available: event.target.checked } : draft,
+                            )
+                          }
+                          className="h-4 w-4 accent-primary"
+                        />
+                        {ta("availableForOrder")}
+                      </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={productDraft.featured}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, featured: event.target.checked } : draft,
+                            )
+                          }
+                          className="h-4 w-4 accent-primary"
+                        />
+                        {ta("featuredProduct")}
+                      </label>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={busy || imageUploading || previewReadOnly}
+                      >
+                        <Save className="h-4 w-4" />
+                        {ta("saveProduct")}
+                      </Button>
+                    </form>
+                  ) : (
+                    <p className="mt-4 text-sm text-muted-foreground">{ta("selectProductHint")}</p>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {section === "discounts" && (
+          <DiscountManager
+            products={products}
+            categories={categories}
+            disabled={busy || imageUploading}
+            previewReadOnly={previewReadOnly}
+            onRefresh={refreshAdminData}
+          />
+        )}
+
+        {section === "categories" && (
+          <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-foreground">{ta("tabCategories")}</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {ta("categoriesCount", { count: categories.length })}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setCategoryIsNew(true);
+                    setCategoryIdManual(false);
+                    setCategoryDraft({
+                      id: "",
+                      name: "",
+                      description: "",
+                      image: "",
+                      sortOrder: categories.length * 10,
+                      isActive: true,
+                    });
+                    setCategoryEditorOpenCount((c) => c + 1);
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                  {ta("addCategory")}
+                </Button>
+              </div>
+              <div className="mt-4 divide-y divide-border">
+                {categories.map((category) => (
+                  <div key={category.id} className="flex items-center gap-3 py-3">
+                    <ProductImage
+                      src={category.image ? resolveProductImage(category.image) : ""}
+                      alt={category.name}
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 shrink-0 rounded-md border border-border/60 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {category.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {category.isActive ? ta("active") : ta("hidden")} · {category.id}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setCategoryIsNew(false);
+                        setCategoryIdManual(true);
+                        setCategoryDraft({ ...category });
+                        setCategoryEditorOpenCount((c) => c + 1);
+                      }}
+                    >
+                      {ta("edit")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      aria-label={ta("deleteTargetLabel", { name: category.name })}
+                      onClick={() =>
+                        setPendingDelete({
+                          type: "category",
+                          id: category.id,
+                          name: category.name,
+                        })
+                      }
+                      disabled={busy || previewReadOnly}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              ref={categoryEditorRef}
+              className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-foreground">
+                  {categoryDraft
+                    ? categoryIsNew
+                      ? ta("newCategory")
+                      : ta("editCategory")
+                    : ta("categoryDetails")}
+                </h2>
+                {categoryDraft && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={ta("closeCategoryEditor")}
+                    onClick={() => setCategoryDraft(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              {categoryDraft ? (
+                <form onSubmit={saveCategoryDraft} className="mt-4 space-y-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="category-name">{ta("categoryName")}</Label>
+                    <Input
+                      id="category-name"
+                      required
+                      minLength={2}
+                      value={categoryDraft.name}
+                      onChange={(event) => {
+                        const nextName = event.target.value;
+                        setCategoryDraft((draft) =>
+                          draft
+                            ? {
+                                ...draft,
+                                name: nextName,
+                                id:
+                                  categoryIsNew && !categoryIdManual ? slugify(nextName) : draft.id,
+                              }
+                            : draft,
+                        );
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="category-id">{ta("categoryId")}</Label>
+                    <Input
+                      id="category-id"
+                      required
+                      dir="ltr"
+                      readOnly={!categoryIsNew}
+                      disabled={!categoryIsNew}
+                      value={categoryDraft.id}
+                      onChange={(event) => {
+                        setCategoryIdManual(true);
+                        setCategoryDraft((draft) =>
+                          draft ? { ...draft, id: slugify(event.target.value) } : draft,
+                        );
+                      }}
+                    />
+                    {!categoryIsNew && (
+                      <p className="text-xs text-muted-foreground">{ta("idLockedHint")}</p>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="category-description">{ta("description")}</Label>
+                    <Textarea
+                      id="category-description"
+                      rows={3}
+                      value={categoryDraft.description}
+                      onChange={(event) =>
+                        setCategoryDraft((draft) =>
+                          draft ? { ...draft, description: event.target.value } : draft,
+                        )
+                      }
+                    />
+                  </div>
+                  <ImageUpload
+                    value={categoryDraft.image}
+                    onChange={(image) =>
+                      setCategoryDraft((draft) => (draft ? { ...draft, image } : draft))
+                    }
+                    folder="categories"
+                    label={ta("categoryImage")}
+                    disabled={busy}
+                    onUploadingChange={setImageUploading}
+                  />
+                  <div className="space-y-1">
+                    <Label htmlFor="category-sort">{ta("sortOrder")}</Label>
+                    <Input
+                      id="category-sort"
+                      type="number"
+                      min="0"
+                      dir="ltr"
+                      value={categoryDraft.sortOrder}
+                      onChange={(event) =>
+                        setCategoryDraft((draft) =>
+                          draft ? { ...draft, sortOrder: Number(event.target.value) } : draft,
+                        )
+                      }
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={categoryDraft.isActive}
+                      onChange={(event) =>
+                        setCategoryDraft((draft) =>
+                          draft ? { ...draft, isActive: event.target.checked } : draft,
+                        )
+                      }
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {ta("visibleInStorefront")}
+                  </label>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={busy || imageUploading || previewReadOnly}
+                  >
+                    <Save className="h-4 w-4" />
+                    {ta("saveCategory")}
+                  </Button>
+                </form>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">{ta("categoryHelpText")}</p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {section === "banners" && (
+          <div>
+            <HeroBannerManager
+              slides={adminData.heroSlides}
+              categories={categories}
+              disabled={busy || imageUploading}
+              previewReadOnly={previewReadOnly}
+              onRefresh={refreshAdminData}
+            />
+            <PromoOfferManager
+              offers={adminData.promoOffers}
+              products={products}
+              disabled={busy || imageUploading}
+              previewReadOnly={previewReadOnly}
+              onRefresh={refreshAdminData}
+            />
+          </div>
+        )}
+
+        {section === "settings" && settingsDraft && (
+          <div className="mt-6 space-y-6">
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-foreground">{ta("settingsTitle")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{ta("settingsSubtitle")}</p>
+              <form onSubmit={saveStoreSettings} className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="setting-whatsapp">{ta("whatsappNumber")}</Label>
+                  <Input
+                    id="setting-whatsapp"
+                    dir="ltr"
+                    value={settingsDraft.whatsappNumber}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, whatsappNumber: event.target.value } : draft,
+                      )
+                    }
+                    placeholder={ta("whatsappPlaceholder")}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-phone">{ta("storePhone")}</Label>
+                  <Input
+                    id="setting-phone"
+                    dir="ltr"
+                    value={settingsDraft.storePhone}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, storePhone: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-delivery-fee">{ta("deliveryFee")}</Label>
+                  <Input
+                    id="setting-delivery-fee"
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={settingsDraft.deliveryFeeIqd ?? ""}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft
+                          ? {
+                              ...draft,
+                              deliveryFeeIqd:
+                                event.target.value === "" ? null : Number(event.target.value),
+                            }
+                          : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-minimum">{ta("minimumOrder")}</Label>
+                  <Input
+                    id="setting-minimum"
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={settingsDraft.minimumOrderIqd}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, minimumOrderIqd: Number(event.target.value) } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-free-threshold">{ta("freeDeliveryThresholdLabel")}</Label>
+                  <Input
+                    id="setting-free-threshold"
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={settingsDraft.freeDeliveryThresholdIqd ?? ""}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft
+                          ? {
+                              ...draft,
+                              freeDeliveryThresholdIqd:
+                                event.target.value === "" ? null : Number(event.target.value),
+                            }
+                          : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="flex items-end pb-1">
+                  <label className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border border-input bg-surface px-3 text-sm font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={settingsDraft.deliveryOpen !== false}
+                      onChange={(event) =>
+                        setSettingsDraft((draft) =>
+                          draft ? { ...draft, deliveryOpen: event.target.checked } : draft,
+                        )
+                      }
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span>{ta("deliveryOpenLabel")}</span>
+                  </label>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="setting-closed-note">{ta("deliveryClosedNoteLabel")}</Label>
+                  <Input
+                    id="setting-closed-note"
+                    value={settingsDraft.deliveryClosedNote ?? ""}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, deliveryClosedNote: event.target.value } : draft,
+                      )
+                    }
+                    placeholder={ta("deliveryClosedNotePlaceholder")}
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="setting-zones">{ta("deliveryZones")}</Label>
+                  <Textarea
+                    id="setting-zones"
+                    rows={2}
+                    value={settingsDraft.deliveryZones}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, deliveryZones: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-window">{ta("deliveryWindow")}</Label>
+                  <Input
+                    id="setting-window"
+                    value={settingsDraft.deliveryWindow}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, deliveryWindow: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-hours">{ta("openingHours")}</Label>
+                  <Input
+                    id="setting-hours"
+                    value={settingsDraft.openingHours}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, openingHours: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="setting-address">{ta("storeAddress")}</Label>
+                  <Textarea
+                    id="setting-address"
+                    rows={2}
+                    value={settingsDraft.storeAddress}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, storeAddress: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Button type="submit" disabled={busy || imageUploading || previewReadOnly}>
+                    <Save className="h-4 w-4" />
+                    {ta("saveSettings")}
+                  </Button>
+                </div>
+              </form>
+            </section>
+
+            <R2MediaCleaner disabled={busy || imageUploading} previewReadOnly={previewReadOnly} />
+
+            {setupMode === "claimed" && (
+              <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                  <KeyRound className="h-4 w-4 text-primary" />
+                  {ta("passwordSectionTitle")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {ta("passwordSectionSubtitle")}
+                </p>
+                <form
+                  onSubmit={handlePasswordChange}
+                  className="mt-5 grid max-w-xl gap-4 sm:grid-cols-2"
+                >
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label htmlFor="current-admin-password">{ta("currentPassword")}</Label>
+                    <Input
+                      id="current-admin-password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      dir="ltr"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="new-admin-password">{ta("newPassword")}</Label>
+                    <Input
+                      id="new-admin-password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      dir="ltr"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="confirm-admin-password">{ta("confirmNewPassword")}</Label>
+                    <Input
+                      id="confirm-admin-password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      dir="ltr"
+                      value={confirmNewPassword}
+                      onChange={(event) => setConfirmNewPassword(event.target.value)}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Button type="submit" variant="outline" disabled={busy || previewReadOnly}>
+                      <KeyRound className="h-4 w-4" />
+                      {busy ? ta("updatingPassword") : ta("updatePassword")}
+                    </Button>
+                  </div>
+                </form>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.type === "category"
+                ? ta("deleteCategoryTitle")
+                : ta("deleteProductTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? pendingDelete.type === "category"
+                  ? ta("deleteCategoryDescription", { name: pendingDelete.name })
+                  : ta("deleteProductDescription", { name: pendingDelete.name })
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>{ta("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void confirmPendingDelete()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {ta("confirmDelete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </main>
+  );
+}

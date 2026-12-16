@@ -477,10 +477,55 @@ const SCHEMA_STATEMENTS = [
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE INDEX IF NOT EXISTS promo_offers_order_idx ON promo_offers (sort_order, id)`,
+  `CREATE TABLE IF NOT EXISTS order_stock_deductions (
+    order_key TEXT PRIMARY KEY,
+    order_code TEXT NOT NULL,
+    items_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS order_stock_deductions_created_at_idx ON order_stock_deductions (created_at)`,
 ];
 
 async function ensureD1Initialized(db: D1Database): Promise<void> {
   if (initializedDatabases.has(db)) return;
+
+  // Fast path for already-migrated D1 / local SQLite databases: verify all tables,
+  // latest columns, and seed rows exist in one round-trip before falling back to DDL.
+  try {
+    const probe = await db
+      .prepare(
+        `SELECT
+          (SELECT COUNT(*) FROM categories) AS categories_count,
+          (SELECT COUNT(*) FROM hero_slides) AS hero_count,
+          (SELECT COUNT(*) FROM promo_offers) AS promo_count,
+          (SELECT COUNT(*) FROM order_stock_deductions) AS deductions_count,
+          (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
+          (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
+      )
+      .first<{
+        categories_count: number;
+        hero_count: number;
+        promo_count: number;
+        deductions_count: number;
+        settings_ok: number | null;
+        variants_ok: number | null;
+      }>();
+
+    if (
+      probe &&
+      Number(probe.categories_count) > 0 &&
+      Number(probe.hero_count) > 0 &&
+      Number(probe.promo_count) > 0 &&
+      Number(probe.deductions_count) >= 0 &&
+      probe.settings_ok !== null &&
+      probe.variants_ok !== null
+    ) {
+      initializedDatabases.add(db);
+      return;
+    }
+  } catch {
+    // Missing table or column on a fresh/unmigrated DB — fall through to full setup.
+  }
 
   for (const sql of SCHEMA_STATEMENTS) {
     await db.prepare(sql).run();
