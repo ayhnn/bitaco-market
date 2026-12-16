@@ -39,11 +39,9 @@ npm run build
 
 Before deploying to Cloudflare Workers, complete the following one-time setup:
 
-1. **Create the D1 database and update `wrangler.jsonc`**:
-   ```sh
-   npx wrangler d1 create bitaco-market-db
-   ```
-   Replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.jsonc` with the generated `database_id`.
+1. **D1 database configured in `wrangler.jsonc`**:
+   - Database name: `bitaco-market-db`
+   - Database ID: `901a6d3f-45ac-4e9b-8328-e9a28a3b1db1`
 
 2. **Apply the D1 migration** (creates schema and seeds the 5 categories and 20 products):
    ```sh

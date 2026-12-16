@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "bitaco-market-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "901a6d3f-45ac-4e9b-8328-e9a28a3b1db1",
       "migrations_dir": "d1/migrations",
     },
   ],
