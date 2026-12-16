@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatIqd, getDiscountPercentage, type Product } from "@/data/products";
 import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
+import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { matchesCatalogSearch } from "@/lib/catalog-search";
 import {
   buildOrderMessage,
@@ -93,6 +94,42 @@ describe("Bitaco Market storefront rules", () => {
     const url = buildWhatsAppUrl("+964 750 793 2851", message);
     expect(url).toContain("https://wa.me/9647507932851?text=");
     expect(decodeURIComponent(url.split("?text=")[1]!)).toBe(message);
+  });
+
+  it("refreshes cart prices and requires review when the catalog price changes", () => {
+    const currentProduct = { ...product, priceIqd: 1800 };
+    const result = reconcileCheckoutCart([{ product, quantity: 2 }], [currentProduct]);
+    expect(result.hasChanges).toBe(true);
+    expect(result.priceChangedProductNames).toEqual([product.name]);
+    expect(result.items[0]?.product.priceIqd).toBe(1800);
+    expect(result.items[0]?.quantity).toBe(2);
+  });
+
+  it("removes unavailable or deleted products and caps quantities to current stock", () => {
+    const unavailable = { ...product, id: "unavailable", name: "Unavailable", available: false };
+    const lowStock = { ...product, id: "low-stock", name: "Low Stock", stockQuantity: 2 };
+    const deleted = { ...product, id: "deleted", name: "Deleted" };
+    const result = reconcileCheckoutCart(
+      [
+        { product: unavailable, quantity: 1 },
+        { product: lowStock, quantity: 5 },
+        { product: deleted, quantity: 1 },
+      ],
+      [unavailable, lowStock],
+    );
+    expect(result.hasChanges).toBe(true);
+    expect(result.unavailableProductNames).toEqual(["Unavailable"]);
+    expect(result.missingProductNames).toEqual(["Deleted"]);
+    expect(result.quantityAdjustedProductNames).toEqual(["Low Stock"]);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.quantity).toBe(2);
+  });
+
+  it("uses current catalog records when checkout-relevant values are unchanged", () => {
+    const currentProduct = { ...product, name: "Updated product description" };
+    const result = reconcileCheckoutCart([{ product, quantity: 2 }], [currentProduct]);
+    expect(result.hasChanges).toBe(false);
+    expect(result.items[0]?.product).toBe(currentProduct);
   });
 
   it("validates required checkout fields for COD", () => {
