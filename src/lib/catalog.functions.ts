@@ -327,6 +327,7 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
     if (!creds) {
       console.warn("[AI Studio] Supabase not configured — serving fallback storefront catalog");
       return {
+        catalogMode: "demo",
         categories: FALLBACK_CATEGORIES,
         products: FALLBACK_PRODUCTS,
         settings: FALLBACK_SETTINGS,
@@ -355,16 +356,14 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
       ]);
 
       if (categoriesResult.error || productsResult.error || settingsResult.error) {
-        console.warn("Storefront data error — falling back to default catalog", {
-          categories: categoriesResult.error?.message,
-          products: productsResult.error?.message,
-          settings: settingsResult.error?.message,
-        });
-        return {
-          categories: FALLBACK_CATEGORIES,
-          products: FALLBACK_PRODUCTS,
-          settings: FALLBACK_SETTINGS,
-        };
+        const details = [
+          categoriesResult.error?.message,
+          productsResult.error?.message,
+          settingsResult.error?.message,
+        ]
+          .filter(Boolean)
+          .join("; ");
+        throw new Error(`Live catalog query failed: ${details}`);
       }
 
       const { signImagePaths } = await import("@/lib/images.server");
@@ -374,14 +373,14 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
         productsResult.data.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
       );
 
-      return { categories, products, settings: mapSettings(settingsResult.data) };
+      return { catalogMode: "live", categories, products, settings: mapSettings(settingsResult.data) };
     } catch (error) {
-      console.warn("[AI Studio] Storefront fetch failed — serving fallback catalog", error);
-      return {
-        categories: FALLBACK_CATEGORIES,
-        products: FALLBACK_PRODUCTS,
-        settings: FALLBACK_SETTINGS,
-      };
+      console.warn("Live storefront catalog could not be loaded", error);
+      throw new Error(
+        error instanceof Error
+          ? `Live catalog unavailable: ${error.message}`
+          : "Live catalog is unavailable. Please try again later.",
+      );
     }
   },
 );
@@ -393,8 +392,7 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Product[]> => {
     const creds = getSupabaseCredentials();
     if (!creds) {
-      const requested = new Set(data.ids);
-      return FALLBACK_PRODUCTS.filter((product) => requested.has(product.id));
+      throw new Error("Supabase is not configured. Checkout is disabled while the sample catalog is displayed.");
     }
 
     try {
@@ -404,8 +402,11 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
         supabase.from("categories").select("id, name").limit(100),
       ]);
       if (productsResult.error || categoriesResult.error) {
-        const requested = new Set(data.ids);
-        return FALLBACK_PRODUCTS.filter((product) => requested.has(product.id));
+        throw new Error(
+          productsResult.error?.message ??
+            categoriesResult.error?.message ??
+            "Current product details could not be verified.",
+        );
       }
       const categoryNames = new Map(
         categoriesResult.data.map((category) => [category.id, category.name]),
@@ -414,8 +415,12 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
       return signImagePaths(
         productsResult.data.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
       );
-    } catch {
-      const requested = new Set(data.ids);
-      return FALLBACK_PRODUCTS.filter((product) => requested.has(product.id));
+    } catch (error) {
+      console.warn("Checkout catalog verification failed", error);
+      throw new Error(
+        error instanceof Error
+          ? `Could not verify current product details: ${error.message}`
+          : "Could not verify current product details. Please try again.",
+      );
     }
   });
