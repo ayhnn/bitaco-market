@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportClientError } from "../lib/client-error-reporting";
 import { CartDrawer } from "@/components/CartDrawer";
 import { SiteFooter, SiteHeader } from "@/components/Layout";
+import { OfflineIndicator } from "@/components/PWAInstallBanner";
 import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
 import { I18nProvider, useI18n } from "@/lib/i18n";
@@ -98,6 +99,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#0F4222" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "Bitaco" },
       { title: "Bitaco Market — Duhok Local Market" },
       {
         name: "description",
@@ -124,6 +129,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -150,6 +158,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Service worker registration failure never blocks browsing.
+      });
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
@@ -163,6 +179,7 @@ function RootComponent() {
               <SiteFooter />
             </div>
             <CartDrawer />
+            <OfflineIndicator />
             <Toaster position="top-center" />
           </FavoritesProvider>
         </CartProvider>

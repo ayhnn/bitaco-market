@@ -7,8 +7,10 @@ import {
   Image,
   KeyRound,
   LayoutGrid,
+  List,
   LogOut,
   Package,
+  PauseCircle,
   Percent,
   Plus,
   Save,
@@ -17,16 +19,20 @@ import {
   Sparkles,
   Star,
   Store,
+  Table2,
   Trash2,
+  Truck,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
+import { BulkSpreadsheetEditor } from "@/components/admin/BulkSpreadsheetEditor";
 import { DiscountManager } from "@/components/admin/DiscountManager";
 import { HeroBannerManager } from "@/components/admin/HeroBannerManager";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { PromoOfferManager } from "@/components/admin/PromoOfferManager";
 import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
+import { R2MediaCleaner } from "@/components/admin/R2MediaCleaner";
 import { ProductImage } from "@/components/ProductImage";
 import {
   AlertDialog,
@@ -48,6 +54,7 @@ import {
   resolveProductImage,
   type Category,
   type Product,
+  type ProductVariant,
   type StoreSettings,
 } from "@/data/products";
 import { useAdminI18n } from "@/lib/admin-i18n";
@@ -97,7 +104,9 @@ type ProductDraft = Pick<
   | "stockQuantity"
   | "featured"
   | "sortOrder"
->;
+> & {
+  variants: ProductVariant[];
+};
 
 interface PendingDelete {
   type: "product" | "category";
@@ -149,6 +158,7 @@ function AdminPage() {
   const [categoryIdManual, setCategoryIdManual] = useState(false);
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings | null>(null);
+  const [productViewMode, setProductViewMode] = useState<"list" | "spreadsheet">("list");
   const [productQuery, setProductQuery] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("");
   const [productStatusFilter, setProductStatusFilter] = useState<ProductStatusFilter>("all");
@@ -253,7 +263,35 @@ function AdminPage() {
     if (!productDraft || imageUploading) return;
     setBusy(true);
     try {
-      await saveProduct({ data: productDraft });
+      const normalizedVariants = productDraft.variants
+        .map((variant, idx) => {
+          const cleanUnit = variant.unit.trim();
+          if (!cleanUnit) return null;
+          const cleanId = slugify(variant.id || cleanUnit) || `option-${idx + 1}`;
+          return {
+            id: cleanId,
+            unit: cleanUnit,
+            priceIqd: Math.max(0, Math.round(variant.priceIqd)),
+            originalPriceIqd:
+              variant.originalPriceIqd !== null &&
+              variant.originalPriceIqd !== undefined &&
+              variant.originalPriceIqd > variant.priceIqd
+                ? Math.round(variant.originalPriceIqd)
+                : null,
+            stockQuantity:
+              variant.stockQuantity === null || variant.stockQuantity === undefined
+                ? null
+                : Math.max(0, Math.floor(variant.stockQuantity)),
+          };
+        })
+        .filter((v): v is NonNullable<typeof v> => v !== null);
+
+      await saveProduct({
+        data: {
+          ...productDraft,
+          variants: normalizedVariants,
+        },
+      });
       await refreshAdminData();
       setProductDraft(null);
       toast.success(ta("productSaved"));
@@ -331,9 +369,46 @@ function AdminPage() {
     if (!settingsDraft) return;
     setBusy(true);
     try {
-      await saveSettings({ data: settingsDraft });
+      await saveSettings({
+        data: {
+          ...settingsDraft,
+          deliveryOpen: settingsDraft.deliveryOpen !== false,
+          deliveryClosedNote: settingsDraft.deliveryClosedNote ?? "",
+          freeDeliveryThresholdIqd: settingsDraft.freeDeliveryThresholdIqd ?? null,
+        },
+      });
       await refreshAdminData();
       toast.success(ta("settingsSaved"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickToggleDeliveryStatus = async () => {
+    const baseSettings = adminData?.settings ?? settingsDraft;
+    if (!baseSettings || busy || previewReadOnly) return;
+    const nextOpen = baseSettings.deliveryOpen === false;
+    setBusy(true);
+    try {
+      await saveSettings({
+        data: {
+          whatsappNumber: baseSettings.whatsappNumber,
+          deliveryFeeIqd: baseSettings.deliveryFeeIqd,
+          deliveryZones: baseSettings.deliveryZones,
+          minimumOrderIqd: baseSettings.minimumOrderIqd,
+          deliveryWindow: baseSettings.deliveryWindow,
+          storePhone: baseSettings.storePhone,
+          storeAddress: baseSettings.storeAddress,
+          openingHours: baseSettings.openingHours,
+          deliveryOpen: nextOpen,
+          deliveryClosedNote: baseSettings.deliveryClosedNote ?? "",
+          freeDeliveryThresholdIqd: baseSettings.freeDeliveryThresholdIqd ?? null,
+        },
+      });
+      await refreshAdminData();
+      toast.success(ta("deliveryStatusUpdated"));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -578,6 +653,33 @@ function AdminPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {adminData.settings && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleQuickToggleDeliveryStatus()}
+                disabled={busy || previewReadOnly}
+                title={ta("quickToggleDelivery")}
+                aria-pressed={adminData.settings.deliveryOpen !== false}
+                className={`h-9 gap-1.5 font-semibold ${
+                  adminData.settings.deliveryOpen !== false
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                    : "border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100"
+                }`}
+              >
+                {adminData.settings.deliveryOpen !== false ? (
+                  <Truck className="h-4 w-4 text-emerald-700" />
+                ) : (
+                  <PauseCircle className="h-4 w-4 text-rose-700" />
+                )}
+                <span>
+                  {adminData.settings.deliveryOpen !== false
+                    ? ta("deliveryOpenBadge")
+                    : ta("deliveryPausedBadge")}
+                </span>
+              </Button>
+            )}
             <Button asChild size="sm" variant="outline" className="h-9">
               <Link to="/">
                 <Store className="h-4 w-4" />
@@ -748,41 +850,84 @@ function AdminPage() {
             <BulkProductImport onImported={refreshAdminData} disabled={busy} />
             <PromoPosterGenerator products={products} />
 
-            <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+            <section
+              className={
+                productViewMode === "spreadsheet"
+                  ? "grid gap-6"
+                  : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]"
+              }
+            >
               <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
                     <p className="text-xs text-muted-foreground">
                       {ta("productsCount", { count: products.length })}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setProductIsNew(true);
-                      setProductIdManual(false);
-                      setProductDraft({
-                        id: "",
-                        categoryId: categories[0]?.id ?? "",
-                        name: "",
-                        unit: "1 pcs",
-                        priceIqd: 0,
-                        originalPriceIqd: null,
-                        description: "",
-                        image: "",
-                        available: true,
-                        stockQuantity: null,
-                        featured: false,
-                        sortOrder: products.length * 10,
-                      });
-                    }}
-                    disabled={busy || imageUploading || categories.length === 0}
-                  >
-                    <Plus className="h-4 w-4" />
-                    {ta("addProduct")}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="group"
+                      aria-label={ta("tabProducts")}
+                      className="inline-flex rounded-lg border border-border bg-surface p-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setProductViewMode("list")}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                          productViewMode === "list"
+                            ? "bg-white text-foreground shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <List className="h-3.5 w-3.5" />
+                        {ta("viewModeList")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProductViewMode("spreadsheet");
+                          setProductDraft(null);
+                        }}
+                        className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                          productViewMode === "spreadsheet"
+                            ? "bg-white text-primary shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Table2 className="h-3.5 w-3.5" />
+                        {ta("viewModeSpreadsheet")}
+                      </button>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        setProductViewMode("list");
+                        setProductIsNew(true);
+                        setProductIdManual(false);
+                        setProductDraft({
+                          id: "",
+                          categoryId: categories[0]?.id ?? "",
+                          name: "",
+                          unit: "1 pcs",
+                          priceIqd: 0,
+                          originalPriceIqd: null,
+                          description: "",
+                          image: "",
+                          available: true,
+                          stockQuantity: null,
+                          featured: false,
+                          sortOrder: products.length * 10,
+                          variants: [],
+                        });
+                      }}
+                      disabled={busy || imageUploading || categories.length === 0}
+                    >
+                      <Plus className="h-4 w-4" />
+                      {ta("addProduct")}
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -837,448 +982,635 @@ function AdminPage() {
                   ))}
                 </div>
 
-                <div className="mt-3 divide-y divide-border">
-                  {filteredProducts.map((product) => {
-                    const discountPct = getDiscountPercentage(product);
-                    const isLowStock =
-                      product.stockQuantity !== null &&
-                      product.stockQuantity > 0 &&
-                      product.stockQuantity <= 5;
-                    const isOutOfStock = !product.available || product.stockQuantity === 0;
-                    return (
-                      <div
-                        key={product.id}
-                        className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center"
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <ProductImage
-                            src={product.image ? resolveProductImage(product.image) : ""}
-                            alt={product.name}
-                            width={48}
-                            height={48}
-                            className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate text-sm font-semibold text-foreground">
-                                {product.name}
+                {productViewMode === "spreadsheet" ? (
+                  <BulkSpreadsheetEditor
+                    products={filteredProducts}
+                    disabled={busy || imageUploading}
+                    previewReadOnly={previewReadOnly}
+                    onRefresh={refreshAdminData}
+                  />
+                ) : (
+                  <div className="mt-3 divide-y divide-border">
+                    {filteredProducts.map((product) => {
+                      const discountPct = getDiscountPercentage(product);
+                      const isLowStock =
+                        product.stockQuantity !== null &&
+                        product.stockQuantity > 0 &&
+                        product.stockQuantity <= 5;
+                      const isOutOfStock = !product.available || product.stockQuantity === 0;
+                      return (
+                        <div
+                          key={product.id}
+                          className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <ProductImage
+                              src={product.image ? resolveProductImage(product.image) : ""}
+                              alt={product.name}
+                              width={48}
+                              height={48}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-semibold text-foreground">
+                                  {product.name}
+                                </p>
+                                {discountPct !== null && (
+                                  <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                    -{discountPct}%
+                                  </span>
+                                )}
+                                {product.featured && (
+                                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                    {ta("featuredBadge")}
+                                  </span>
+                                )}
+                                {isOutOfStock ? (
+                                  <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
+                                    {ta("outOfStockBadge")}
+                                  </span>
+                                ) : isLowStock ? (
+                                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                    {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
+                                {product.originalPriceIqd &&
+                                  product.originalPriceIqd > product.priceIqd && (
+                                    <del className="ms-1.5">
+                                      {formatIqd(product.originalPriceIqd, locale)}{" "}
+                                      {t("currencyIqd")}
+                                    </del>
+                                  )}{" "}
+                                ·{" "}
+                                {product.stockQuantity === null
+                                  ? ta("stockUnlimited")
+                                  : ta("stockCount", { count: product.stockQuantity })}
                               </p>
-                              {discountPct !== null && (
-                                <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                  -{discountPct}%
-                                </span>
-                              )}
-                              {product.featured && (
-                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                                  {ta("featuredBadge")}
-                                </span>
-                              )}
-                              {isOutOfStock ? (
-                                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
-                                  {ta("outOfStockBadge")}
-                                </span>
-                              ) : isLowStock ? (
-                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                                  {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
-                                </span>
-                              ) : null}
                             </div>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
-                              {product.originalPriceIqd &&
-                                product.originalPriceIqd > product.priceIqd && (
-                                  <del className="ms-1.5">
-                                    {formatIqd(product.originalPriceIqd, locale)} {t("currencyIqd")}
-                                  </del>
-                                )}{" "}
-                              ·{" "}
-                              {product.stockQuantity === null
-                                ? ta("stockUnlimited")
-                                : ta("stockCount", { count: product.stockQuantity })}
-                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-1 ps-14 sm:ps-0">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label={ta("toggleFeaturedLabel", { name: product.name })}
+                              aria-pressed={product.featured}
+                              disabled={busy || previewReadOnly}
+                              onClick={() => void handleQuickToggleProductFlag(product, "featured")}
+                              className="h-9 w-9"
+                            >
+                              <Star
+                                className={`h-4 w-4 ${
+                                  product.featured
+                                    ? "fill-amber-400 text-amber-500"
+                                    : "text-muted-foreground"
+                                }`}
+                              />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label={ta("toggleAvailableLabel", { name: product.name })}
+                              aria-pressed={product.available}
+                              disabled={busy || previewReadOnly}
+                              onClick={() =>
+                                void handleQuickToggleProductFlag(product, "available")
+                              }
+                              className="h-9 w-9"
+                            >
+                              {product.available ? (
+                                <Eye className="h-4 w-4 text-primary" />
+                              ) : (
+                                <EyeOff className="h-4 w-4 text-muted-foreground" />
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setProductIsNew(false);
+                                setProductIdManual(true);
+                                setProductDraft({
+                                  id: product.id,
+                                  categoryId: product.categoryId,
+                                  name: product.name,
+                                  unit: product.unit,
+                                  priceIqd: product.priceIqd,
+                                  originalPriceIqd: product.originalPriceIqd ?? null,
+                                  description: product.description,
+                                  image: product.image,
+                                  available: product.available,
+                                  stockQuantity: product.stockQuantity,
+                                  featured: product.featured,
+                                  sortOrder: product.sortOrder,
+                                  variants: product.variants ? [...product.variants] : [],
+                                });
+                              }}
+                              className="h-9"
+                            >
+                              {ta("edit")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              aria-label={ta("deleteTargetLabel", { name: product.name })}
+                              onClick={() =>
+                                setPendingDelete({
+                                  type: "product",
+                                  id: product.id,
+                                  name: product.name,
+                                })
+                              }
+                              disabled={busy || previewReadOnly}
+                              className="h-9 w-9"
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
                           </div>
                         </div>
+                      );
+                    })}
+                    {filteredProducts.length === 0 && (
+                      <p className="py-8 text-center text-sm text-muted-foreground">
+                        {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
 
-                        <div className="flex items-center justify-end gap-1 ps-14 sm:ps-0">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            aria-label={ta("toggleFeaturedLabel", { name: product.name })}
-                            aria-pressed={product.featured}
-                            disabled={busy || previewReadOnly}
-                            onClick={() => void handleQuickToggleProductFlag(product, "featured")}
-                            className="h-9 w-9"
-                          >
-                            <Star
-                              className={`h-4 w-4 ${
-                                product.featured
-                                  ? "fill-amber-400 text-amber-500"
-                                  : "text-muted-foreground"
-                              }`}
-                            />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            aria-label={ta("toggleAvailableLabel", { name: product.name })}
-                            aria-pressed={product.available}
-                            disabled={busy || previewReadOnly}
-                            onClick={() => void handleQuickToggleProductFlag(product, "available")}
-                            className="h-9 w-9"
-                          >
-                            {product.available ? (
-                              <Eye className="h-4 w-4 text-primary" />
-                            ) : (
-                              <EyeOff className="h-4 w-4 text-muted-foreground" />
-                            )}
-                          </Button>
+              {productViewMode === "list" && (
+                <div
+                  ref={productEditorRef}
+                  className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-bold text-foreground">
+                      {productDraft
+                        ? productIsNew
+                          ? ta("newProduct")
+                          : ta("editProduct")
+                        : ta("productDetails")}
+                    </h2>
+                    {productDraft && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setProductDraft(null)}
+                        aria-label={ta("closeProductEditor")}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                  {productDraft ? (
+                    <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
+                      <div className="space-y-1">
+                        <Label htmlFor="product-name">{ta("productName")}</Label>
+                        <Input
+                          id="product-name"
+                          required
+                          minLength={2}
+                          value={productDraft.name}
+                          onChange={(event) => {
+                            const nextName = event.target.value;
+                            setProductDraft((draft) =>
+                              draft
+                                ? {
+                                    ...draft,
+                                    name: nextName,
+                                    id:
+                                      productIsNew && !productIdManual
+                                        ? slugify(nextName)
+                                        : draft.id,
+                                  }
+                                : draft,
+                            );
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-id">{ta("productId")}</Label>
+                        <Input
+                          id="product-id"
+                          required
+                          dir="ltr"
+                          readOnly={!productIsNew}
+                          disabled={!productIsNew}
+                          value={productDraft.id}
+                          onChange={(event) => {
+                            setProductIdManual(true);
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, id: slugify(event.target.value) } : draft,
+                            );
+                          }}
+                        />
+                        {!productIsNew && (
+                          <p className="text-xs text-muted-foreground">{ta("idLockedHint")}</p>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label htmlFor="product-price">{ta("priceIqd")}</Label>
+                          <Input
+                            id="product-price"
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            dir="ltr"
+                            value={productDraft.priceIqd}
+                            onChange={(event) =>
+                              setProductDraft((draft) =>
+                                draft ? { ...draft, priceIqd: Number(event.target.value) } : draft,
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="product-unit">{ta("unit")}</Label>
+                          <Input
+                            id="product-unit"
+                            required
+                            value={productDraft.unit}
+                            onChange={(event) =>
+                              setProductDraft((draft) =>
+                                draft ? { ...draft, unit: event.target.value } : draft,
+                              )
+                            }
+                            placeholder={ta("unitPlaceholder")}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="product-original-price">{ta("originalPrice")}</Label>
+                          {draftDiscountPercent !== null && (
+                            <span className="rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
+                              -{draftDiscountPercent}%
+                            </span>
+                          )}
+                        </div>
+                        <Input
+                          id="product-original-price"
+                          type="number"
+                          min={productDraft.priceIqd}
+                          step="1"
+                          dir="ltr"
+                          value={productDraft.originalPriceIqd ?? ""}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft
+                                ? {
+                                    ...draft,
+                                    originalPriceIqd:
+                                      event.target.value === "" ? null : Number(event.target.value),
+                                  }
+                                : draft,
+                            )
+                          }
+                        />
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <span className="text-[11px] text-muted-foreground">
+                            {ta("quickDiscountPresets")}:
+                          </span>
+                          {[10, 15, 20, 30].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() =>
+                                setProductDraft((draft) => {
+                                  if (!draft) return draft;
+                                  const basePrice = Math.max(
+                                    draft.priceIqd,
+                                    draft.originalPriceIqd ?? draft.priceIqd,
+                                  );
+                                  if (basePrice <= 0) return draft;
+                                  const nextSale = Math.max(
+                                    0,
+                                    Math.round((basePrice * (100 - pct)) / 100 / 50) * 50,
+                                  );
+                                  return {
+                                    ...draft,
+                                    originalPriceIqd: basePrice,
+                                    priceIqd:
+                                      nextSale < basePrice ? nextSale : Math.max(0, basePrice - 50),
+                                  };
+                                })
+                              }
+                              className="h-7 rounded-full border border-border bg-surface px-2.5 text-[11px] font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                            >
+                              -{pct}%
+                            </button>
+                          ))}
+                          {productDraft.originalPriceIqd !== null && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductDraft((draft) =>
+                                  draft
+                                    ? {
+                                        ...draft,
+                                        priceIqd: Math.max(
+                                          draft.priceIqd,
+                                          draft.originalPriceIqd ?? draft.priceIqd,
+                                        ),
+                                        originalPriceIqd: null,
+                                      }
+                                    : draft,
+                                )
+                              }
+                              className="h-7 rounded-full border border-destructive/30 px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                            >
+                              {ta("clearDiscount")}
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">{ta("originalPriceHint")}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-category">{ta("category")}</Label>
+                        <select
+                          id="product-category"
+                          className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-foreground"
+                          value={productDraft.categoryId}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, categoryId: event.target.value } : draft,
+                            )
+                          }
+                        >
+                          {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {category.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="product-description">{ta("description")}</Label>
+                        <Textarea
+                          id="product-description"
+                          value={productDraft.description}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, description: event.target.value } : draft,
+                            )
+                          }
+                          rows={3}
+                        />
+                      </div>
+                      <ImageUpload
+                        value={productDraft.image}
+                        onChange={(image) =>
+                          setProductDraft((draft) => (draft ? { ...draft, image } : draft))
+                        }
+                        folder="products"
+                        label={ta("productImage")}
+                        disabled={busy}
+                        onUploadingChange={setImageUploading}
+                      />
+                      <div className="space-y-1">
+                        <Label htmlFor="product-stock">{ta("stockQuantity")}</Label>
+                        <Input
+                          id="product-stock"
+                          type="number"
+                          min="0"
+                          step="1"
+                          dir="ltr"
+                          value={productDraft.stockQuantity ?? ""}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft
+                                ? {
+                                    ...draft,
+                                    stockQuantity:
+                                      event.target.value === "" ? null : Number(event.target.value),
+                                  }
+                                : draft,
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2 rounded-lg border border-border/80 bg-surface/50 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-foreground">
+                              {ta("variantsTitle")}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {ta("variantsHint")}
+                            </p>
+                          </div>
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => {
-                              setProductIsNew(false);
-                              setProductIdManual(true);
-                              setProductDraft({
-                                id: product.id,
-                                categoryId: product.categoryId,
-                                name: product.name,
-                                unit: product.unit,
-                                priceIqd: product.priceIqd,
-                                originalPriceIqd: product.originalPriceIqd ?? null,
-                                description: product.description,
-                                image: product.image,
-                                available: product.available,
-                                stockQuantity: product.stockQuantity,
-                                featured: product.featured,
-                                sortOrder: product.sortOrder,
-                              });
-                            }}
-                            className="h-9"
-                          >
-                            {ta("edit")}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            aria-label={ta("deleteTargetLabel", { name: product.name })}
-                            onClick={() =>
-                              setPendingDelete({
-                                type: "product",
-                                id: product.id,
-                                name: product.name,
-                              })
-                            }
-                            disabled={busy || previewReadOnly}
-                            className="h-9 w-9"
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {filteredProducts.length === 0 && (
-                    <p className="py-8 text-center text-sm text-muted-foreground">
-                      {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div
-                ref={productEditorRef}
-                className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-lg font-bold text-foreground">
-                    {productDraft
-                      ? productIsNew
-                        ? ta("newProduct")
-                        : ta("editProduct")
-                      : ta("productDetails")}
-                  </h2>
-                  {productDraft && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setProductDraft(null)}
-                      aria-label={ta("closeProductEditor")}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-                {productDraft ? (
-                  <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
-                    <div className="space-y-1">
-                      <Label htmlFor="product-name">{ta("productName")}</Label>
-                      <Input
-                        id="product-name"
-                        required
-                        minLength={2}
-                        value={productDraft.name}
-                        onChange={(event) => {
-                          const nextName = event.target.value;
-                          setProductDraft((draft) =>
-                            draft
-                              ? {
-                                  ...draft,
-                                  name: nextName,
-                                  id:
-                                    productIsNew && !productIdManual ? slugify(nextName) : draft.id,
-                                }
-                              : draft,
-                          );
-                        }}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="product-id">{ta("productId")}</Label>
-                      <Input
-                        id="product-id"
-                        required
-                        dir="ltr"
-                        readOnly={!productIsNew}
-                        disabled={!productIsNew}
-                        value={productDraft.id}
-                        onChange={(event) => {
-                          setProductIdManual(true);
-                          setProductDraft((draft) =>
-                            draft ? { ...draft, id: slugify(event.target.value) } : draft,
-                          );
-                        }}
-                      />
-                      {!productIsNew && (
-                        <p className="text-xs text-muted-foreground">{ta("idLockedHint")}</p>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label htmlFor="product-price">{ta("priceIqd")}</Label>
-                        <Input
-                          id="product-price"
-                          type="number"
-                          min="0"
-                          step="1"
-                          required
-                          dir="ltr"
-                          value={productDraft.priceIqd}
-                          onChange={(event) =>
-                            setProductDraft((draft) =>
-                              draft ? { ...draft, priceIqd: Number(event.target.value) } : draft,
-                            )
-                          }
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label htmlFor="product-unit">{ta("unit")}</Label>
-                        <Input
-                          id="product-unit"
-                          required
-                          value={productDraft.unit}
-                          onChange={(event) =>
-                            setProductDraft((draft) =>
-                              draft ? { ...draft, unit: event.target.value } : draft,
-                            )
-                          }
-                          placeholder={ta("unitPlaceholder")}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="product-original-price">{ta("originalPrice")}</Label>
-                        {draftDiscountPercent !== null && (
-                          <span className="rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
-                            -{draftDiscountPercent}%
-                          </span>
-                        )}
-                      </div>
-                      <Input
-                        id="product-original-price"
-                        type="number"
-                        min={productDraft.priceIqd}
-                        step="1"
-                        dir="ltr"
-                        value={productDraft.originalPriceIqd ?? ""}
-                        onChange={(event) =>
-                          setProductDraft((draft) =>
-                            draft
-                              ? {
-                                  ...draft,
-                                  originalPriceIqd:
-                                    event.target.value === "" ? null : Number(event.target.value),
-                                }
-                              : draft,
-                          )
-                        }
-                      />
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        <span className="text-[11px] text-muted-foreground">
-                          {ta("quickDiscountPresets")}:
-                        </span>
-                        {[10, 15, 20, 30].map((pct) => (
-                          <button
-                            key={pct}
-                            type="button"
-                            onClick={() =>
-                              setProductDraft((draft) => {
-                                if (!draft) return draft;
-                                const basePrice = Math.max(
-                                  draft.priceIqd,
-                                  draft.originalPriceIqd ?? draft.priceIqd,
-                                );
-                                if (basePrice <= 0) return draft;
-                                const nextSale = Math.max(
-                                  0,
-                                  Math.round((basePrice * (100 - pct)) / 100 / 50) * 50,
-                                );
-                                return {
-                                  ...draft,
-                                  originalPriceIqd: basePrice,
-                                  priceIqd:
-                                    nextSale < basePrice ? nextSale : Math.max(0, basePrice - 50),
-                                };
-                              })
-                            }
-                            className="h-7 rounded-full border border-border bg-surface px-2.5 text-[11px] font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
-                          >
-                            -{pct}%
-                          </button>
-                        ))}
-                        {productDraft.originalPriceIqd !== null && (
-                          <button
-                            type="button"
+                            disabled={productDraft.variants.length >= 12}
                             onClick={() =>
                               setProductDraft((draft) =>
                                 draft
                                   ? {
                                       ...draft,
-                                      priceIqd: Math.max(
-                                        draft.priceIqd,
-                                        draft.originalPriceIqd ?? draft.priceIqd,
-                                      ),
-                                      originalPriceIqd: null,
+                                      variants: [
+                                        ...draft.variants,
+                                        {
+                                          id: `opt-${draft.variants.length + 1}`,
+                                          unit: "",
+                                          priceIqd: draft.priceIqd,
+                                          originalPriceIqd: draft.originalPriceIqd ?? null,
+                                          stockQuantity: null,
+                                        },
+                                      ],
                                     }
                                   : draft,
                               )
                             }
-                            className="h-7 rounded-full border border-destructive/30 px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                            className="h-8 shrink-0 text-xs"
                           >
-                            {ta("clearDiscount")}
-                          </button>
+                            <Plus className="h-3.5 w-3.5" />
+                            {ta("addVariant")}
+                          </Button>
+                        </div>
+
+                        {productDraft.variants.length > 0 && (
+                          <div className="space-y-2 pt-1">
+                            {productDraft.variants.map((variant, index) => (
+                              <div
+                                key={`${index}-${variant.id}`}
+                                className="grid grid-cols-2 gap-2 rounded-md border border-border bg-white p-2 sm:grid-cols-[1.1fr_1fr_1fr_0.8fr_auto]"
+                              >
+                                <Input
+                                  value={variant.unit}
+                                  placeholder={ta("variantUnitPlaceholder")}
+                                  aria-label={`${ta("unit")} ${index + 1}`}
+                                  onChange={(event) => {
+                                    const nextUnit = event.target.value;
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index
+                                                ? {
+                                                    ...item,
+                                                    unit: nextUnit,
+                                                    id: slugify(nextUnit) || `option-${index + 1}`,
+                                                  }
+                                                : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={50}
+                                  dir="ltr"
+                                  placeholder={ta("priceIqd")}
+                                  aria-label={`${ta("priceIqd")} ${index + 1}`}
+                                  value={variant.priceIqd}
+                                  onChange={(event) => {
+                                    const val = Math.max(0, Number(event.target.value) || 0);
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index ? { ...item, priceIqd: val } : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={50}
+                                  dir="ltr"
+                                  placeholder={ta("spreadsheetOriginalPrice")}
+                                  aria-label={`${ta("originalPrice")} ${index + 1}`}
+                                  value={variant.originalPriceIqd ?? ""}
+                                  onChange={(event) => {
+                                    const raw = event.target.value.trim();
+                                    const val = raw === "" ? null : Math.max(0, Number(raw) || 0);
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index
+                                                ? { ...item, originalPriceIqd: val }
+                                                : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  step={1}
+                                  dir="ltr"
+                                  placeholder={ta("spreadsheetStock")}
+                                  aria-label={`${ta("spreadsheetStock")} ${index + 1}`}
+                                  value={variant.stockQuantity ?? ""}
+                                  onChange={(event) => {
+                                    const raw = event.target.value.trim();
+                                    const val = raw === "" ? null : Math.max(0, Number(raw) || 0);
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.map((item, i) =>
+                                              i === index ? { ...item, stockQuantity: val } : item,
+                                            ),
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="h-8 text-xs"
+                                />
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  aria-label={ta("variantRemove")}
+                                  onClick={() =>
+                                    setProductDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            variants: draft.variants.filter((_, i) => i !== index),
+                                          }
+                                        : draft,
+                                    )
+                                  }
+                                  className="h-8 w-8 justify-self-end text-destructive"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">{ta("originalPriceHint")}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="product-category">{ta("category")}</Label>
-                      <select
-                        id="product-category"
-                        className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-foreground"
-                        value={productDraft.categoryId}
-                        onChange={(event) =>
-                          setProductDraft((draft) =>
-                            draft ? { ...draft, categoryId: event.target.value } : draft,
-                          )
-                        }
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={productDraft.available}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, available: event.target.checked } : draft,
+                            )
+                          }
+                          className="h-4 w-4 accent-primary"
+                        />
+                        {ta("availableForOrder")}
+                      </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={productDraft.featured}
+                          onChange={(event) =>
+                            setProductDraft((draft) =>
+                              draft ? { ...draft, featured: event.target.checked } : draft,
+                            )
+                          }
+                          className="h-4 w-4 accent-primary"
+                        />
+                        {ta("featuredProduct")}
+                      </label>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={busy || imageUploading || previewReadOnly}
                       >
-                        {categories.map((category) => (
-                          <option key={category.id} value={category.id}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="product-description">{ta("description")}</Label>
-                      <Textarea
-                        id="product-description"
-                        value={productDraft.description}
-                        onChange={(event) =>
-                          setProductDraft((draft) =>
-                            draft ? { ...draft, description: event.target.value } : draft,
-                          )
-                        }
-                        rows={3}
-                      />
-                    </div>
-                    <ImageUpload
-                      value={productDraft.image}
-                      onChange={(image) =>
-                        setProductDraft((draft) => (draft ? { ...draft, image } : draft))
-                      }
-                      folder="products"
-                      label={ta("productImage")}
-                      disabled={busy}
-                      onUploadingChange={setImageUploading}
-                    />
-                    <div className="space-y-1">
-                      <Label htmlFor="product-stock">{ta("stockQuantity")}</Label>
-                      <Input
-                        id="product-stock"
-                        type="number"
-                        min="0"
-                        step="1"
-                        dir="ltr"
-                        value={productDraft.stockQuantity ?? ""}
-                        onChange={(event) =>
-                          setProductDraft((draft) =>
-                            draft
-                              ? {
-                                  ...draft,
-                                  stockQuantity:
-                                    event.target.value === "" ? null : Number(event.target.value),
-                                }
-                              : draft,
-                          )
-                        }
-                      />
-                    </div>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={productDraft.available}
-                        onChange={(event) =>
-                          setProductDraft((draft) =>
-                            draft ? { ...draft, available: event.target.checked } : draft,
-                          )
-                        }
-                        className="h-4 w-4 accent-primary"
-                      />
-                      {ta("availableForOrder")}
-                    </label>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={productDraft.featured}
-                        onChange={(event) =>
-                          setProductDraft((draft) =>
-                            draft ? { ...draft, featured: event.target.checked } : draft,
-                          )
-                        }
-                        className="h-4 w-4 accent-primary"
-                      />
-                      {ta("featuredProduct")}
-                    </label>
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={busy || imageUploading || previewReadOnly}
-                    >
-                      <Save className="h-4 w-4" />
-                      {ta("saveProduct")}
-                    </Button>
-                  </form>
-                ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">{ta("selectProductHint")}</p>
-                )}
-              </div>
+                        <Save className="h-4 w-4" />
+                        {ta("saveProduct")}
+                      </Button>
+                    </form>
+                  ) : (
+                    <p className="mt-4 text-sm text-muted-foreground">{ta("selectProductHint")}</p>
+                  )}
+                </div>
+              )}
             </section>
           </div>
         )}
@@ -1597,6 +1929,55 @@ function AdminPage() {
                     }
                   />
                 </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-free-threshold">{ta("freeDeliveryThresholdLabel")}</Label>
+                  <Input
+                    id="setting-free-threshold"
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={settingsDraft.freeDeliveryThresholdIqd ?? ""}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft
+                          ? {
+                              ...draft,
+                              freeDeliveryThresholdIqd:
+                                event.target.value === "" ? null : Number(event.target.value),
+                            }
+                          : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="flex items-end pb-1">
+                  <label className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md border border-input bg-surface px-3 text-sm font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={settingsDraft.deliveryOpen !== false}
+                      onChange={(event) =>
+                        setSettingsDraft((draft) =>
+                          draft ? { ...draft, deliveryOpen: event.target.checked } : draft,
+                        )
+                      }
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span>{ta("deliveryOpenLabel")}</span>
+                  </label>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="setting-closed-note">{ta("deliveryClosedNoteLabel")}</Label>
+                  <Input
+                    id="setting-closed-note"
+                    value={settingsDraft.deliveryClosedNote ?? ""}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, deliveryClosedNote: event.target.value } : draft,
+                      )
+                    }
+                    placeholder={ta("deliveryClosedNotePlaceholder")}
+                  />
+                </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label htmlFor="setting-zones">{ta("deliveryZones")}</Label>
                   <Textarea
@@ -1655,6 +2036,8 @@ function AdminPage() {
                 </div>
               </form>
             </section>
+
+            <R2MediaCleaner disabled={busy || imageUploading} previewReadOnly={previewReadOnly} />
 
             {setupMode === "claimed" && (
               <section className="rounded-xl border border-border bg-card p-4 sm:p-6">

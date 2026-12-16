@@ -30,6 +30,14 @@ export interface Category {
   isActive: boolean;
 }
 
+export interface ProductVariant {
+  id: string;
+  unit: string;
+  priceIqd: number;
+  originalPriceIqd?: number | null;
+  stockQuantity: number | null;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -44,6 +52,8 @@ export interface Product {
   stockQuantity: number | null;
   featured: boolean;
   sortOrder: number;
+  variants?: ProductVariant[];
+  createdAt?: string;
 }
 
 export interface StoreSettings {
@@ -55,6 +65,9 @@ export interface StoreSettings {
   storePhone: string;
   storeAddress: string;
   openingHours: string;
+  deliveryOpen?: boolean;
+  deliveryClosedNote?: string;
+  freeDeliveryThresholdIqd?: number | null;
 }
 
 export type HeroAccentColor = "lime" | "amber" | "emerald" | "white";
@@ -155,18 +168,104 @@ export function formatIqd(amount: number, locale: "en" | "ku" | "ar" = "en"): st
   }).format(Math.round(amount));
 }
 
-export function getDiscountPercentage(product: Product): number | null {
+export function getDiscountPercentage(product: {
+  priceIqd: number;
+  originalPriceIqd?: number | null;
+}): number | null {
   const originalPrice = product.originalPriceIqd;
   if (originalPrice == null || originalPrice <= product.priceIqd) return null;
   return Math.max(1, Math.round(((originalPrice - product.priceIqd) / originalPrice) * 100));
 }
 
-export function isProductOrderable(product: Product): boolean {
+export function isProductOrderable(product: {
+  available: boolean;
+  stockQuantity: number | null;
+}): boolean {
   return product.available && product.stockQuantity !== 0;
 }
 
-export function maxProductQuantity(product: Product): number {
+export function maxProductQuantity(product: { stockQuantity: number | null }): number {
   return Math.max(1, Math.min(99, product.stockQuantity ?? 99));
+}
+
+export function parseProductVariants(raw: unknown): ProductVariant[] {
+  if (!raw) return [];
+  let parsed: unknown = raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed === "[]") return [];
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  const variants: ProductVariant[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const v = item as Partial<ProductVariant>;
+    if (
+      typeof v.id === "string" &&
+      v.id.trim().length > 0 &&
+      typeof v.unit === "string" &&
+      v.unit.trim().length > 0 &&
+      typeof v.priceIqd === "number" &&
+      Number.isFinite(v.priceIqd) &&
+      v.priceIqd >= 0
+    ) {
+      const original =
+        typeof v.originalPriceIqd === "number" &&
+        Number.isFinite(v.originalPriceIqd) &&
+        v.originalPriceIqd > v.priceIqd
+          ? Math.round(v.originalPriceIqd)
+          : null;
+      const stock =
+        typeof v.stockQuantity === "number" &&
+        Number.isFinite(v.stockQuantity) &&
+        v.stockQuantity >= 0
+          ? Math.floor(v.stockQuantity)
+          : null;
+      variants.push({
+        id: v.id.trim().slice(0, 60),
+        unit: v.unit.trim().slice(0, 40),
+        priceIqd: Math.round(v.priceIqd),
+        originalPriceIqd: original,
+        stockQuantity: stock,
+      });
+    }
+  }
+  return variants.slice(0, 12);
+}
+
+export function getProductCartKey(productId: string, variantId?: string): string {
+  return variantId ? `${productId}::${variantId}` : productId;
+}
+
+export function resolveProductVariant(product: Product, variantId?: string): Product {
+  const variants = product.variants ?? [];
+  if (variants.length === 0) return product;
+  const selected =
+    (variantId ? variants.find((v) => v.id === variantId) : variants[0]) ?? variants[0];
+  if (!selected) return product;
+  return {
+    ...product,
+    unit: selected.unit,
+    priceIqd: selected.priceIqd,
+    originalPriceIqd: selected.originalPriceIqd ?? null,
+    stockQuantity: selected.stockQuantity ?? product.stockQuantity,
+  };
+}
+
+export function getEffectiveDeliveryFee(
+  subtotalIqd: number,
+  settings: Pick<StoreSettings, "deliveryFeeIqd" | "freeDeliveryThresholdIqd">,
+): { feeIqd: number | null; isFreeByThreshold: boolean } {
+  const threshold = settings.freeDeliveryThresholdIqd ?? null;
+  if (threshold !== null && threshold > 0 && subtotalIqd >= threshold) {
+    return { feeIqd: 0, isFreeByThreshold: true };
+  }
+  return { feeIqd: settings.deliveryFeeIqd, isFreeByThreshold: false };
 }
 
 // Public store contact used until the admin settings record is configured.

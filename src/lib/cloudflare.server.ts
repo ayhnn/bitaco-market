@@ -40,6 +40,19 @@ export interface R2ObjectBody {
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
+export interface R2ListedObject {
+  key: string;
+  size: number;
+  etag?: string;
+  uploaded?: Date;
+}
+
+export interface R2ListResult {
+  objects: R2ListedObject[];
+  truncated: boolean;
+  cursor?: string;
+}
+
 export interface R2Bucket {
   get(key: string): Promise<R2ObjectBody | null>;
   put(
@@ -53,6 +66,7 @@ export interface R2Bucket {
     },
   ): Promise<unknown>;
   delete(keys: string | string[]): Promise<void>;
+  list?(options?: { prefix?: string; limit?: number; cursor?: string }): Promise<R2ListResult>;
 }
 
 export interface CloudflareBindings {
@@ -341,6 +355,35 @@ async function getLocalR2Bucket(): Promise<R2Bucket> {
             }
           }
         },
+        async list(options) {
+          const objects: R2ListedObject[] = [];
+          const walk = async (dir: string) => {
+            const entries = await fs.readdir(dir, { withFileTypes: true });
+            for (const entry of entries) {
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                await walk(fullPath);
+              } else if (entry.isFile() && !entry.name.endsWith(".meta.json")) {
+                const relKey = path.relative(baseDir, fullPath).split(path.sep).join("/");
+                if (options?.prefix && !relKey.startsWith(options.prefix)) continue;
+                const stat = await fs.stat(fullPath);
+                objects.push({
+                  key: relKey,
+                  size: stat.size,
+                  uploaded: stat.mtime,
+                });
+              }
+            }
+          };
+          await walk(baseDir);
+          objects.sort((a, b) => a.key.localeCompare(b.key));
+          const limit = options?.limit ?? 1000;
+          const sliced = objects.slice(0, limit);
+          return {
+            objects: sliced,
+            truncated: objects.length > limit,
+          };
+        },
       };
     })();
   }
@@ -373,6 +416,7 @@ const SCHEMA_STATEMENTS = [
     stock_quantity INTEGER CHECK (stock_quantity IS NULL OR stock_quantity >= 0),
     featured INTEGER NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,
+    variants_json TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
@@ -388,6 +432,9 @@ const SCHEMA_STATEMENTS = [
     store_phone TEXT NOT NULL DEFAULT '+964 750 793 2851',
     store_address TEXT NOT NULL DEFAULT 'Duhok, Kurdistan Region, Iraq',
     opening_hours TEXT NOT NULL DEFAULT 'Daily, 8:00 AM - 11:00 PM',
+    delivery_open INTEGER NOT NULL DEFAULT 1,
+    delivery_closed_note TEXT NOT NULL DEFAULT '',
+    free_delivery_threshold_iqd INTEGER CHECK (free_delivery_threshold_iqd IS NULL OR free_delivery_threshold_iqd >= 0),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS admin_credentials (
@@ -439,6 +486,39 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     await db.prepare(sql).run();
   }
 
+  // Ensure new columns exist on pre-existing D1 / SQLite tables before reading/writing them.
+  const [productCols, settingsCols] = await Promise.all([
+    db.prepare("PRAGMA table_info(products)").all<{ name: string }>(),
+    db.prepare("PRAGMA table_info(store_settings)").all<{ name: string }>(),
+  ]);
+  const productColNames = new Set(productCols.results.map((c) => c.name));
+  const settingsColNames = new Set(settingsCols.results.map((c) => c.name));
+
+  if (!productColNames.has("variants_json")) {
+    await db
+      .prepare("ALTER TABLE products ADD COLUMN variants_json TEXT NOT NULL DEFAULT '[]'")
+      .run();
+  }
+  if (!settingsColNames.has("delivery_open")) {
+    await db
+      .prepare("ALTER TABLE store_settings ADD COLUMN delivery_open INTEGER NOT NULL DEFAULT 1")
+      .run();
+  }
+  if (!settingsColNames.has("delivery_closed_note")) {
+    await db
+      .prepare(
+        "ALTER TABLE store_settings ADD COLUMN delivery_closed_note TEXT NOT NULL DEFAULT ''",
+      )
+      .run();
+  }
+  if (!settingsColNames.has("free_delivery_threshold_iqd")) {
+    await db
+      .prepare(
+        "ALTER TABLE store_settings ADD COLUMN free_delivery_threshold_iqd INTEGER CHECK (free_delivery_threshold_iqd IS NULL OR free_delivery_threshold_iqd >= 0)",
+      )
+      .run();
+  }
+
   const categoryCount = await db
     .prepare("SELECT COUNT(*) as total FROM categories")
     .first<{ total: number }>();
@@ -467,8 +547,8 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           .prepare(
             `INSERT OR IGNORE INTO products (
               id, category_id, name, unit, price_iqd, original_price_iqd,
-              description, image, available, stock_quantity, featured, sort_order
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              description, image, available, stock_quantity, featured, sort_order, variants_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             product.id,
@@ -483,6 +563,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
             product.stockQuantity,
             product.featured ? 1 : 0,
             product.sortOrder,
+            JSON.stringify(product.variants ?? []),
           ),
       );
     }
@@ -491,8 +572,9 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         .prepare(
           `INSERT OR IGNORE INTO store_settings (
             id, whatsapp_number, delivery_fee_iqd, delivery_zones, minimum_order_iqd,
-            delivery_window, store_phone, store_address, opening_hours
-          ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            delivery_window, store_phone, store_address, opening_hours,
+            delivery_open, delivery_closed_note, free_delivery_threshold_iqd
+          ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           SEED_SETTINGS.whatsappNumber,
@@ -503,6 +585,9 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           SEED_SETTINGS.storePhone,
           SEED_SETTINGS.storeAddress,
           SEED_SETTINGS.openingHours,
+          SEED_SETTINGS.deliveryOpen === false ? 0 : 1,
+          SEED_SETTINGS.deliveryClosedNote ?? "",
+          SEED_SETTINGS.freeDeliveryThresholdIqd ?? null,
         ),
     );
     await db.batch(seedStatements);
@@ -511,8 +596,9 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       .prepare(
         `INSERT OR IGNORE INTO store_settings (
           id, whatsapp_number, delivery_fee_iqd, delivery_zones, minimum_order_iqd,
-          delivery_window, store_phone, store_address, opening_hours
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          delivery_window, store_phone, store_address, opening_hours,
+          delivery_open, delivery_closed_note, free_delivery_threshold_iqd
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         SEED_SETTINGS.whatsappNumber,
@@ -523,8 +609,23 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         SEED_SETTINGS.storePhone,
         SEED_SETTINGS.storeAddress,
         SEED_SETTINGS.openingHours,
+        SEED_SETTINGS.deliveryOpen === false ? 0 : 1,
+        SEED_SETTINGS.deliveryClosedNote ?? "",
+        SEED_SETTINGS.freeDeliveryThresholdIqd ?? null,
       )
       .run();
+
+    // Backfill seed variants if a staple still has empty variants_json on an existing database
+    for (const seedProd of SEED_PRODUCTS) {
+      if (seedProd.variants && seedProd.variants.length > 0) {
+        await db
+          .prepare(
+            "UPDATE products SET variants_json = ? WHERE id = ? AND (variants_json IS NULL OR variants_json = '[]' OR variants_json = '')",
+          )
+          .bind(JSON.stringify(seedProd.variants), seedProd.id)
+          .run();
+      }
+    }
   }
 
   const heroSlideCount = await db

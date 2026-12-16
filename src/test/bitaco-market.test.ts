@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   formatIqd,
   getDiscountPercentage,
+  getEffectiveDeliveryFee,
+  getProductCartKey,
+  parseProductVariants,
   resolveProductImage,
+  resolveProductVariant,
   type Product,
 } from "@/data/products";
 import {
@@ -13,11 +17,13 @@ import {
 } from "@/lib/catalog-seed";
 import {
   bulkDiscountInputSchema,
+  bulkQuickUpdateProductsSchema,
   clearBulkDiscountsInputSchema,
   heroSlideInputSchema,
   productDiscountInputSchema,
   promoOfferInputSchema,
   quickUpdateProductFlagsSchema,
+  settingsInputSchema,
 } from "@/lib/admin.functions";
 import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
@@ -31,7 +37,7 @@ import {
   verifyAdminToken,
 } from "@/lib/admin-auth.server";
 import { adminTranslations, formatAdminMessage } from "@/lib/admin-i18n";
-import { formatR2PublicUrl, getD1, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
+import { formatR2PublicUrl, getD1, getR2, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
 import { localizeCategoryName, localizeProductName, localizeUnit } from "@/lib/i18n";
 import { matchesImageMagicBytes } from "@/lib/image-validation";
 import {
@@ -406,5 +412,130 @@ describe("Bitaco Market storefront rules", () => {
         available: false,
       }).success,
     ).toBe(true);
+  });
+
+  it("parses product variants, resolves variant pricing, and computes free delivery threshold", () => {
+    const variants = parseProductVariants(
+      JSON.stringify([
+        { id: "1kg", unit: "1 kg", priceIqd: 2500, originalPriceIqd: 3000, stockQuantity: 10 },
+        { id: "5kg", unit: "5 kg", priceIqd: 11500, originalPriceIqd: null, stockQuantity: 4 },
+      ]),
+    );
+    expect(variants).toHaveLength(2);
+    expect(parseProductVariants("not-json")).toEqual([]);
+    expect(getProductCartKey("kurdish-basmati-rice", "5kg")).toBe("kurdish-basmati-rice::5kg");
+    expect(getProductCartKey("kurdish-basmati-rice")).toBe("kurdish-basmati-rice");
+
+    const rice: Product = {
+      ...product,
+      id: "kurdish-basmati-rice",
+      unit: "1 kg",
+      priceIqd: 2500,
+      variants,
+    };
+    const resolved5kg = resolveProductVariant(rice, "5kg");
+    expect(resolved5kg.unit).toBe("5 kg");
+    expect(resolved5kg.priceIqd).toBe(11500);
+    expect(resolved5kg.stockQuantity).toBe(4);
+
+    const feeBelow = getEffectiveDeliveryFee(15000, {
+      deliveryFeeIqd: 2500,
+      freeDeliveryThresholdIqd: 25000,
+    });
+    expect(feeBelow).toEqual({ feeIqd: 2500, isFreeByThreshold: false });
+
+    const feeAbove = getEffectiveDeliveryFee(25000, {
+      deliveryFeeIqd: 2500,
+      freeDeliveryThresholdIqd: 25000,
+    });
+    expect(feeAbove).toEqual({ feeIqd: 0, isFreeByThreshold: true });
+  });
+
+  it("reconciles cart line items with variants against live catalog variants", () => {
+    const riceCatalog: Product = {
+      ...product,
+      id: "kurdish-basmati-rice",
+      name: "Basmati Rice",
+      unit: "1 kg",
+      priceIqd: 2500,
+      variants: [
+        { id: "1kg", unit: "1 kg", priceIqd: 2500, originalPriceIqd: null, stockQuantity: 10 },
+        { id: "5kg", unit: "5 kg", priceIqd: 12000, originalPriceIqd: null, stockQuantity: 2 },
+      ],
+    };
+    const staleCartItemProduct = resolveProductVariant(
+      {
+        ...riceCatalog,
+        variants: [
+          { id: "5kg", unit: "5 kg", priceIqd: 11000, originalPriceIqd: null, stockQuantity: 5 },
+        ],
+      },
+      "5kg",
+    );
+
+    const result = reconcileCheckoutCart(
+      [{ product: staleCartItemProduct, quantity: 4, variantId: "5kg" }],
+      [riceCatalog],
+    );
+    expect(result.hasChanges).toBe(true);
+    expect(result.priceChangedProductNames).toEqual(["Basmati Rice"]);
+    expect(result.quantityAdjustedProductNames).toEqual(["Basmati Rice"]);
+    expect(result.items[0]?.product.priceIqd).toBe(12000);
+    expect(result.items[0]?.quantity).toBe(2);
+    expect(result.items[0]?.variantId).toBe("5kg");
+  });
+
+  it("validates Excel bulk updates, extended delivery settings, and R2 bucket listing", async () => {
+    expect(
+      bulkQuickUpdateProductsSchema.safeParse({
+        items: [
+          {
+            id: "duhok-mountain-tomatoes",
+            priceIqd: 1250,
+            originalPriceIqd: 1500,
+            stockQuantity: 18,
+            sortOrder: 10,
+            available: true,
+            featured: true,
+          },
+        ],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      bulkQuickUpdateProductsSchema.safeParse({
+        items: [
+          {
+            id: "duhok-mountain-tomatoes",
+            priceIqd: 2000,
+            originalPriceIqd: 1500,
+            stockQuantity: 18,
+            sortOrder: 10,
+            available: true,
+            featured: true,
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    const settingsParsed = settingsInputSchema.safeParse({
+      whatsappNumber: "+964 750 793 2851",
+      deliveryFeeIqd: 2500,
+      deliveryZones: "Duhok Center, Malta",
+      minimumOrderIqd: 10000,
+      deliveryWindow: "Same-day delivery",
+      storePhone: "+964 750 793 2851",
+      storeAddress: "Duhok",
+      openingHours: "8:00 AM - 10:00 PM",
+      deliveryOpen: false,
+      deliveryClosedNote: "Paused briefly",
+      freeDeliveryThresholdIqd: 25000,
+    });
+    expect(settingsParsed.success).toBe(true);
+
+    const bucket = await getR2();
+    expect(typeof bucket.list).toBe("function");
+    const listed = await bucket.list!({ limit: 50 });
+    expect(Array.isArray(listed.objects)).toBe(true);
   });
 });

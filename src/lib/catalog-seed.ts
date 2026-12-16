@@ -150,6 +150,10 @@ export const SEED_PRODUCTS: Product[] = [
     stockQuantity: 24,
     featured: true,
     sortOrder: 40,
+    variants: [
+      { id: "5kg", unit: "5 kg", priceIqd: 11500, originalPriceIqd: 13000, stockQuantity: 24 },
+      { id: "1kg", unit: "1 kg", priceIqd: 2500, originalPriceIqd: 3000, stockQuantity: 40 },
+    ],
   },
   {
     id: "cold-pressed-olive-oil",
@@ -165,6 +169,10 @@ export const SEED_PRODUCTS: Product[] = [
     stockQuantity: 18,
     featured: true,
     sortOrder: 50,
+    variants: [
+      { id: "1l", unit: "1 L", priceIqd: 14000, originalPriceIqd: null, stockQuantity: 18 },
+      { id: "500ml", unit: "500 ml", priceIqd: 7500, originalPriceIqd: null, stockQuantity: 22 },
+    ],
   },
   {
     id: "red-split-lentils",
@@ -210,6 +218,10 @@ export const SEED_PRODUCTS: Product[] = [
     stockQuantity: 14,
     featured: true,
     sortOrder: 68,
+    variants: [
+      { id: "340g", unit: "340 g", priceIqd: 12000, originalPriceIqd: 14000, stockQuantity: 14 },
+      { id: "700g", unit: "700 g", priceIqd: 22500, originalPriceIqd: 26000, stockQuantity: 8 },
+    ],
   },
   {
     id: "thick-natural-labneh",
@@ -357,6 +369,9 @@ export const SEED_SETTINGS: StoreSettings = {
   storePhone: "+964 750 793 2851",
   storeAddress: "Duhok, Kurdistan Region, Iraq",
   openingHours: "Daily, 8:00 AM - 11:00 PM",
+  deliveryOpen: true,
+  deliveryClosedNote: "",
+  freeDeliveryThresholdIqd: null,
 };
 
 export const SEED_HERO_SLIDES: HeroSlide[] = [

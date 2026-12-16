@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Flame, Headphones, Leaf, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Flame, Headphones, Leaf, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
@@ -48,6 +48,16 @@ function HomePage() {
     0,
     12,
   );
+  const newArrivals = [...orderableProducts]
+    .sort((a, b) => {
+      const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+      const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+      if (Number.isFinite(bTime) && Number.isFinite(aTime) && bTime !== aTime) {
+        return bTime - aTime;
+      }
+      return b.sortOrder - a.sortOrder;
+    })
+    .slice(0, 6);
 
   const productById = new Map(orderableProducts.map((product) => [product.id, product]));
   const rawPromoOffers: PromoOffer[] = data.promoOffers ?? SEED_PROMO_OFFERS;
@@ -154,6 +164,33 @@ function HomePage() {
             <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
               {popularProducts.map((product) => (
                 <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {newArrivals.length > 0 && (
+          <section className="mx-auto max-w-7xl px-3.5 pb-6 sm:px-6 sm:pb-8">
+            <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3.5">
+              <h2 className="flex items-center gap-2 text-base font-extrabold text-foreground sm:text-xl">
+                <Sparkles className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
+                {t("newArrivals")}
+              </h2>
+              <Link
+                to="/shop"
+                search={{ category: undefined, q: undefined }}
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline sm:text-sm"
+              >
+                {t("viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+              {newArrivals.map((product) => (
+                <ProductCard
+                  key={`new-${product.id}`}
+                  product={product}
+                  onSelect={setSelectedProduct}
+                />
               ))}
             </div>
           </section>

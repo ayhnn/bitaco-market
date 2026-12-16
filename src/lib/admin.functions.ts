@@ -12,6 +12,7 @@ import type {
   PromoOffer,
   StoreSettings,
 } from "@/data/products";
+import { parseProductVariants } from "@/data/products";
 import { SEED_SETTINGS } from "@/lib/catalog-seed";
 import {
   claimInitialAdminCredentials,
@@ -22,7 +23,13 @@ import {
   verifyAdminToken,
   type AdminSessionPayload,
 } from "@/lib/admin-auth.server";
-import { getD1, getR2, getRuntimeEnvVar, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
+import {
+  formatR2PublicUrl,
+  getD1,
+  getR2,
+  getRuntimeEnvVar,
+  sanitizeImageObjectKey,
+} from "@/lib/cloudflare.server";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/whatsapp";
 
 const slugSchema = z
@@ -46,6 +53,22 @@ const imageSchema = z
     "Choose an uploaded image or a valid image URL.",
   );
 
+export const productVariantSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60),
+    unit: z.string().trim().min(1).max(40),
+    priceIqd: z.number().int().min(0).max(100_000_000),
+    originalPriceIqd: z.number().int().min(0).max(100_000_000).nullable().default(null),
+    stockQuantity: z.number().int().min(0).max(1_000_000).nullable().default(null),
+  })
+  .refine(
+    (variant) => variant.originalPriceIqd === null || variant.originalPriceIqd >= variant.priceIqd,
+    {
+      message: "Variant original price must be at least its current price.",
+      path: ["originalPriceIqd"],
+    },
+  );
+
 export const productInputSchema = z
   .object({
     id: slugSchema,
@@ -60,6 +83,7 @@ export const productInputSchema = z
     stockQuantity: z.number().int().min(0).max(1_000_000).nullable(),
     featured: z.boolean(),
     sortOrder: z.number().int().min(0).max(1_000_000),
+    variants: z.array(productVariantSchema).max(12).default([]),
   })
   .refine(
     (product) => product.originalPriceIqd === null || product.originalPriceIqd >= product.priceIqd,
@@ -68,6 +92,25 @@ export const productInputSchema = z
       path: ["originalPriceIqd"],
     },
   );
+
+export const bulkQuickUpdateProductRowSchema = z
+  .object({
+    id: slugSchema,
+    priceIqd: z.number().int().min(0).max(100_000_000),
+    originalPriceIqd: z.number().int().min(0).max(100_000_000).nullable(),
+    stockQuantity: z.number().int().min(0).max(1_000_000).nullable(),
+    sortOrder: z.number().int().min(0).max(1_000_000),
+    available: z.boolean(),
+    featured: z.boolean(),
+  })
+  .refine((item) => item.originalPriceIqd === null || item.originalPriceIqd >= item.priceIqd, {
+    message: "Original price must be at least the current price.",
+    path: ["originalPriceIqd"],
+  });
+
+export const bulkQuickUpdateProductsSchema = z.object({
+  items: z.array(bulkQuickUpdateProductRowSchema).min(1).max(200),
+});
 
 export const productDiscountInputSchema = z
   .object({
@@ -123,6 +166,9 @@ export const settingsInputSchema = z.object({
   storePhone: z.string().trim().max(40),
   storeAddress: z.string().trim().max(300),
   openingHours: z.string().trim().max(300),
+  deliveryOpen: z.boolean().default(true),
+  deliveryClosedNote: z.string().trim().max(300).default(""),
+  freeDeliveryThresholdIqd: z.number().int().min(0).max(100_000_000).nullable().default(null),
 });
 
 const ctaHrefSchema = z
@@ -196,6 +242,8 @@ interface D1ProductRow {
   stock_quantity: number | null;
   featured: number;
   sort_order: number;
+  variants_json?: string | null;
+  created_at?: string | null;
 }
 
 interface D1SettingsRow {
@@ -207,6 +255,9 @@ interface D1SettingsRow {
   store_phone: string;
   store_address: string;
   opening_hours: string;
+  delivery_open?: number | null;
+  delivery_closed_note?: string | null;
+  free_delivery_threshold_iqd?: number | null;
 }
 
 interface D1HeroSlideRow {
@@ -256,6 +307,7 @@ async function requireAdminSession(): Promise<AdminSessionPayload> {
 }
 
 function mapProduct(row: D1ProductRow, categoryName: string): Product {
+  const variants = parseProductVariants(row.variants_json);
   return {
     id: row.id,
     categoryId: row.category_id,
@@ -276,6 +328,8 @@ function mapProduct(row: D1ProductRow, categoryName: string): Product {
         : Number(row.stock_quantity),
     featured: Boolean(row.featured),
     sortOrder: Number(row.sort_order),
+    variants: variants.length > 0 ? variants : undefined,
+    createdAt: row.created_at ?? undefined,
   };
 }
 
@@ -380,7 +434,7 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
       .all<D1CategoryRow>(),
     db
       .prepare(
-        "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order FROM products ORDER BY sort_order ASC, name ASC LIMIT 500",
+        "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products ORDER BY sort_order ASC, name ASC LIMIT 500",
       )
       .all<D1ProductRow>(),
     db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
@@ -424,6 +478,16 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
         storePhone: settingsRow.store_phone,
         storeAddress: settingsRow.store_address,
         openingHours: settingsRow.opening_hours,
+        deliveryOpen:
+          settingsRow.delivery_open === null || settingsRow.delivery_open === undefined
+            ? true
+            : Boolean(settingsRow.delivery_open),
+        deliveryClosedNote: settingsRow.delivery_closed_note ?? "",
+        freeDeliveryThresholdIqd:
+          settingsRow.free_delivery_threshold_iqd === null ||
+          settingsRow.free_delivery_threshold_iqd === undefined
+            ? null
+            : Number(settingsRow.free_delivery_threshold_iqd),
       }
     : SEED_SETTINGS;
 
@@ -443,13 +507,14 @@ export const saveProduct = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await requireAdminSession();
     const db = await getD1();
+    const variantsJson = JSON.stringify(data.variants ?? []);
     try {
       await db
         .prepare(
           `INSERT INTO products (
             id, category_id, name, unit, price_iqd, original_price_iqd,
-            description, image, available, stock_quantity, featured, sort_order, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+            description, image, available, stock_quantity, featured, sort_order, variants_json, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
           ON CONFLICT(id) DO UPDATE SET
             category_id = excluded.category_id,
             name = excluded.name,
@@ -462,6 +527,7 @@ export const saveProduct = createServerFn({ method: "POST" })
             stock_quantity = excluded.stock_quantity,
             featured = excluded.featured,
             sort_order = excluded.sort_order,
+            variants_json = excluded.variants_json,
             updated_at = datetime('now')`,
         )
         .bind(
@@ -477,6 +543,7 @@ export const saveProduct = createServerFn({ method: "POST" })
           data.stockQuantity,
           data.featured ? 1 : 0,
           data.sortOrder,
+          variantsJson,
         )
         .run();
     } catch (error) {
@@ -557,6 +624,9 @@ export const saveSettings = createServerFn({ method: "POST" })
           store_phone = ?,
           store_address = ?,
           opening_hours = ?,
+          delivery_open = ?,
+          delivery_closed_note = ?,
+          free_delivery_threshold_iqd = ?,
           updated_at = datetime('now')
          WHERE id = 1`,
       )
@@ -569,6 +639,9 @@ export const saveSettings = createServerFn({ method: "POST" })
         data.storePhone,
         data.storeAddress,
         data.openingHours,
+        data.deliveryOpen ? 1 : 0,
+        data.deliveryClosedNote,
+        data.freeDeliveryThresholdIqd,
       )
       .run();
     return { ok: true };
@@ -619,8 +692,8 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
           .prepare(
             `INSERT INTO products (
               id, category_id, name, unit, price_iqd, original_price_iqd,
-              description, image, available, stock_quantity, featured, sort_order, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+              description, image, available, stock_quantity, featured, sort_order, variants_json, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
             ON CONFLICT(id) DO UPDATE SET
               category_id = excluded.category_id,
               name = excluded.name,
@@ -633,6 +706,7 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
               stock_quantity = excluded.stock_quantity,
               featured = excluded.featured,
               sort_order = excluded.sort_order,
+              variants_json = excluded.variants_json,
               updated_at = datetime('now')`,
           )
           .bind(
@@ -648,6 +722,7 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
             prod.stockQuantity,
             prod.featured ? 1 : 0,
             prod.sortOrder,
+            JSON.stringify(prod.variants ?? []),
           ),
       ),
     ];
@@ -661,6 +736,139 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const bulkQuickUpdateProducts = createServerFn({ method: "POST" })
+  .inputValidator((input) => bulkQuickUpdateProductsSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const statements = data.items.map((item) => {
+      const normalizedOriginal =
+        item.originalPriceIqd !== null && item.originalPriceIqd > item.priceIqd
+          ? item.originalPriceIqd
+          : null;
+      return db
+        .prepare(
+          `UPDATE products SET
+            price_iqd = ?,
+            original_price_iqd = ?,
+            stock_quantity = ?,
+            sort_order = ?,
+            available = ?,
+            featured = ?,
+            updated_at = datetime('now')
+           WHERE id = ?`,
+        )
+        .bind(
+          item.priceIqd,
+          normalizedOriginal,
+          item.stockQuantity,
+          item.sortOrder,
+          item.available ? 1 : 0,
+          item.featured ? 1 : 0,
+          item.id,
+        );
+    });
+
+    await db.batch(statements);
+    return { updatedCount: statements.length };
+  });
+
+function extractR2KeyFromImageRef(image: string): string | null {
+  const trimmed = image.trim();
+  if (
+    !trimmed ||
+    trimmed.startsWith("local:") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    return null;
+  }
+
+  try {
+    if (trimmed.startsWith("/api/images/")) {
+      const rawPath = trimmed.slice("/api/images/".length);
+      const decoded = rawPath
+        .split("/")
+        .map((segment) => decodeURIComponent(segment))
+        .join("/");
+      return sanitizeImageObjectKey(decoded);
+    }
+    return sanitizeImageObjectKey(trimmed);
+  } catch {
+    return null;
+  }
+}
+
+export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdminSession();
+  const [db, bucket] = await Promise.all([getD1(), getR2()]);
+  const [productImgs, categoryImgs, heroImgs] = await Promise.all([
+    db.prepare("SELECT image FROM products WHERE image != ''").all<{ image: string }>(),
+    db.prepare("SELECT image FROM categories WHERE image != ''").all<{ image: string }>(),
+    db.prepare("SELECT image FROM hero_slides WHERE image != ''").all<{ image: string }>(),
+  ]);
+
+  const usedKeys = new Set<string>();
+  for (const row of [...productImgs.results, ...categoryImgs.results, ...heroImgs.results]) {
+    const key = extractR2KeyFromImageRef(row.image);
+    if (key) usedKeys.add(key);
+  }
+
+  if (typeof bucket.list !== "function") {
+    return {
+      totalObjects: 0,
+      referencedCount: usedKeys.size,
+      orphans: [] as Array<{ key: string; size: number; url: string }>,
+      totalOrphanBytes: 0,
+    };
+  }
+
+  const allObjects: Array<{ key: string; size: number }> = [];
+  let cursor: string | undefined;
+  let pages = 0;
+
+  while (pages < 10) {
+    pages += 1;
+    const res = await bucket.list({ limit: 1000, cursor });
+    for (const obj of res.objects) {
+      allObjects.push({ key: obj.key, size: Number(obj.size ?? 0) });
+    }
+    if (!res.truncated || !res.cursor) break;
+    cursor = res.cursor;
+  }
+
+  const orphans: Array<{ key: string; size: number; url: string }> = [];
+  let totalOrphanBytes = 0;
+
+  for (const obj of allObjects) {
+    let normalizedKey = obj.key;
+    try {
+      normalizedKey = sanitizeImageObjectKey(obj.key);
+    } catch {
+      continue;
+    }
+    if (!usedKeys.has(normalizedKey)) {
+      orphans.push({
+        key: normalizedKey,
+        size: obj.size,
+        url: formatR2PublicUrl(normalizedKey),
+      });
+      totalOrphanBytes += obj.size;
+    }
+  }
+
+  orphans.sort((a, b) => a.key.localeCompare(b.key));
+
+  return {
+    totalObjects: allObjects.length,
+    referencedCount: usedKeys.size,
+    orphans,
+    totalOrphanBytes,
+  };
+});
 
 export const deleteR2ImageObjects = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ keys: z.array(z.string().min(1)).max(500) }).parse(input))

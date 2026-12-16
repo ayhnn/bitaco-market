@@ -1,5 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { CartDeliveryProgress } from "@/components/CartDeliveryProgress";
+import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -8,9 +11,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatIqd, maxProductQuantity, resolveProductImage } from "@/data/products";
-import { ProductImage } from "@/components/ProductImage";
-import { useCart } from "@/lib/cart";
+import {
+  formatIqd,
+  getEffectiveDeliveryFee,
+  maxProductQuantity,
+  resolveProductImage,
+} from "@/data/products";
+import { getCartLineKey, useCart } from "@/lib/cart";
+import { storefrontQueryOptions } from "@/lib/catalog";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 
 export function CartDrawer() {
@@ -25,6 +33,11 @@ export function CartDrawer() {
     clearCart,
   } = useCart();
   const { locale, direction, t } = useI18n();
+  const { data: storefront } = useQuery(storefrontQueryOptions);
+  const settings = storefront?.settings;
+  const deliveryStatus = settings
+    ? getEffectiveDeliveryFee(subtotalIqd, settings)
+    : { feeIqd: null, isFreeByThreshold: false };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -68,12 +81,20 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
+            {settings && (
+              <div className="border-b border-border/60 px-5 py-3">
+                <CartDeliveryProgress subtotalIqd={subtotalIqd} settings={settings} compact />
+              </div>
+            )}
+
             <ul className="flex-1 divide-y divide-border/70 overflow-y-auto px-5">
-              {items.map(({ product, quantity }) => {
+              {items.map((item) => {
+                const { product, quantity } = item;
+                const cartKey = getCartLineKey(item);
                 const displayName = localizeProductName(product.id, product.name, locale);
                 const displayUnit = localizeUnit(product.unit, locale);
                 return (
-                  <li key={product.id} className="flex items-center gap-3.5 py-4">
+                  <li key={cartKey} className="flex items-center gap-3.5 py-4">
                     <ProductImage
                       src={resolveProductImage(product.image)}
                       alt={displayName}
@@ -94,7 +115,7 @@ export function CartDrawer() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => removeItem(product.id)}
+                          onClick={() => removeItem(cartKey)}
                           aria-label={`${t("removeItem")} ${displayName}`}
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-destructive"
                         >
@@ -106,7 +127,7 @@ export function CartDrawer() {
                         <div className="inline-flex items-center rounded-full border border-border bg-surface p-0.5">
                           <button
                             type="button"
-                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            onClick={() => updateQuantity(cartKey, quantity - 1)}
                             aria-label={`${t("decreaseQuantity")}: ${displayName}`}
                             className="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white"
                           >
@@ -117,7 +138,7 @@ export function CartDrawer() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            onClick={() => updateQuantity(cartKey, quantity + 1)}
                             disabled={quantity >= maxProductQuantity(product)}
                             aria-label={`${t("increaseQuantity")}: ${displayName}`}
                             className="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white disabled:opacity-40"
@@ -143,7 +164,10 @@ export function CartDrawer() {
                 </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("deliveryToConfirm")} · {t("cashOnDelivery")}
+                {deliveryStatus.isFreeByThreshold
+                  ? `${t("deliveryFee")}: ${t("free")}`
+                  : t("deliveryToConfirm")}{" "}
+                · {t("cashOnDelivery")}
               </p>
               <Button
                 asChild

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDown,
@@ -8,16 +9,29 @@ import {
   Leaf,
   Menu,
   MessageCircle,
+  Plus,
   Search,
   Send,
   ShoppingCart,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
+import { ProductImage } from "@/components/ProductImage";
+import { PWAInstallButton } from "@/components/PWAInstallBanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  formatIqd,
+  isProductOrderable,
+  resolveProductImage,
+  resolveProductVariant,
+  type Product,
+} from "@/data/products";
 import { useCart } from "@/lib/cart";
-import { useI18n, type Locale } from "@/lib/i18n";
+import { storefrontQueryOptions } from "@/lib/catalog";
+import { matchesCatalogSearch } from "@/lib/catalog-search";
+import { localizeProductName, localizeUnit, useI18n, type Locale } from "@/lib/i18n";
 
 const linkStyle =
   "whitespace-nowrap shrink-0 px-2 py-1.5 text-sm font-medium text-white/85 transition-colors hover:text-lime-300 hover:underline underline-offset-4 [&.active]:font-semibold [&.active]:text-lime-300";
@@ -49,9 +63,14 @@ function BrandMark({ darkSurface = true }: { darkSurface?: boolean }) {
 }
 
 export function SiteHeader() {
-  const { itemCount, setIsOpen } = useCart();
+  const { itemCount, setIsOpen, addItem } = useCart();
   const { locale, direction, setLocale, t } = useI18n();
+  const { data: storefront } = useQuery(storefrontQueryOptions);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const desktopSearchRef = useRef<HTMLFormElement>(null);
+  const mobileSearchRef = useRef<HTMLFormElement>(null);
+
   const urlSearchQuery = useRouterState({
     select: (state) => {
       if (state.location.pathname !== "/shop") return "";
@@ -66,44 +85,167 @@ export function SiteHeader() {
     setQuery(urlSearchQuery);
   }, [urlSearchQuery]);
 
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (desktopSearchRef.current?.contains(target) || mobileSearchRef.current?.contains(target)) {
+        return;
+      }
+      setDropdownOpen(false);
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const searchSuggestions = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed || !storefront?.products) return [];
+    const matches = storefront.products.filter((product) => matchesCatalogSearch(product, trimmed));
+    return [...matches]
+      .sort((a, b) => Number(isProductOrderable(b)) - Number(isProductOrderable(a)))
+      .slice(0, 5);
+  }, [query, storefront?.products]);
+
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setDropdownOpen(false);
     void navigate({ to: "/shop", search: { category: undefined, q: query.trim() || undefined } });
   };
 
-  const searchForm = (mobile = false) => (
-    <form
-      role="search"
-      onSubmit={submitSearch}
-      className={
-        mobile
-          ? "mx-auto w-full max-w-2xl px-4 pb-2.5 md:hidden"
-          : "hidden w-full max-w-sm flex-1 md:block lg:max-w-md"
-      }
-    >
-      <div className="relative w-full">
-        <Search className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("search")}
-          aria-label={t("search")}
-          className="h-10 w-full appearance-none rounded-full border-0 bg-white ps-10 pe-10 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
-        />
-        {query.trim().length > 0 && (
-          <button
-            type="button"
-            onClick={() => setQuery("")}
-            aria-label={t("clearSearch")}
-            className="absolute end-1.5 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+  const handleSuggestionQuickAdd = (product: Product) => {
+    const variantId = product.variants?.[0]?.id;
+    const resolved = variantId ? resolveProductVariant(product, variantId) : product;
+    if (!isProductOrderable(resolved)) return;
+    addItem(product, 1, variantId);
+    const displayName = localizeProductName(product.id, product.name, locale);
+    toast.success(`${displayName} · ${t("addToCart")}`);
+  };
+
+  const searchForm = (mobile = false) => {
+    const showSuggestions = dropdownOpen && query.trim().length > 0 && searchSuggestions.length > 0;
+    return (
+      <form
+        ref={mobile ? mobileSearchRef : desktopSearchRef}
+        role="search"
+        onSubmit={submitSearch}
+        className={
+          mobile
+            ? "relative mx-auto w-full max-w-2xl px-4 pb-2.5 md:hidden"
+            : "relative hidden w-full max-w-sm flex-1 md:block lg:max-w-md"
+        }
+      >
+        <div className="relative w-full">
+          <Search className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={query}
+            onFocus={() => setDropdownOpen(true)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setDropdownOpen(true);
+            }}
+            placeholder={t("search")}
+            aria-label={t("search")}
+            autoComplete="off"
+            className="h-10 w-full appearance-none rounded-full border-0 bg-white ps-10 pe-10 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          />
+          {query.trim().length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setDropdownOpen(false);
+              }}
+              aria-label={t("clearSearch")}
+              className="absolute end-1.5 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {showSuggestions && (
+          <div
+            className={`absolute z-50 mt-1.5 overflow-hidden rounded-2xl border border-border bg-white text-foreground shadow-xl ${
+              mobile ? "inset-x-4" : "inset-x-0"
+            }`}
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
+            <ul className="divide-y divide-border/70">
+              {searchSuggestions.map((product) => {
+                const defaultVariant = product.variants?.[0];
+                const active = defaultVariant
+                  ? resolveProductVariant(product, defaultVariant.id)
+                  : product;
+                const displayName = localizeProductName(product.id, product.name, locale);
+                const displayUnit = localizeUnit(active.unit, locale);
+                const orderable = isProductOrderable(active);
+                return (
+                  <li
+                    key={product.id}
+                    className="flex items-center gap-2.5 px-3 py-2 hover:bg-surface/80"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        void navigate({
+                          to: "/shop",
+                          search: { category: product.categoryId, q: product.name },
+                        });
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-start"
+                    >
+                      <ProductImage
+                        src={resolveProductImage(product.image)}
+                        alt={displayName}
+                        className="h-10 w-10 shrink-0 rounded-lg bg-surface object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-foreground">{displayName}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {displayUnit} ·{" "}
+                          <span className="font-bold text-primary">
+                            {formatIqd(active.priceIqd, locale)} {t("currencyIqd")}
+                          </span>
+                        </p>
+                      </div>
+                    </button>
+                    {orderable ? (
+                      <button
+                        type="button"
+                        onClick={() => handleSuggestionQuickAdd(product)}
+                        aria-label={`${t("quickAdd")}: ${displayName}`}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
+                        {t("unavailable")}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-1 border-t border-border bg-surface px-3 py-2 text-xs font-bold text-primary hover:bg-secondary/70"
+            >
+              {t("seeAllResults")} ({query.trim()})
+            </button>
+          </div>
         )}
-      </div>
-    </form>
-  );
+      </form>
+    );
+  };
 
   return (
     <>
@@ -178,6 +320,7 @@ export function SiteHeader() {
                       {t("contact")}
                     </Link>
                   </nav>
+                  <PWAInstallButton variant="drawer" />
                   <div className="mt-6 border-t border-border pt-4">
                     <label
                       htmlFor="mobile-site-language"
@@ -222,6 +365,8 @@ export function SiteHeader() {
 
           <div className="flex flex-1 items-center justify-end gap-2 sm:gap-3">
             {searchForm()}
+
+            <PWAInstallButton variant="header" />
 
             <label className="sr-only" htmlFor="site-language">
               {t("language")}

@@ -7,14 +7,40 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { isProductOrderable, maxProductQuantity, type Product } from "@/data/products";
+import {
+  getProductCartKey,
+  isProductOrderable,
+  maxProductQuantity,
+  resolveProductVariant,
+  type Product,
+} from "@/data/products";
 
 export interface CartItem {
   product: Product;
   quantity: number;
+  variantId?: string;
 }
 
 const STORAGE_KEY = "bitaco-market-cart-v2";
+
+export function getCartLineKey(item: Pick<CartItem, "product" | "variantId">): string {
+  return getProductCartKey(item.product.id, item.variantId);
+}
+
+export function getCartItemQuantity(
+  items: readonly CartItem[],
+  productId: string,
+  variantId?: string,
+): number {
+  const key = getProductCartKey(productId, variantId);
+  const found = items.find((item) => getCartLineKey(item) === key);
+  if (found) return found.quantity;
+  if (!variantId) {
+    const legacy = items.find((item) => item.product.id === productId);
+    return legacy?.quantity ?? 0;
+  }
+  return 0;
+}
 
 export function calculateSubtotal(items: readonly CartItem[]): number {
   return items.reduce((sum, item) => sum + item.product.priceIqd * item.quantity, 0);
@@ -60,9 +86,9 @@ interface CartContextValue {
   subtotalIqd: number;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
-  addItem: (product: Product, quantity?: number) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  removeItem: (productId: string) => void;
+  addItem: (product: Product, quantity?: number, variantId?: string) => void;
+  updateQuantity: (cartKeyOrProductId: string, quantity: number) => void;
+  removeItem: (cartKeyOrProductId: string) => void;
   replaceItems: (items: CartItem[]) => void;
   clearCart: () => void;
 }
@@ -88,18 +114,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const restored: CartItem[] = [];
           for (const entry of parsed) {
             if (!entry || typeof entry !== "object") continue;
-            const candidate = entry as { product?: unknown; quantity?: unknown };
+            const candidate = entry as {
+              product?: unknown;
+              quantity?: unknown;
+              variantId?: unknown;
+            };
             if (
               isStoredProduct(candidate.product) &&
               typeof candidate.quantity === "number" &&
               candidate.quantity > 0
             ) {
+              const variantId =
+                typeof candidate.variantId === "string" && candidate.variantId.trim().length > 0
+                  ? candidate.variantId.trim()
+                  : undefined;
               restored.push({
                 product: candidate.product,
                 quantity: Math.min(
                   maxProductQuantity(candidate.product),
                   Math.floor(candidate.quantity),
                 ),
+                ...(variantId ? { variantId } : {}),
               });
             }
           }
@@ -121,33 +156,53 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, hydrated]);
 
-  const addItem = useCallback((product: Product, quantity = 1) => {
-    if (!isProductOrderable(product)) return;
-    const safeQty = Math.max(1, Math.min(maxProductQuantity(product), Math.floor(quantity)));
+  const addItem = useCallback((product: Product, quantity = 1, variantId?: string) => {
+    const effectiveVariantId =
+      variantId ??
+      (product.variants && product.variants.length > 0 ? product.variants[0].id : undefined);
+    const resolvedProduct = effectiveVariantId
+      ? resolveProductVariant(product, effectiveVariantId)
+      : product;
+    if (!isProductOrderable(resolvedProduct)) return;
+
+    const safeQty = Math.max(
+      1,
+      Math.min(maxProductQuantity(resolvedProduct), Math.floor(quantity)),
+    );
+    const targetKey = getProductCartKey(product.id, effectiveVariantId);
+
     setItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
+      const existing = prev.find((item) => getCartLineKey(item) === targetKey);
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id
+          getCartLineKey(item) === targetKey
             ? {
-                product,
-                quantity: Math.min(maxProductQuantity(product), item.quantity + safeQty),
+                product: resolvedProduct,
+                quantity: Math.min(maxProductQuantity(resolvedProduct), item.quantity + safeQty),
+                ...(effectiveVariantId ? { variantId: effectiveVariantId } : {}),
               }
             : item,
         );
       }
-      return [...prev, { product, quantity: safeQty }];
+      return [
+        ...prev,
+        {
+          product: resolvedProduct,
+          quantity: safeQty,
+          ...(effectiveVariantId ? { variantId: effectiveVariantId } : {}),
+        },
+      ];
     });
   }, []);
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
+  const updateQuantity = useCallback((cartKeyOrProductId: string, quantity: number) => {
     if (quantity <= 0) {
-      setItems((prev) => prev.filter((item) => item.product.id !== productId));
+      setItems((prev) => prev.filter((item) => getCartLineKey(item) !== cartKeyOrProductId));
       return;
     }
     setItems((prev) =>
       prev.map((item) =>
-        item.product.id === productId
+        getCartLineKey(item) === cartKeyOrProductId
           ? {
               ...item,
               quantity: Math.min(maxProductQuantity(item.product), Math.floor(quantity)),
@@ -157,8 +212,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const removeItem = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeItem = useCallback((cartKeyOrProductId: string) => {
+    setItems((prev) => prev.filter((item) => getCartLineKey(item) !== cartKeyOrProductId));
   }, []);
 
   const replaceItems = useCallback((nextItems: CartItem[]) => {

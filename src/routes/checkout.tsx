@@ -1,13 +1,16 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CheckCircle2,
   Copy,
+  Eraser,
   Info,
   MapPin,
   MessageCircle,
+  PauseCircle,
   Phone,
   ShoppingBag,
+  Truck,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,13 +18,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DEFAULT_STORE_WHATSAPP, formatIqd } from "@/data/products";
-import { calculateOrderTotal, calculateSubtotal, generateOrderCode, useCart } from "@/lib/cart";
+import { DEFAULT_STORE_WHATSAPP, formatIqd, getEffectiveDeliveryFee } from "@/data/products";
+import {
+  calculateOrderTotal,
+  calculateSubtotal,
+  generateOrderCode,
+  getCartLineKey,
+  useCart,
+} from "@/lib/cart";
 import { getCheckoutProducts } from "@/lib/catalog.functions";
 import { useStorefront } from "@/lib/catalog";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/checkout-schema";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
+import {
+  clearSavedCustomerProfile,
+  loadSavedCustomerProfile,
+  saveCustomerProfile,
+  saveOrderToHistory,
+} from "@/lib/order-history";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
@@ -60,20 +75,44 @@ function CheckoutPage() {
   const [customerName, setCustomerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [rememberDetails, setRememberDetails] = useState(true);
+  const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [minimumOrderError, setMinimumOrderError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<OrderSnapshot | null>(null);
   const [whatsappOpened, setWhatsappOpened] = useState(false);
   const [isCheckingCatalog, setIsCheckingCatalog] = useState(false);
 
+  useEffect(() => {
+    const saved = loadSavedCustomerProfile();
+    if (saved) {
+      setCustomerName((prev) => prev || saved.customerName);
+      setPhoneNumber((prev) => prev || saved.phoneNumber);
+      setDeliveryAddress((prev) => prev || saved.deliveryAddress);
+      setHasSavedProfile(Boolean(saved.customerName || saved.phoneNumber || saved.deliveryAddress));
+    }
+  }, []);
+
   const settings = data.settings;
+  const deliveryOpen = settings.deliveryOpen !== false;
   const whatsappNumber = settings.whatsappNumber || DEFAULT_STORE_WHATSAPP;
-  const deliveryFeeIqd = settings.deliveryFeeIqd;
+  const { feeIqd: deliveryFeeIqd, isFreeByThreshold } = getEffectiveDeliveryFee(
+    subtotalIqd,
+    settings,
+  );
   const minimumOrderIqd = settings.minimumOrderIqd || 0;
   const whatsappUrl =
     confirmedOrder && isValidWhatsappNumber(whatsappNumber)
       ? buildWhatsAppUrl(whatsappNumber, buildOrderMessage(confirmedOrder, locale))
       : null;
+
+  const handleClearSavedDetails = () => {
+    clearSavedCustomerProfile();
+    setCustomerName("");
+    setPhoneNumber("");
+    setDeliveryAddress("");
+    setHasSavedProfile(false);
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -105,7 +144,7 @@ function CheckoutPage() {
     try {
       // Never trust product prices or stock saved in localStorage at checkout.
       const latestProducts = await getCheckoutProducts({
-        data: { ids: items.map(({ product }) => product.id) },
+        data: { ids: Array.from(new Set(items.map(({ product }) => product.id))) },
       });
       const reconciliation = reconcileCheckoutCart(items, latestProducts);
 
@@ -128,14 +167,22 @@ function CheckoutPage() {
         return;
       }
 
-      setConfirmedOrder({
+      const { feeIqd: finalDeliveryFee } = getEffectiveDeliveryFee(currentSubtotalIqd, settings);
+      const snapshot: OrderSnapshot = {
         code: generateOrderCode(),
         customer: parsed.data,
         items: reconciliation.items,
         subtotalIqd: currentSubtotalIqd,
-        deliveryFeeIqd,
-        totalIqd: calculateOrderTotal(currentSubtotalIqd, deliveryFeeIqd),
-      });
+        deliveryFeeIqd: finalDeliveryFee,
+        totalIqd: calculateOrderTotal(currentSubtotalIqd, finalDeliveryFee),
+      };
+
+      if (rememberDetails) {
+        saveCustomerProfile(parsed.data);
+        setHasSavedProfile(true);
+      }
+      saveOrderToHistory(snapshot);
+      setConfirmedOrder(snapshot);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("checkoutCheckFailed"));
     } finally {
@@ -164,11 +211,52 @@ function CheckoutPage() {
     }
   };
 
+  const deliveryStatusBanner = (
+    <div
+      role="status"
+      className={`mt-5 flex items-start gap-3 rounded-2xl border p-4 shadow-2xs ${
+        deliveryOpen
+          ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+          : "border-amber-300 bg-amber-50 text-amber-950"
+      }`}
+    >
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+          deliveryOpen ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"
+        }`}
+      >
+        {deliveryOpen ? <Truck className="h-4.5 w-4.5" /> : <PauseCircle className="h-4.5 w-4.5" />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${
+              deliveryOpen ? "bg-emerald-600 animate-pulse" : "bg-amber-600"
+            }`}
+          />
+          <p className="text-sm font-extrabold">
+            {deliveryOpen ? t("deliveryOpenNow") : t("deliveryClosedNow")}
+          </p>
+        </div>
+        <p className="mt-1 text-xs leading-relaxed opacity-90">
+          {deliveryOpen
+            ? t("deliveryOpenSub").replace(
+                "{window}",
+                settings.deliveryWindow || t("deliveryWindowSameDayValue"),
+              )
+            : settings.deliveryClosedNote?.trim() || t("deliveryClosedDefaultNote")}
+        </p>
+      </div>
+    </div>
+  );
+
   if (confirmedOrder) {
     const deliveryFeeLabel =
-      confirmedOrder.deliveryFeeIqd === null
-        ? t("deliveryToConfirm")
-        : `${formatIqd(confirmedOrder.deliveryFeeIqd, locale)} ${t("currencyIqd")}`;
+      confirmedOrder.deliveryFeeIqd === 0
+        ? t("free")
+        : confirmedOrder.deliveryFeeIqd === null
+          ? t("deliveryToConfirm")
+          : `${formatIqd(confirmedOrder.deliveryFeeIqd, locale)} ${t("currencyIqd")}`;
     const totalLabel =
       confirmedOrder.deliveryFeeIqd === null
         ? `${formatIqd(confirmedOrder.subtotalIqd, locale)} ${t("currencyIqd")} ${t("deliveryNotIncluded")}`
@@ -198,19 +286,25 @@ function CheckoutPage() {
             <div className="mt-6 space-y-4 border-t border-border pt-6 text-sm">
               <h2 className="font-semibold text-foreground">{t("orderSummary")}</h2>
               <ul className="divide-y divide-border">
-                {confirmedOrder.items.map(({ product, quantity }) => (
-                  <li key={product.id} className="flex items-center justify-between gap-3 py-2.5">
-                    <span className="min-w-0 text-foreground">
-                      {quantity} × {localizeProductName(product.id, product.name, locale)}{" "}
-                      <span className="text-muted-foreground">
-                        ({localizeUnit(product.unit, locale)})
+                {confirmedOrder.items.map((item) => {
+                  const { product, quantity } = item;
+                  return (
+                    <li
+                      key={getCartLineKey(item)}
+                      className="flex items-center justify-between gap-3 py-2.5"
+                    >
+                      <span className="min-w-0 text-foreground">
+                        {quantity} × {localizeProductName(product.id, product.name, locale)}{" "}
+                        <span className="text-muted-foreground">
+                          ({localizeUnit(product.unit, locale)})
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 font-medium tabular-nums text-foreground">
-                      {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
-                    </span>
-                  </li>
-                ))}
+                      <span className="shrink-0 font-medium tabular-nums text-foreground">
+                        {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
 
               <dl className="space-y-2 border-t border-border pt-3">
@@ -337,6 +431,8 @@ function CheckoutPage() {
         </h1>
         <p className="mt-2 text-muted-foreground">{t("noOnlinePayment")}</p>
 
+        {deliveryStatusBanner}
+
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSubmit}
@@ -347,6 +443,20 @@ function CheckoutPage() {
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>{t("confirmWhatsapp")}</p>
             </div>
+
+            {hasSavedProfile && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-surface px-3.5 py-2 text-xs">
+                <span className="font-semibold text-primary">{t("savedDetailsApplied")}</span>
+                <button
+                  type="button"
+                  onClick={handleClearSavedDetails}
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold text-muted-foreground transition-colors hover:bg-white hover:text-destructive"
+                >
+                  <Eraser className="h-3.5 w-3.5" />
+                  {t("clearSavedDetails")}
+                </button>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="customerName">{t("fullName")}</Label>
@@ -411,6 +521,16 @@ function CheckoutPage() {
               )}
             </div>
 
+            <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={rememberDetails}
+                onChange={(e) => setRememberDetails(e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-primary"
+              />
+              <span>{t("rememberDeliveryDetails")}</span>
+            </label>
+
             <div className="rounded-2xl border border-border bg-surface p-4">
               <p className="text-sm font-semibold text-foreground">{t("paymentMethod")}</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -444,30 +564,38 @@ function CheckoutPage() {
           <aside className="rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7 lg:col-span-5 lg:self-start">
             <h2 className="text-lg font-extrabold text-foreground">{t("orderSummary")}</h2>
             <ul className="mt-4 divide-y divide-border text-sm">
-              {items.map(({ product, quantity }) => (
-                <li key={product.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">
-                      {localizeProductName(product.id, product.name, locale)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {quantity} × {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} (
-                      {localizeUnit(product.unit, locale)})
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-semibold tabular-nums text-foreground">
-                    {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
-                  </span>
-                </li>
-              ))}
+              {items.map((item) => {
+                const { product, quantity } = item;
+                return (
+                  <li
+                    key={getCartLineKey(item)}
+                    className="flex items-center justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">
+                        {localizeProductName(product.id, product.name, locale)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {quantity} × {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} (
+                        {localizeUnit(product.unit, locale)})
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-semibold tabular-nums text-foreground">
+                      {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
             <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>{t("deliveryFee")}</span>
-                <span className="text-end text-xs">
-                  {deliveryFeeIqd === null
-                    ? t("toBeConfirmed")
-                    : `${formatIqd(deliveryFeeIqd, locale)} ${t("currencyIqd")}`}
+                <span className="text-end text-xs font-semibold text-foreground">
+                  {isFreeByThreshold
+                    ? t("free")
+                    : deliveryFeeIqd === null
+                      ? t("toBeConfirmed")
+                      : `${formatIqd(deliveryFeeIqd, locale)} ${t("currencyIqd")}`}
                 </span>
               </div>
               <div className="flex items-center justify-between text-base font-bold text-foreground">

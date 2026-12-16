@@ -1,4 +1,9 @@
-import { isProductOrderable, maxProductQuantity, type Product } from "@/data/products";
+import {
+  isProductOrderable,
+  maxProductQuantity,
+  resolveProductVariant,
+  type Product,
+} from "@/data/products";
 import type { CartItem } from "@/lib/cart";
 
 export interface CheckoutCartReconciliation {
@@ -30,12 +35,24 @@ export function reconcileCheckoutCart(
   };
 
   for (const item of cartItems) {
-    const currentProduct = currentById.get(item.product.id);
-    if (!currentProduct) {
+    const baseCurrent = currentById.get(item.product.id);
+    if (!baseCurrent) {
       result.missingProductNames.push(item.product.name);
       result.hasChanges = true;
       continue;
     }
+
+    const variants = baseCurrent.variants ?? [];
+    let resolvedVariantId: string | undefined = item.variantId;
+    if (item.variantId && variants.length > 0 && !variants.some((v) => v.id === item.variantId)) {
+      resolvedVariantId = variants[0]?.id;
+    } else if (!item.variantId && variants.length > 0) {
+      resolvedVariantId = variants[0]?.id;
+    }
+
+    const currentProduct = resolvedVariantId
+      ? resolveProductVariant(baseCurrent, resolvedVariantId)
+      : baseCurrent;
 
     if (!isProductOrderable(currentProduct)) {
       result.unavailableProductNames.push(currentProduct.name);
@@ -58,7 +75,11 @@ export function reconcileCheckoutCart(
       result.hasChanges = true;
     }
 
-    result.items.push({ product: currentProduct, quantity });
+    result.items.push({
+      product: currentProduct,
+      quantity,
+      ...(resolvedVariantId ? { variantId: resolvedVariantId } : {}),
+    });
   }
 
   return result;

@@ -19,6 +19,7 @@ import {
   SEED_PROMO_OFFERS,
   SEED_SETTINGS,
 } from "@/lib/catalog-seed";
+import { parseProductVariants } from "@/data/products";
 import { getD1 } from "@/lib/cloudflare.server";
 import { signImagePaths } from "@/lib/images.server";
 
@@ -44,6 +45,8 @@ interface D1ProductRow {
   stock_quantity: number | null;
   featured: number;
   sort_order: number;
+  variants_json?: string;
+  created_at?: string;
 }
 
 interface D1SettingsRow {
@@ -55,6 +58,9 @@ interface D1SettingsRow {
   store_phone: string;
   store_address: string;
   opening_hours: string;
+  delivery_open?: number;
+  delivery_closed_note?: string;
+  free_delivery_threshold_iqd?: number | null;
 }
 
 interface D1HeroSlideRow {
@@ -118,6 +124,8 @@ function mapProduct(row: D1ProductRow, categoryName: string): Product {
         : Number(row.stock_quantity),
     featured: Boolean(row.featured),
     sortOrder: Number(row.sort_order),
+    variants: parseProductVariants(row.variants_json),
+    createdAt: row.created_at ?? undefined,
   };
 }
 
@@ -135,6 +143,12 @@ function mapSettings(row: D1SettingsRow | null): StoreSettings {
     storePhone: row.store_phone,
     storeAddress: row.store_address,
     openingHours: row.opening_hours,
+    deliveryOpen: row.delivery_open === undefined ? true : Boolean(row.delivery_open),
+    deliveryClosedNote: row.delivery_closed_note ?? "",
+    freeDeliveryThresholdIqd:
+      row.free_delivery_threshold_iqd === null || row.free_delivery_threshold_iqd === undefined
+        ? null
+        : Number(row.free_delivery_threshold_iqd),
   };
 }
 
@@ -209,7 +223,7 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
           .all<D1CategoryRow>(),
         db
           .prepare(
-            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) ORDER BY sort_order ASC, name ASC LIMIT 500",
+            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) ORDER BY sort_order ASC, name ASC LIMIT 500",
           )
           .all<D1ProductRow>(),
         db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
@@ -261,7 +275,7 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
       const [productsRes, categoriesRes] = await Promise.all([
         db
           .prepare(
-            `SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order FROM products WHERE id IN (${placeholders}) LIMIT 100`,
+            `SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products WHERE id IN (${placeholders}) LIMIT 100`,
           )
           .bind(...data.ids)
           .all<D1ProductRow>(),

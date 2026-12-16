@@ -19,9 +19,11 @@ export function ProductImage({
   height,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    setLoaded(false);
   }, [src]);
 
   if (!src || failed) {
@@ -45,8 +47,9 @@ export function ProductImage({
       loading={loading}
       decoding="async"
       referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={className}
+      className={`${loaded ? "" : "bg-muted/40"} ${className ?? ""}`}
     />
   );
 }

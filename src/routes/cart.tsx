@@ -1,11 +1,22 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, History, Minus, Plus, RotateCcw, ShoppingBag, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { CartDeliveryProgress } from "@/components/CartDeliveryProgress";
 import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
-import { formatIqd, maxProductQuantity, resolveProductImage } from "@/data/products";
-import { calculateOrderTotal, useCart } from "@/lib/cart";
+import {
+  formatIqd,
+  getEffectiveDeliveryFee,
+  isProductOrderable,
+  maxProductQuantity,
+  resolveProductImage,
+  resolveProductVariant,
+} from "@/data/products";
+import { calculateOrderTotal, getCartLineKey, useCart } from "@/lib/cart";
 import { useStorefront } from "@/lib/catalog";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
+import { clearOrderHistory, loadOrderHistory, type SavedOrderRecord } from "@/lib/order-history";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -19,15 +30,61 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { data } = useStorefront();
-  const { items, itemCount, subtotalIqd, updateQuantity, removeItem, clearCart } = useCart();
+  const { items, itemCount, subtotalIqd, addItem, updateQuantity, removeItem, clearCart } =
+    useCart();
   const { locale, t } = useI18n();
-  const deliveryFee = data.settings.deliveryFeeIqd;
+  const [recentOrders, setRecentOrders] = useState<SavedOrderRecord[]>([]);
+
+  useEffect(() => {
+    setRecentOrders(loadOrderHistory());
+  }, []);
+
+  const { feeIqd: deliveryFee, isFreeByThreshold } = getEffectiveDeliveryFee(
+    subtotalIqd,
+    data.settings,
+  );
   const totalIqd = calculateOrderTotal(subtotalIqd, deliveryFee);
+
+  const handleReorder = (order: SavedOrderRecord) => {
+    const productById = new Map(data.products.map((product) => [product.id, product]));
+    let addedCount = 0;
+    let adjustedOrSkipped = false;
+
+    for (const savedItem of order.items) {
+      const liveProduct = productById.get(savedItem.productId);
+      if (!liveProduct) {
+        adjustedOrSkipped = true;
+        continue;
+      }
+      const resolved = savedItem.variantId
+        ? resolveProductVariant(liveProduct, savedItem.variantId)
+        : liveProduct;
+      if (!isProductOrderable(resolved)) {
+        adjustedOrSkipped = true;
+        continue;
+      }
+      if (resolved.priceIqd !== savedItem.priceIqd) {
+        adjustedOrSkipped = true;
+      }
+      addItem(liveProduct, savedItem.quantity, savedItem.variantId);
+      addedCount += 1;
+    }
+
+    if (addedCount === 0) {
+      toast.error(t("noAvailableProducts"));
+      return;
+    }
+    if (adjustedOrSkipped) {
+      toast.warning(t("reorderPartialWarning"));
+    } else {
+      toast.success(t("reorderSuccess"));
+    }
+  };
 
   return (
     <div className="min-h-[65vh] bg-background py-7 sm:py-10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-6 flex items-end justify-between gap-3">
+        <div className="mb-5 flex items-end justify-between gap-3">
           <div>
             <p className="section-eyebrow">{t("cart")}</p>
             <h1 className="mt-1 text-2xl font-extrabold text-foreground sm:text-3xl">
@@ -45,6 +102,10 @@ function CartPage() {
               {t("clearCart")}
             </Button>
           )}
+        </div>
+
+        <div className="mb-5">
+          <CartDeliveryProgress subtotalIqd={subtotalIqd} settings={data.settings} />
         </div>
 
         {items.length === 0 ? (
@@ -65,12 +126,14 @@ function CartPage() {
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-3">
             <ul className="space-y-3 lg:col-span-2">
-              {items.map(({ product, quantity }) => {
+              {items.map((item) => {
+                const { product, quantity } = item;
+                const cartKey = getCartLineKey(item);
                 const displayName = localizeProductName(product.id, product.name, locale);
                 const displayUnit = localizeUnit(product.unit, locale);
                 return (
                   <li
-                    key={product.id}
+                    key={cartKey}
                     className="flex items-center gap-3.5 rounded-3xl border border-border/70 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4"
                   >
                     <ProductImage
@@ -93,7 +156,7 @@ function CartPage() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => removeItem(product.id)}
+                          onClick={() => removeItem(cartKey)}
                           aria-label={`${t("removeItem")} ${displayName}`}
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-destructive"
                         >
@@ -104,7 +167,7 @@ function CartPage() {
                         <div className="inline-flex items-center rounded-full border border-border bg-surface p-0.5">
                           <button
                             type="button"
-                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            onClick={() => updateQuantity(cartKey, quantity - 1)}
                             aria-label={`${t("decreaseQuantity")}: ${displayName}`}
                             className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white"
                           >
@@ -115,7 +178,7 @@ function CartPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            onClick={() => updateQuantity(cartKey, quantity + 1)}
                             disabled={quantity >= maxProductQuantity(product)}
                             aria-label={`${t("increaseQuantity")}: ${displayName}`}
                             className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white disabled:opacity-40"
@@ -146,10 +209,12 @@ function CartPage() {
                 </div>
                 <div className="flex justify-between gap-3 text-muted-foreground">
                   <span>{t("deliveryFee")}</span>
-                  <span className="text-end text-xs">
-                    {deliveryFee === null
-                      ? t("deliveryToConfirm")
-                      : `${formatIqd(deliveryFee, locale)} ${t("currencyIqd")}`}
+                  <span className="text-end text-xs font-semibold text-foreground">
+                    {isFreeByThreshold
+                      ? t("free")
+                      : deliveryFee === null
+                        ? t("deliveryToConfirm")
+                        : `${formatIqd(deliveryFee, locale)} ${t("currencyIqd")}`}
                   </span>
                 </div>
               </div>
@@ -177,6 +242,75 @@ function CartPage() {
               </Button>
             </aside>
           </div>
+        )}
+
+        {recentOrders.length > 0 && (
+          <section className="mt-10 rounded-3xl border border-border/70 bg-white p-5 shadow-xs sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground">
+                  <History className="h-4 w-4 text-primary" />
+                  {t("recentOrders")}
+                </h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{t("recentOrdersSubtitle")}</p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  clearOrderHistory();
+                  setRecentOrders([]);
+                }}
+                className="rounded-full text-xs text-muted-foreground hover:text-destructive"
+              >
+                {t("clearHistory")}
+              </Button>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {recentOrders.slice(0, 6).map((order) => (
+                <div
+                  key={order.id}
+                  className="flex flex-col justify-between rounded-2xl border border-border/70 bg-surface/60 p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold text-foreground">
+                        #{order.code}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {new Date(order.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">
+                      {order.items
+                        .map(
+                          (it) =>
+                            `${it.quantity}× ${localizeProductName(it.productId, it.name, locale)}`,
+                        )
+                        .join(", ")}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+                    <span className="text-sm font-extrabold tabular-nums text-foreground">
+                      {formatIqd(order.subtotalIqd, locale)} {t("currencyIqd")}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleReorder(order)}
+                      className="h-8 rounded-full px-3 text-xs font-bold"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      {t("reorder")}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </div>
     </div>

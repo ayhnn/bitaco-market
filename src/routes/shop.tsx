@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Product } from "@/data/products";
+import { isProductOrderable, type Product } from "@/data/products";
 import { useStorefront } from "@/lib/catalog";
 import { matchesCatalogSearch } from "@/lib/catalog-search";
 import { localizeCategoryName, useI18n } from "@/lib/i18n";
@@ -53,13 +53,18 @@ function ShopPage() {
       if (activeCategory && product.categoryId !== activeCategory) return false;
       return matchesCatalogSearch(product, searchQuery);
     });
-    if (sortBy === "price-asc") {
-      return [...matches].sort((a, b) => a.priceIqd - b.priceIqd || a.sortOrder - b.sortOrder);
-    }
-    if (sortBy === "price-desc") {
-      return [...matches].sort((a, b) => b.priceIqd - a.priceIqd || a.sortOrder - b.sortOrder);
-    }
-    return matches;
+    return [...matches].sort((a, b) => {
+      const aOrderable = isProductOrderable(a) ? 0 : 1;
+      const bOrderable = isProductOrderable(b) ? 0 : 1;
+      if (aOrderable !== bOrderable) return aOrderable - bOrderable;
+      if (sortBy === "price-asc") {
+        return a.priceIqd - b.priceIqd || a.sortOrder - b.sortOrder;
+      }
+      if (sortBy === "price-desc") {
+        return b.priceIqd - a.priceIqd || a.sortOrder - b.sortOrder;
+      }
+      return 0;
+    });
   }, [activeCategory, data.products, searchQuery, sortBy]);
 
   const setCategory = (nextCategory: string | undefined) =>

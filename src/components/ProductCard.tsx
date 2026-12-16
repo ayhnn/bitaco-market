@@ -1,13 +1,17 @@
-import { Heart, ShoppingCart } from "lucide-react";
+import { useState } from "react";
+import { Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import {
   formatIqd,
   getDiscountPercentage,
+  getProductCartKey,
   isProductOrderable,
+  maxProductQuantity,
   resolveProductImage,
+  resolveProductVariant,
   type Product,
 } from "@/data/products";
-import { useCartActions } from "@/lib/cart";
+import { getCartItemQuantity, useCart } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 import { useFavorites } from "@/lib/favorites";
@@ -18,22 +22,43 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onSelect }: ProductCardProps) {
-  const { addItem } = useCartActions();
+  const { items, addItem, updateQuantity } = useCart();
   const { locale, t } = useI18n();
   const { isFavorite, toggleFavorite } = useFavorites();
+
+  const variants = product.variants ?? [];
+  const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
+    variants.length > 0 ? variants[0].id : undefined,
+  );
+  const activeVariantId =
+    variants.length > 0
+      ? variants.some((v) => v.id === selectedVariantId)
+        ? selectedVariantId
+        : variants[0].id
+      : undefined;
+
+  const activeProduct = activeVariantId ? resolveProductVariant(product, activeVariantId) : product;
+  const cartKey = getProductCartKey(product.id, activeVariantId);
+  const cartQuantity = getCartItemQuantity(items, product.id, activeVariantId);
+
   const favorite = isFavorite(product.id);
-  const orderable = isProductOrderable(product);
-  const discountPercentage = getDiscountPercentage(product);
+  const orderable = isProductOrderable(activeProduct);
+  const maxQty = maxProductQuantity(activeProduct);
+  const discountPercentage = getDiscountPercentage(activeProduct);
   const displayName = localizeProductName(product.id, product.name, locale);
-  const displayUnit = localizeUnit(product.unit, locale);
+  const displayUnit = localizeUnit(activeProduct.unit, locale);
 
   const handleQuickAdd = () => {
-    addItem(product, 1);
-    toast.success(`${displayName} · ${t("addToCart")}`);
+    addItem(product, 1, activeVariantId);
+    toast.success(`${displayName} (${displayUnit}) · ${t("addToCart")}`);
   };
 
   return (
-    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md">
+    <article
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md ${
+        orderable ? "" : "opacity-80"
+      }`}
+    >
       <div className="relative aspect-square w-full overflow-hidden bg-surface sm:aspect-[5/4]">
         <button
           type="button"
@@ -45,7 +70,9 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             src={resolveProductImage(product.image)}
             alt={`${displayName} (${displayUnit})`}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+              orderable ? "" : "grayscale-[30%]"
+            }`}
           />
         </button>
 
@@ -76,15 +103,39 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         >
           {displayName}
         </button>
-        <p className="mt-0.5 truncate text-[10px] text-muted-foreground sm:text-[11px]">
-          {displayUnit}
-        </p>
+
+        {variants.length > 1 ? (
+          <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label={t("selectPackSize")}>
+            {variants.slice(0, 3).map((variant) => {
+              const selected = variant.id === activeVariantId;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => setSelectedVariantId(variant.id)}
+                  aria-pressed={selected}
+                  className={`rounded-md border px-1.5 py-0.5 text-[9px] font-bold leading-none transition-colors sm:text-[10px] ${
+                    selected
+                      ? "border-primary bg-secondary text-primary"
+                      : "border-border/80 bg-surface text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  }`}
+                >
+                  {localizeUnit(variant.unit, locale)}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-0.5 truncate text-[10px] text-muted-foreground sm:text-[11px]">
+            {displayUnit}
+          </p>
+        )}
 
         <div className="mt-auto flex items-end justify-between gap-1 pt-1.5 sm:pt-2">
           <div className="min-w-0 leading-none">
             <div className="flex flex-wrap items-baseline gap-0.5 sm:gap-1">
               <span className="text-xs font-extrabold tabular-nums text-foreground sm:text-sm">
-                {formatIqd(product.priceIqd, locale)}
+                {formatIqd(activeProduct.priceIqd, locale)}
               </span>
               <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">
                 {t("currencyIqd")}
@@ -92,12 +143,43 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             </div>
             {discountPercentage !== null && (
               <del className="mt-0.5 block text-[9px] font-medium tabular-nums text-muted-foreground sm:text-[10px]">
-                {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)} {t("currencyIqd")}
+                {formatIqd(activeProduct.originalPriceIqd ?? activeProduct.priceIqd, locale)}{" "}
+                {t("currencyIqd")}
               </del>
             )}
           </div>
 
-          {orderable ? (
+          {!orderable ? (
+            <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">
+              {t("unavailable")}
+            </span>
+          ) : cartQuantity > 0 ? (
+            <div
+              className="inline-flex h-7 shrink-0 items-center rounded-full bg-primary text-white shadow-xs sm:h-8"
+              aria-label={`${displayName} ${t("quantity")}: ${cartQuantity}`}
+            >
+              <button
+                type="button"
+                onClick={() => updateQuantity(cartKey, cartQuantity - 1)}
+                aria-label={`${t("decreaseQuantity")}: ${displayName}`}
+                className="flex h-7 w-6 items-center justify-center rounded-s-full transition-colors hover:bg-black/15 sm:h-8 sm:w-7"
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <span className="min-w-4 text-center text-[11px] font-extrabold tabular-nums sm:min-w-5 sm:text-xs">
+                {cartQuantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateQuantity(cartKey, cartQuantity + 1)}
+                disabled={cartQuantity >= maxQty}
+                aria-label={`${t("increaseQuantity")}: ${displayName}`}
+                className="flex h-7 w-6 items-center justify-center rounded-e-full transition-colors hover:bg-black/15 disabled:opacity-40 sm:h-8 sm:w-7"
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
               onClick={handleQuickAdd}
@@ -106,10 +188,6 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             >
               <ShoppingCart className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             </button>
-          ) : (
-            <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">
-              {t("unavailable")}
-            </span>
           )}
         </div>
       </div>
