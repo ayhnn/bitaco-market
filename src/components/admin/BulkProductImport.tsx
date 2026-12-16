@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Archive, CheckCircle2, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { uploadAdminImage } from "@/lib/admin-session";
+import { bulkImportCatalog, deleteR2ImageObjects } from "@/lib/admin.functions";
 import { normalizeProductImage } from "@/lib/image-processing";
 
 type CatalogRow = {
@@ -224,33 +225,19 @@ export function BulkProductImport({
       }
 
       const categoryIds = [...new Set(rows.map((product) => product.category_id))];
-      const { data: existingCategories, error: categoryReadError } = await supabase
-        .from("categories")
-        .select("*")
-        .in("id", categoryIds);
-      if (categoryReadError) throw categoryReadError;
-
-      const existingById = new Map(
-        (existingCategories ?? []).map((category) => [category.id, category]),
-      );
       const categoryNames = new Map<string, string>();
       for (const product of rows)
         categoryNames.set(product.category_id, product.category_name_badini);
 
-      const categoryPayload = [...categoryNames.entries()].map(([id, name]) => {
-        const existing = existingById.get(id);
-        return {
-          id,
-          name,
-          description: existing?.description ?? "",
-          image: existing?.image ?? "",
-          sort_order: existing?.sort_order ?? CATEGORY_ORDER[id] ?? 100,
-          is_active: true,
-        };
-      });
+      const categoryPayload = [...categoryNames.entries()].map(([id, name]) => ({
+        id,
+        name,
+        description: "",
+        image: "",
+        sortOrder: CATEGORY_ORDER[id] ?? 100,
+        isActive: true,
+      }));
 
-      const batchId = crypto.randomUUID();
-      const storage = supabase.storage.from("product-images");
       const imagePathById = new Map<string, string>();
 
       for (let start = 0; start < rows.length; start += 4) {
@@ -269,15 +256,14 @@ export function BulkProductImport({
               { type: "image/webp" },
             );
             const processed = await normalizeProductImage(sourceImage);
-            const path = `products/imported/${batchId}/${product.id}.${processed.extension}`;
-            const { error } = await storage.upload(path, processed.blob, {
-              cacheControl: "31536000",
-              contentType: processed.contentType,
-              upsert: false,
+            const uploaded = await uploadAdminImage({
+              blob: processed.blob,
+              folder: "products/imported",
+              filename: `${product.id}-${crypto.randomUUID().slice(0, 8)}`,
+              extension: processed.extension,
             });
-            if (error) throw error;
-            uploadedPaths.push(path);
-            imagePathById.set(product.id, path);
+            uploadedPaths.push(uploaded.key);
+            imagePathById.set(product.id, uploaded.key);
           }),
         );
         const failedUpload = uploadResults.find(
@@ -286,13 +272,6 @@ export function BulkProductImport({
         if (failedUpload) throw failedUpload.reason;
       }
 
-      const { error: categorySaveError } = await supabase
-        .from("categories")
-        .upsert(categoryPayload, {
-          onConflict: "id",
-        });
-      if (categorySaveError) throw categorySaveError;
-
       const categoryPosition = new Map(categoryIds.map((id) => [id, CATEGORY_ORDER[id] ?? 100]));
       const categoryCounters = new Map<string, number>();
       const productPayload = rows.map((product) => {
@@ -300,26 +279,29 @@ export function BulkProductImport({
         categoryCounters.set(product.category_id, nextPosition);
         return {
           id: product.id,
-          category_id: product.category_id,
+          categoryId: product.category_id,
           name: product.name_badini,
           unit: product.unit,
-          price_iqd: product.price_iqd,
+          priceIqd: product.price_iqd,
+          originalPriceIqd: null,
           description: "",
           image: imagePathById.get(product.id) ?? "",
           available: true,
-          stock_quantity: null,
+          stockQuantity: null,
           featured: false,
-          sort_order: (categoryPosition.get(product.category_id) ?? 100) * 100 + nextPosition,
+          sortOrder: (categoryPosition.get(product.category_id) ?? 100) * 100 + nextPosition,
         };
       });
 
-      const { error: productSaveError } = await supabase.from("products").upsert(productPayload, {
-        onConflict: "id",
+      await bulkImportCatalog({
+        data: {
+          categories: categoryPayload,
+          products: productPayload,
+        },
       });
-      if (productSaveError) throw productSaveError;
       catalogSaved = true;
 
-      const successMessage = `${rows.length} products imported across ${categoryPayload.length} Kurdish categories.${
+      const successMessage = `${rows.length} products imported across ${categoryPayload.length} categories.${
         provisionalProducts.length
           ? ` ${provisionalProducts.length} products have provisional names or package details and should be checked in the admin list.`
           : ""
@@ -334,10 +316,7 @@ export function BulkProductImport({
       }
     } catch (error) {
       if (!catalogSaved && uploadedPaths.length) {
-        await supabase.storage
-          .from("product-images")
-          .remove(uploadedPaths)
-          .catch(() => undefined);
+        await deleteR2ImageObjects({ data: { keys: uploadedPaths } }).catch(() => undefined);
       }
       const errorMessage = error instanceof Error ? error.message : "Catalog import failed.";
       setMessage(
@@ -409,8 +388,8 @@ export function BulkProductImport({
         </p>
       )}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Uploads WebP images directly to the product-images bucket, then saves product data. Use only
-        an archive prepared for Bitaco Market.
+        Uploads WebP images directly to Cloudflare R2 storage, then saves product data to D1. Use
+        only an archive prepared for Bitaco Market.
       </p>
     </section>
   );

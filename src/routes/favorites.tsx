@@ -64,7 +64,12 @@ function FavoritesPage() {
           </div>
         )}
       </div>
-      <ProductDetailDialog product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      <ProductDetailDialog
+        product={selectedProduct}
+        relatedProducts={data.products}
+        onSelectProduct={setSelectedProduct}
+        onClose={() => setSelectedProduct(null)}
+      />
     </div>
   );
 }

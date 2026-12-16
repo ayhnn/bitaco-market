@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Heart, Minus, Plus, ShoppingBag } from "lucide-react";
+import { Heart, Minus, Plus, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,15 +19,28 @@ import {
 } from "@/data/products";
 import { useCartActions } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
-import { useI18n } from "@/lib/i18n";
+import {
+  localizeCategoryName,
+  localizeProductDescription,
+  localizeProductName,
+  localizeUnit,
+  useI18n,
+} from "@/lib/i18n";
 import { useFavorites } from "@/lib/favorites";
 
 interface ProductDetailDialogProps {
   product: Product | null;
+  relatedProducts?: readonly Product[];
+  onSelectProduct?: (product: Product) => void;
   onClose: () => void;
 }
 
-export function ProductDetailDialog({ product, onClose }: ProductDetailDialogProps) {
+export function ProductDetailDialog({
+  product,
+  relatedProducts = [],
+  onSelectProduct,
+  onClose,
+}: ProductDetailDialogProps) {
   const { addItem, setIsOpen } = useCartActions();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { locale, t } = useI18n();
@@ -40,112 +53,144 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
   if (!product) return null;
 
   const discountPercentage = getDiscountPercentage(product);
+  const displayName = localizeProductName(product.id, product.name, locale);
+  const displayCategory = localizeCategoryName(product.categoryId, product.category, locale);
+  const displayUnit = localizeUnit(product.unit, locale);
+  const displayDescription = localizeProductDescription(product.id, product.description, locale);
+  const related = relatedProducts
+    .filter((item) => item.id !== product.id && item.available)
+    .slice(0, 3);
+
   const handleAdd = () => {
     if (!isProductOrderable(product)) return;
     addItem(product, quantity);
-    toast.success(`${quantity} × ${product.name} · ${t("addToCart")}`);
+    toast.success(`${quantity} × ${displayName} · ${t("addToCart")}`);
     onClose();
     setIsOpen(true);
   };
 
   return (
     <Dialog open={Boolean(product)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[min(90dvh,48rem)] w-[calc(100%-1.5rem)] max-w-sm gap-0 overflow-y-auto rounded-3xl border-border/70 p-0 shadow-2xl sm:max-w-3xl sm:grid sm:grid-cols-[1fr_1.1fr] sm:overflow-hidden">
-        <div className="flex h-52 items-center justify-center bg-surface sm:h-full sm:min-h-[28rem]">
+      <DialogContent className="max-h-[min(92dvh,48rem)] w-[calc(100%-1.5rem)] max-w-md gap-0 overflow-y-auto rounded-3xl border-border/70 p-0 shadow-2xl sm:grid sm:max-w-2xl sm:grid-cols-[1fr_1.1fr] sm:overflow-hidden">
+        <div className="relative aspect-square w-full overflow-hidden bg-surface sm:aspect-auto sm:h-full sm:min-h-[26rem]">
           <ProductImage
             src={resolveProductImage(product.image)}
-            alt={product.name}
+            alt={displayName}
             loading="eager"
-            className="studio-product-image h-44 w-44 rounded-2xl bg-white object-contain p-3 sm:h-[75%] sm:w-[75%]"
+            className="h-full w-full object-cover"
           />
+          {discountPercentage !== null && (
+            <span className="absolute start-3.5 top-3.5 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-white shadow-sm">
+              -{discountPercentage}%
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => toggleFavorite(product.id)}
+            aria-label={`${isFavorite(product.id) ? t("removeFavorite") : t("addFavorite")}: ${displayName}`}
+            aria-pressed={isFavorite(product.id)}
+            className="absolute bottom-3.5 end-3.5 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-muted-foreground shadow-md backdrop-blur-xs transition-colors hover:text-primary"
+          >
+            <Heart
+              className={`h-4 w-4 ${isFavorite(product.id) ? "fill-primary text-primary" : ""}`}
+            />
+          </button>
         </div>
 
-        <div className="flex min-h-0 flex-col p-5 sm:p-7">
-          <DialogHeader className="text-left">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                {product.category}
-              </p>
-              <button
-                type="button"
-                onClick={() => toggleFavorite(product.id)}
-                aria-label={`${isFavorite(product.id) ? t("removeFavorite") : t("addFavorite")} ${product.name}`}
-                aria-pressed={isFavorite(product.id)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary hover:bg-accent"
-              >
-                <Heart className={`h-5 w-5 ${isFavorite(product.id) ? "fill-current" : ""}`} />
-              </button>
-            </div>
-            <DialogTitle className="mt-1 pr-6 text-lg leading-tight sm:text-2xl">
-              {product.name}
+        <div className="flex min-h-0 flex-col p-5 sm:p-6">
+          <DialogHeader className="text-start">
+            <p className="text-xs font-semibold text-primary">
+              {displayCategory} · {displayUnit}
+            </p>
+            <DialogTitle className="mt-1 pe-6 text-xl leading-tight sm:text-2xl">
+              {displayName}
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              {product.unit}
-            </DialogDescription>
+            <DialogDescription className="sr-only">{displayUnit}</DialogDescription>
           </DialogHeader>
 
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:mt-5">
-            {product.description}
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
+          <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
             <p className="text-2xl font-extrabold tabular-nums text-primary sm:text-3xl">
               {formatIqd(product.priceIqd, locale)}
             </p>
             {discountPercentage !== null && (
-              <>
-                <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-extrabold text-white">
-                  -{discountPercentage}%
-                </span>
-                <del className="text-sm font-semibold tabular-nums text-muted-foreground">
-                  {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)}
-                </del>
-              </>
+              <del className="text-sm font-semibold tabular-nums text-muted-foreground">
+                {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)}
+              </del>
             )}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{product.unit}</p>
 
-          <div className="mt-5 flex flex-col gap-3 sm:mt-auto sm:pt-8">
-            <div className="flex items-center justify-between rounded-2xl border border-border bg-surface px-3 py-1">
-              <span className="text-xs font-medium text-muted-foreground">{t("quantity")}</span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10"
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Decrease quantity"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </Button>
-                <span className="w-6 text-center text-sm font-semibold tabular-nums">
-                  {quantity}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10"
-                  onClick={() => setQuantity((q) => Math.min(maxProductQuantity(product), q + 1))}
-                  aria-label="Increase quantity"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+          <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+            {displayDescription}
+          </p>
+
+          <div className="mt-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between rounded-full border border-border bg-surface px-4 py-1.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 rounded-full bg-white shadow-2xs"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                aria-label={t("decreaseQuantity")}
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <span className="text-base font-bold tabular-nums">{quantity}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 rounded-full bg-white shadow-2xs"
+                onClick={() => setQuantity((q) => Math.min(maxProductQuantity(product), q + 1))}
+                aria-label={t("increaseQuantity")}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
 
             <Button
               onClick={handleAdd}
               disabled={!isProductOrderable(product)}
-              className="h-12 w-full rounded-full text-sm font-bold"
+              className="h-12 w-full rounded-full text-sm font-bold shadow-sm"
             >
-              <ShoppingBag className="h-4 w-4" />
+              <ShoppingCart className="h-4 w-4" />
               {isProductOrderable(product)
                 ? `${t("addToCart")} · ${formatIqd(product.priceIqd * quantity, locale)}`
                 : t("unavailable")}
             </Button>
           </div>
+
+          {related.length > 0 && onSelectProduct && (
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="mb-2.5 text-xs font-bold text-foreground">{t("relatedProducts")}</p>
+              <div className="grid grid-cols-3 gap-2.5">
+                {related.map((item) => {
+                  const relatedName = localizeProductName(item.id, item.name, locale);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSelectProduct(item)}
+                      className="group flex flex-col items-center overflow-hidden rounded-xl border border-border/60 bg-surface text-center transition-colors hover:border-primary/40 hover:bg-white"
+                    >
+                      <div className="aspect-square w-full overflow-hidden bg-surface">
+                        <img
+                          src={resolveProductImage(item.image)}
+                          alt={relatedName}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                      </div>
+                      <span className="line-clamp-1 w-full px-1.5 py-1.5 text-[11px] font-semibold text-foreground group-hover:text-primary">
+                        {relatedName}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatIqd, maxProductQuantity, resolveProductImage } from "@/data/products";
 import { useCart } from "@/lib/cart";
 import { useStorefront } from "@/lib/catalog";
-import { useI18n } from "@/lib/i18n";
+import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -18,16 +18,7 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { data } = useStorefront();
-  const {
-    items,
-    itemCount,
-    subtotalIqd,
-    updateQuantity,
-    removeItem,
-    clearCart,
-    hasLastOrder,
-    repeatLastOrder,
-  } = useCart();
+  const { items, itemCount, subtotalIqd, updateQuantity, removeItem, clearCart } = useCart();
   const { locale, t } = useI18n();
   const deliveryFee = data.settings.deliveryFeeIqd;
 
@@ -46,7 +37,7 @@ function CartPage() {
               type="button"
               variant="ghost"
               onClick={clearCart}
-              className="text-muted-foreground"
+              className="rounded-full text-muted-foreground hover:text-destructive"
             >
               <Trash2 className="h-4 w-4" />
               {t("clearCart")}
@@ -60,97 +51,90 @@ function CartPage() {
               <ShoppingBag className="h-6 w-6" />
             </span>
             <h2 className="mt-4 text-lg font-bold text-foreground">{t("emptyCart")}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Add fresh groceries and daily essentials to get started.
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("emptyCartDescription")}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <Button asChild className="rounded-full">
+              <Button asChild className="rounded-full px-6">
                 <Link to="/shop" search={{ category: undefined, q: undefined }}>
                   {t("browse")}
                 </Link>
               </Button>
-              {hasLastOrder && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-full"
-                  onClick={repeatLastOrder}
-                >
-                  {t("repeatOrder")}
-                </Button>
-              )}
             </div>
           </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-3">
             <ul className="space-y-3 lg:col-span-2">
-              {items.map(({ product, quantity }) => (
-                <li
-                  key={product.id}
-                  className="flex gap-3 rounded-2xl border border-border/80 bg-white p-3 shadow-sm sm:gap-4 sm:p-4"
-                >
-                  <img
-                    src={resolveProductImage(product.image)}
-                    alt={product.name}
-                    width={128}
-                    height={128}
-                    loading="lazy"
-                    className="h-24 w-24 shrink-0 rounded-xl bg-surface object-contain p-2 sm:h-28 sm:w-28"
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-foreground sm:text-base">
-                          {product.name}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {product.unit} · {formatIqd(product.priceIqd, locale)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(product.id)}
-                        aria-label={`Remove ${product.name}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                      <div className="inline-flex items-center rounded-full border border-border bg-surface p-0.5">
+              {items.map(({ product, quantity }) => {
+                const displayName = localizeProductName(product.id, product.name, locale);
+                const displayUnit = localizeUnit(product.unit, locale);
+                return (
+                  <li
+                    key={product.id}
+                    className="flex items-center gap-3.5 rounded-3xl border border-border/70 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4"
+                  >
+                    <img
+                      src={resolveProductImage(product.image)}
+                      alt={displayName}
+                      width={128}
+                      height={128}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="h-24 w-24 shrink-0 rounded-2xl bg-surface object-cover sm:h-28 sm:w-28"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-foreground sm:text-base">
+                            {displayName}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {displayUnit} · {formatIqd(product.priceIqd, locale)}
+                          </p>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => updateQuantity(product.id, quantity - 1)}
-                          aria-label={`Decrease quantity of ${product.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white"
+                          onClick={() => removeItem(product.id)}
+                          aria-label={`${t("removeItem")} ${displayName}`}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface hover:text-destructive"
                         >
-                          <Minus className="h-3.5 w-3.5" />
+                          <X className="h-4 w-4" />
                         </button>
-                        <span className="w-8 text-center text-sm font-bold tabular-nums">
-                          {quantity}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2 pt-1">
+                        <div className="inline-flex items-center rounded-full border border-border bg-surface p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            aria-label={`${t("decreaseQuantity")}: ${displayName}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-8 text-center text-sm font-bold tabular-nums">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            disabled={quantity >= maxProductQuantity(product)}
+                            aria-label={`${t("increaseQuantity")}: ${displayName}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white disabled:opacity-40"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <span className="text-sm font-extrabold tabular-nums text-foreground sm:text-base">
+                          {formatIqd(product.priceIqd * quantity, locale)}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(product.id, quantity + 1)}
-                          disabled={quantity >= maxProductQuantity(product)}
-                          aria-label={`Increase quantity of ${product.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white disabled:opacity-40"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
                       </div>
-                      <span className="text-sm font-extrabold tabular-nums text-foreground sm:text-base">
-                        {formatIqd(product.priceIqd * quantity, locale)}
-                      </span>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
 
-            <aside className="rounded-3xl border border-border/80 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-24">
+            <aside className="rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-6 lg:sticky lg:top-24">
               <h2 className="text-lg font-extrabold text-foreground">{t("orderSummary")}</h2>
-              <div className="mt-5 space-y-3 border-b border-border pb-4 text-sm">
+              <div className="mt-5 space-y-3 border-b border-border/70 pb-4 text-sm">
                 <div className="flex justify-between gap-3 text-muted-foreground">
                   <span>
                     {t("subtotal")} ({itemCount})
@@ -173,8 +157,15 @@ function CartPage() {
                 </span>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{t("cashOnDelivery")}</p>
-              <Button asChild size="lg" className="mt-5 h-12 w-full rounded-full font-bold">
-                <Link to="/checkout">{t("checkout")}</Link>
+              <Button
+                asChild
+                size="lg"
+                className="mt-5 h-12 w-full rounded-full bg-brand-deep font-bold text-white hover:bg-brand-deep/90"
+              >
+                <Link to="/checkout">
+                  {t("checkout")}
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                </Link>
               </Button>
               <Button asChild variant="ghost" className="mt-2 w-full rounded-full">
                 <Link to="/shop" search={{ category: undefined, q: undefined }}>

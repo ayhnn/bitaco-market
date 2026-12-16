@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Minus, Plus, ShoppingBag, Trash2, RotateCcw } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -8,9 +8,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formatIqd, resolveProductImage } from "@/data/products";
+import { formatIqd, maxProductQuantity, resolveProductImage } from "@/data/products";
 import { useCart } from "@/lib/cart";
-import { useI18n } from "@/lib/i18n";
+import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 
 export function CartDrawer() {
   const {
@@ -21,19 +21,33 @@ export function CartDrawer() {
     setIsOpen,
     updateQuantity,
     removeItem,
-    hasLastOrder,
-    repeatLastOrder,
+    clearCart,
   } = useCart();
-  const { locale, t } = useI18n();
+  const { locale, direction, t } = useI18n();
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetContent className="flex w-full flex-col p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border px-5 py-4 text-left">
-          <SheetTitle className="text-lg">
-            {t("yourCart")} ({itemCount})
-          </SheetTitle>
-          <SheetDescription>Cash on delivery in Duhok</SheetDescription>
+      <SheetContent
+        side={direction === "rtl" ? "left" : "right"}
+        className="flex w-full flex-col bg-white p-0 sm:max-w-md"
+      >
+        <SheetHeader className="border-b border-border/70 px-5 py-4 pe-12 text-start">
+          <div className="flex items-center justify-between gap-2">
+            <SheetTitle className="text-lg font-extrabold text-foreground">
+              {t("yourCart")} ({itemCount})
+            </SheetTitle>
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={clearCart}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-surface hover:text-destructive"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t("clearCart")}
+              </button>
+            )}
+          </div>
+          <SheetDescription className="text-xs">{t("cashOnDelivery")}</SheetDescription>
         </SheetHeader>
 
         {items.length === 0 ? (
@@ -41,103 +55,104 @@ export function CartDrawer() {
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-primary">
               <ShoppingBag className="h-6 w-6" />
             </div>
-            <h3 className="mt-4 text-lg font-semibold text-foreground">{t("emptyCart")}</h3>
+            <h3 className="mt-4 text-lg font-bold text-foreground">{t("emptyCart")}</h3>
             <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-              Add fresh produce, pantry staples, or household essentials to start your order.
+              {t("emptyCartDescription")}
             </p>
-            <Button asChild className="mt-6" onClick={() => setIsOpen(false)}>
+            <Button asChild className="mt-6 rounded-full px-6" onClick={() => setIsOpen(false)}>
               <Link to="/shop" search={{ category: undefined, q: undefined }}>
                 {t("browse")}
               </Link>
             </Button>
-            {hasLastOrder && (
-              <Button type="button" variant="outline" className="mt-2" onClick={repeatLastOrder}>
-                <RotateCcw className="h-4 w-4" />
-                {t("repeatOrder")}
-              </Button>
-            )}
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
-              {items.map(({ product, quantity }) => (
-                <li key={product.id} className="flex gap-4 py-4">
-                  <img
-                    src={resolveProductImage(product.image)}
-                    alt={product.name}
-                    width={816}
-                    height={816}
-                    loading="lazy"
-                    className="studio-product-image h-20 w-20 shrink-0 rounded-md border border-border bg-white object-contain p-1"
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">{product.name}</p>
-                        <p className="text-xs text-muted-foreground">{product.unit}</p>
+            <ul className="flex-1 divide-y divide-border/70 overflow-y-auto px-5">
+              {items.map(({ product, quantity }) => {
+                const displayName = localizeProductName(product.id, product.name, locale);
+                const displayUnit = localizeUnit(product.unit, locale);
+                return (
+                  <li key={product.id} className="flex items-center gap-3.5 py-4">
+                    <img
+                      src={resolveProductImage(product.image)}
+                      alt={displayName}
+                      width={160}
+                      height={160}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="h-20 w-20 shrink-0 rounded-xl bg-surface object-cover"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-foreground">
+                            {displayName}
+                          </p>
+                          <p className="mt-0.5 text-sm font-extrabold tabular-nums text-foreground">
+                            {formatIqd(product.priceIqd * quantity, locale)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(product.id)}
+                          aria-label={`${t("removeItem")} ${displayName}`}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-destructive"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(product.id)}
-                        aria-label={`Remove ${product.name}`}
-                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
 
-                    <div className="mt-auto flex items-center justify-between pt-3">
-                      <div className="inline-flex items-center rounded-md border border-border">
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(product.id, quantity - 1)}
-                          aria-label={`Decrease quantity of ${product.name}`}
-                          className="flex h-10 w-10 items-center justify-center text-foreground hover:bg-muted"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="w-8 text-center text-xs font-semibold tabular-nums">
-                          {quantity}
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center rounded-full border border-border bg-surface p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            aria-label={`${t("decreaseQuantity")}: ${displayName}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="w-7 text-center text-xs font-bold tabular-nums">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            disabled={quantity >= maxProductQuantity(product)}
+                            aria-label={`${t("increaseQuantity")}: ${displayName}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white disabled:opacity-40"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {displayUnit}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => updateQuantity(product.id, quantity + 1)}
-                          aria-label={`Increase quantity of ${product.name}`}
-                          className="flex h-10 w-10 items-center justify-center text-foreground hover:bg-muted"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
                       </div>
-                      <span className="text-sm font-semibold tabular-nums text-foreground">
-                        {formatIqd(product.priceIqd * quantity, locale)}
-                      </span>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
 
-            <div className="border-t border-border bg-surface px-5 py-4">
-              <div className="flex items-center justify-between text-base font-semibold text-foreground">
+            <div className="border-t border-border/70 bg-surface/70 px-5 py-4">
+              <div className="flex items-center justify-between text-base font-extrabold text-foreground">
                 <span>{t("subtotal")}</span>
                 <span className="tabular-nums">{formatIqd(subtotalIqd, locale)}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                Delivery fee to be confirmed · Cash on delivery only
+                {t("deliveryToConfirm")} · {t("cashOnDelivery")}
               </p>
-              {hasLastOrder && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-4 w-full"
-                  onClick={repeatLastOrder}
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  {t("repeatOrder")}
-                </Button>
-              )}
-              <Button asChild className="mt-4 w-full" size="lg" onClick={() => setIsOpen(false)}>
-                <Link to="/checkout">{t("checkout")}</Link>
+              <Button
+                asChild
+                className="mt-4 h-12 w-full rounded-full bg-brand-deep text-sm font-bold text-white shadow-sm hover:bg-brand-deep/90"
+                size="lg"
+                onClick={() => setIsOpen(false)}
+              >
+                <Link to="/checkout">
+                  {t("checkout")}
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                </Link>
               </Button>
             </div>
           </>

@@ -1,0 +1,526 @@
+import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_SETTINGS } from "@/lib/catalog-seed";
+
+export interface D1Meta {
+  changes?: number;
+  last_row_id?: number;
+}
+
+export interface D1Result<T = Record<string, unknown>> {
+  results: T[];
+  success: boolean;
+  meta: D1Meta;
+}
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
+  run<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
+  exec(query: string): Promise<{ count: number; duration: number }>;
+}
+
+export interface R2ObjectBody {
+  body: ReadableStream<Uint8Array> | Uint8Array | ArrayBuffer;
+  httpMetadata?: {
+    contentType?: string;
+    cacheControl?: string;
+  };
+  httpEtag?: string;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+export interface R2Bucket {
+  get(key: string): Promise<R2ObjectBody | null>;
+  put(
+    key: string,
+    value: ArrayBuffer | Uint8Array | ReadableStream | Blob | string,
+    options?: {
+      httpMetadata?: {
+        contentType?: string;
+        cacheControl?: string;
+      };
+    },
+  ): Promise<unknown>;
+  delete(keys: string | string[]): Promise<void>;
+}
+
+export interface CloudflareBindings {
+  DB?: D1Database;
+  BUCKET?: R2Bucket;
+  ADMIN_EMAILS?: string;
+  ADMIN_PASSWORD?: string;
+  ADMIN_SESSION_SECRET?: string;
+  PREVIEW_READ_ONLY?: string;
+}
+
+interface StorageLike<T> {
+  run<R>(store: T, callback: () => R): R;
+  getStore(): T | undefined;
+}
+
+function getBuiltinNodeModule<T>(specifier: string): T | null {
+  if (typeof process === "undefined") return null;
+  const proc = process as unknown as { getBuiltinModule?: (id: string) => T };
+  if (typeof proc.getBuiltinModule !== "function") return null;
+  try {
+    return proc.getBuiltinModule(specifier) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+let envStorage: StorageLike<CloudflareBindings> | null | undefined;
+let envStoragePromise: Promise<StorageLike<CloudflareBindings> | null> | undefined;
+let fallbackEnv: CloudflareBindings = {};
+
+async function resolveEnvStorage(): Promise<StorageLike<CloudflareBindings> | null> {
+  if (envStorage !== undefined) return envStorage;
+  if (!envStoragePromise) {
+    envStoragePromise = (async () => {
+      type AsyncHooksMod = {
+        AsyncLocalStorage?: new <T>() => StorageLike<T>;
+      };
+      const syncMod = getBuiltinNodeModule<AsyncHooksMod>("node:async_hooks");
+      if (syncMod?.AsyncLocalStorage) {
+        envStorage = new syncMod.AsyncLocalStorage<CloudflareBindings>();
+        return envStorage;
+      }
+      try {
+        const dynamicMod = (await import(
+          /* @vite-ignore */ ["node", "async_hooks"].join(":")
+        )) as AsyncHooksMod;
+        if (dynamicMod.AsyncLocalStorage) {
+          envStorage = new dynamicMod.AsyncLocalStorage<CloudflareBindings>();
+          return envStorage;
+        }
+      } catch {
+        // Fallback to single-request env binding below.
+      }
+      envStorage = null;
+      return null;
+    })();
+  }
+  return envStoragePromise;
+}
+
+export async function runWithCloudflareEnv<T>(env: unknown, fn: () => Promise<T> | T): Promise<T> {
+  const bindings = env && typeof env === "object" ? (env as CloudflareBindings) : {};
+  const storage = await resolveEnvStorage();
+  if (storage) {
+    return storage.run(bindings, fn);
+  }
+  const previous = fallbackEnv;
+  fallbackEnv = bindings;
+  try {
+    return await fn();
+  } finally {
+    fallbackEnv = previous;
+  }
+}
+
+export function getCloudflareEnv(): CloudflareBindings {
+  if (envStorage) {
+    return envStorage.getStore() ?? {};
+  }
+  return fallbackEnv;
+}
+
+export function getRuntimeEnvVar(name: keyof CloudflareBindings | string): string | undefined {
+  const bindings = getCloudflareEnv() as Record<string, unknown>;
+  const bound = bindings[name];
+  if (typeof bound === "string") return bound;
+  if (typeof process !== "undefined" && process.env) {
+    return process.env[name];
+  }
+  return undefined;
+}
+
+// Local Node.js 22 SQLite fallback implementing Cloudflare D1Database interface
+// when running outside Cloudflare Workers (e.g. local Vite dev or Vitest).
+let localDbPromise: Promise<D1Database> | undefined;
+let localR2Promise: Promise<R2Bucket> | undefined;
+
+async function loadNodeModule<T>(name: string): Promise<T> {
+  const specifier = `node:${name}`;
+  const syncMod = getBuiltinNodeModule<T>(specifier);
+  if (syncMod) return syncMod;
+  return (await import(/* @vite-ignore */ specifier)) as T;
+}
+
+async function getLocalD1Database(): Promise<D1Database> {
+  if (!localDbPromise) {
+    localDbPromise = (async () => {
+      type SqliteMod = {
+        DatabaseSync: new (path: string) => {
+          exec: (sql: string) => void;
+          prepare: (sql: string) => {
+            get: (...params: unknown[]) => unknown;
+            run: (...params: unknown[]) => { changes?: number; lastInsertRowid?: number };
+            all: (...params: unknown[]) => unknown[];
+          };
+        };
+      };
+      type FsPromisesMod = typeof import("node:fs/promises");
+      type PathMod = typeof import("node:path");
+
+      const [{ DatabaseSync }, fs, path] = await Promise.all([
+        loadNodeModule<SqliteMod>("sqlite"),
+        loadNodeModule<FsPromisesMod>("fs/promises"),
+        loadNodeModule<PathMod>("path"),
+      ]);
+      const dataDir = path.resolve(process.cwd(), ".data");
+      await fs.mkdir(dataDir, { recursive: true });
+      const dbPath = path.join(dataDir, "bitaco-d1.sqlite");
+      const sqlite = new DatabaseSync(dbPath);
+      sqlite.exec("PRAGMA foreign_keys = ON;");
+
+      const wrapStatement = (sql: string, params: unknown[] = []): D1PreparedStatement => ({
+        bind(...values: unknown[]) {
+          return wrapStatement(sql, values);
+        },
+        async first<T = Record<string, unknown>>(colName?: string) {
+          const stmt = sqlite.prepare(sql);
+          const row = stmt.get(...params) as Record<string, unknown> | undefined;
+          if (!row) return null;
+          if (colName) return (row[colName] as T) ?? null;
+          return row as T;
+        },
+        async run<T = Record<string, unknown>>() {
+          const stmt = sqlite.prepare(sql);
+          const info = stmt.run(...params);
+          return {
+            results: [] as T[],
+            success: true,
+            meta: {
+              changes: Number(info.changes ?? 0),
+              last_row_id: Number(info.lastInsertRowid ?? 0),
+            },
+          };
+        },
+        async all<T = Record<string, unknown>>() {
+          const stmt = sqlite.prepare(sql);
+          const rows = stmt.all(...params) as T[];
+          return {
+            results: rows,
+            success: true,
+            meta: {},
+          };
+        },
+      });
+
+      return {
+        prepare(query: string) {
+          return wrapStatement(query);
+        },
+        async batch<T = unknown>(statements: D1PreparedStatement[]) {
+          const results: D1Result<T>[] = [];
+          sqlite.exec("BEGIN");
+          try {
+            for (const stmt of statements) {
+              results.push(await stmt.all<T>());
+            }
+            sqlite.exec("COMMIT");
+            return results;
+          } catch (error) {
+            sqlite.exec("ROLLBACK");
+            throw error;
+          }
+        },
+        async exec(query: string) {
+          const start = Date.now();
+          sqlite.exec(query);
+          return { count: 1, duration: Date.now() - start };
+        },
+      };
+    })();
+  }
+  return localDbPromise;
+}
+
+function sanitizeR2Key(key: string): string {
+  const clean = key.replace(/^\/+/, "");
+  if (
+    !clean ||
+    clean.includes("..") ||
+    clean.includes("\\") ||
+    !/^[a-zA-Z0-9/_\-.]+$/.test(clean)
+  ) {
+    throw new Error("Invalid object key.");
+  }
+  return clean;
+}
+
+async function getLocalR2Bucket(): Promise<R2Bucket> {
+  if (!localR2Promise) {
+    localR2Promise = (async () => {
+      type FsPromisesMod = typeof import("node:fs/promises");
+      type PathMod = typeof import("node:path");
+      const [fs, path] = await Promise.all([
+        loadNodeModule<FsPromisesMod>("fs/promises"),
+        loadNodeModule<PathMod>("path"),
+      ]);
+      const baseDir = path.resolve(process.cwd(), ".data", "r2");
+      await fs.mkdir(baseDir, { recursive: true });
+
+      const resolveSafePath = (key: string) => {
+        const clean = sanitizeR2Key(key);
+        const resolved = path.resolve(baseDir, clean);
+        if (!resolved.startsWith(baseDir + path.sep)) {
+          throw new Error("Invalid storage path.");
+        }
+        return resolved;
+      };
+
+      return {
+        async get(key: string): Promise<R2ObjectBody | null> {
+          const target = resolveSafePath(key);
+          try {
+            const bytes = await fs.readFile(target);
+            let contentType = "application/octet-stream";
+            try {
+              const metaRaw = await fs.readFile(`${target}.meta.json`, "utf8");
+              const meta = JSON.parse(metaRaw) as { contentType?: string };
+              if (meta.contentType) contentType = meta.contentType;
+            } catch {
+              if (key.endsWith(".webp")) contentType = "image/webp";
+              else if (key.endsWith(".png")) contentType = "image/png";
+              else if (key.endsWith(".jpg") || key.endsWith(".jpeg")) contentType = "image/jpeg";
+            }
+            return {
+              body: new Uint8Array(bytes),
+              httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" },
+              async arrayBuffer() {
+                return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+              },
+            };
+          } catch {
+            return null;
+          }
+        },
+        async put(key, value, options) {
+          const target = resolveSafePath(key);
+          await fs.mkdir(path.dirname(target), { recursive: true });
+          let buffer: Uint8Array;
+          if (typeof value === "string") {
+            buffer = new TextEncoder().encode(value);
+          } else if (value instanceof Uint8Array) {
+            buffer = value;
+          } else if (value instanceof ArrayBuffer) {
+            buffer = new Uint8Array(value);
+          } else if (value instanceof Blob) {
+            buffer = new Uint8Array(await value.arrayBuffer());
+          } else {
+            buffer = new Uint8Array(await new Response(value).arrayBuffer());
+          }
+          await fs.writeFile(target, buffer);
+          if (options?.httpMetadata) {
+            await fs.writeFile(`${target}.meta.json`, JSON.stringify(options.httpMetadata), "utf8");
+          }
+          return { key };
+        },
+        async delete(keys) {
+          const list = Array.isArray(keys) ? keys : [keys];
+          for (const key of list) {
+            try {
+              const target = resolveSafePath(key);
+              await fs.rm(target, { force: true });
+              await fs.rm(`${target}.meta.json`, { force: true });
+            } catch {
+              // Ignore missing keys during cleanup.
+            }
+          }
+        },
+      };
+    })();
+  }
+  return localR2Promise;
+}
+
+const initializedDatabases = new WeakSet<object>();
+
+const SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS categories (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL DEFAULT '',
+    image TEXT NOT NULL DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    price_iqd INTEGER NOT NULL CHECK (price_iqd >= 0),
+    original_price_iqd INTEGER CHECK (original_price_iqd IS NULL OR original_price_iqd >= price_iqd),
+    description TEXT NOT NULL DEFAULT '',
+    image TEXT NOT NULL DEFAULT '',
+    available INTEGER NOT NULL DEFAULT 1,
+    stock_quantity INTEGER CHECK (stock_quantity IS NULL OR stock_quantity >= 0),
+    featured INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_category_id_idx ON products (category_id)`,
+  `CREATE INDEX IF NOT EXISTS products_catalog_order_idx ON products (sort_order, name)`,
+  `CREATE TABLE IF NOT EXISTS store_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    whatsapp_number TEXT NOT NULL DEFAULT '9647507932851',
+    delivery_fee_iqd INTEGER CHECK (delivery_fee_iqd IS NULL OR delivery_fee_iqd >= 0),
+    delivery_zones TEXT NOT NULL DEFAULT 'Duhok city neighborhoods',
+    minimum_order_iqd INTEGER NOT NULL DEFAULT 0 CHECK (minimum_order_iqd >= 0),
+    delivery_window TEXT NOT NULL DEFAULT 'Same-day local delivery',
+    store_phone TEXT NOT NULL DEFAULT '+964 750 793 2851',
+    store_address TEXT NOT NULL DEFAULT 'Duhok, Kurdistan Region, Iraq',
+    opening_hours TEXT NOT NULL DEFAULT 'Daily, 8:00 AM - 11:00 PM',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS admin_credentials (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+];
+
+async function ensureD1Initialized(db: D1Database): Promise<void> {
+  if (initializedDatabases.has(db)) return;
+
+  for (const sql of SCHEMA_STATEMENTS) {
+    await db.prepare(sql).run();
+  }
+
+  const categoryCount = await db
+    .prepare("SELECT COUNT(*) as total FROM categories")
+    .first<{ total: number }>();
+
+  if (!categoryCount || Number(categoryCount.total) === 0) {
+    const seedStatements: D1PreparedStatement[] = [];
+    for (const category of SEED_CATEGORIES) {
+      seedStatements.push(
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO categories (id, name, description, image, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?)",
+          )
+          .bind(
+            category.id,
+            category.name,
+            category.description,
+            category.image,
+            category.sortOrder,
+            category.isActive ? 1 : 0,
+          ),
+      );
+    }
+    for (const product of SEED_PRODUCTS) {
+      seedStatements.push(
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO products (
+              id, category_id, name, unit, price_iqd, original_price_iqd,
+              description, image, available, stock_quantity, featured, sort_order
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            product.id,
+            product.categoryId,
+            product.name,
+            product.unit,
+            product.priceIqd,
+            product.originalPriceIqd ?? null,
+            product.description,
+            product.image,
+            product.available ? 1 : 0,
+            product.stockQuantity,
+            product.featured ? 1 : 0,
+            product.sortOrder,
+          ),
+      );
+    }
+    seedStatements.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO store_settings (
+            id, whatsapp_number, delivery_fee_iqd, delivery_zones, minimum_order_iqd,
+            delivery_window, store_phone, store_address, opening_hours
+          ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          SEED_SETTINGS.whatsappNumber,
+          SEED_SETTINGS.deliveryFeeIqd,
+          SEED_SETTINGS.deliveryZones,
+          SEED_SETTINGS.minimumOrderIqd,
+          SEED_SETTINGS.deliveryWindow,
+          SEED_SETTINGS.storePhone,
+          SEED_SETTINGS.storeAddress,
+          SEED_SETTINGS.openingHours,
+        ),
+    );
+    await db.batch(seedStatements);
+  } else {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO store_settings (
+          id, whatsapp_number, delivery_fee_iqd, delivery_zones, minimum_order_iqd,
+          delivery_window, store_phone, store_address, opening_hours
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        SEED_SETTINGS.whatsappNumber,
+        SEED_SETTINGS.deliveryFeeIqd,
+        SEED_SETTINGS.deliveryZones,
+        SEED_SETTINGS.minimumOrderIqd,
+        SEED_SETTINGS.deliveryWindow,
+        SEED_SETTINGS.storePhone,
+        SEED_SETTINGS.storeAddress,
+        SEED_SETTINGS.openingHours,
+      )
+      .run();
+  }
+
+  initializedDatabases.add(db);
+}
+
+export async function getD1(): Promise<D1Database> {
+  const boundDb = getCloudflareEnv().DB;
+  const db = boundDb ?? (await getLocalD1Database());
+  await ensureD1Initialized(db);
+  return db;
+}
+
+export async function getR2(): Promise<R2Bucket> {
+  const boundBucket = getCloudflareEnv().BUCKET;
+  return boundBucket ?? (await getLocalR2Bucket());
+}
+
+export function sanitizeImageObjectKey(key: string): string {
+  return sanitizeR2Key(key);
+}
+
+export function formatR2PublicUrl(path: string): string {
+  if (!path) return "";
+  if (
+    path.startsWith("local:") ||
+    path.startsWith("https://") ||
+    path.startsWith("http://") ||
+    path.startsWith("/api/images/")
+  ) {
+    return path;
+  }
+  const encoded = path
+    .replace(/^\/+/, "")
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `/api/images/${encoded}`;
+}

@@ -1,6 +1,5 @@
-import { Heart, Plus } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import {
   formatIqd,
   getDiscountPercentage,
@@ -10,7 +9,7 @@ import {
 } from "@/data/products";
 import { useCartActions } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
-import { useI18n } from "@/lib/i18n";
+import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 import { useFavorites } from "@/lib/favorites";
 
 interface ProductCardProps {
@@ -25,79 +24,81 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
   const favorite = isFavorite(product.id);
   const orderable = isProductOrderable(product);
   const discountPercentage = getDiscountPercentage(product);
+  const displayName = localizeProductName(product.id, product.name, locale);
+  const displayUnit = localizeUnit(product.unit, locale);
 
   const handleQuickAdd = () => {
     addItem(product, 1);
-    toast.success(`${product.name} · ${t("addToCart")}`);
+    toast.success(`${displayName} · ${t("addToCart")}`);
   };
 
   return (
-    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-      <button
-        type="button"
-        onClick={() => onSelect(product)}
-        className="relative aspect-square w-full overflow-hidden bg-white text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={"View details for " + product.name}
-      >
-        <ProductImage
-          src={resolveProductImage(product.image)}
-          alt={product.name + " (" + product.unit + ")"}
-          loading="lazy"
-          className="studio-product-image h-full w-full object-contain p-3 sm:p-4"
-        />
-      </button>
-      {discountPercentage !== null && (
-        <span className="absolute start-2 top-2 rounded-full bg-primary px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm">
-          -{discountPercentage}%
-        </span>
-      )}
-      <button
-        type="button"
-        onClick={() => toggleFavorite(product.id)}
-        aria-label={`${favorite ? t("removeFavorite") : t("addFavorite")} ${product.name}`}
-        aria-pressed={favorite}
-        className="absolute end-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-border/70 bg-white/95 text-primary shadow-sm transition-colors hover:bg-white"
-      >
-        <Heart className={`h-5 w-5 ${favorite ? "fill-current" : ""}`} />
-      </button>
-
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">
-          {product.category}
-        </p>
+    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md">
+      <div className="relative aspect-square w-full overflow-hidden bg-surface">
         <button
           type="button"
           onClick={() => onSelect(product)}
-          className="mt-1 line-clamp-2 min-h-10 text-start text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:text-base"
+          className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`${t("viewDetailsFor")} ${displayName}`}
         >
-          {product.name}
+          <ProductImage
+            src={resolveProductImage(product.image)}
+            alt={`${displayName} (${displayUnit})`}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
         </button>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{product.unit}</p>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-          <div className="min-w-0">
-            <span className="block text-sm font-extrabold tabular-nums text-primary sm:text-base">
+        {discountPercentage !== null && (
+          <span className="absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
+            -{discountPercentage}%
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={() => toggleFavorite(product.id)}
+          aria-label={`${favorite ? t("removeFavorite") : t("addFavorite")}: ${displayName}`}
+          aria-pressed={favorite}
+          className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:text-primary"
+        >
+          <Heart className={`h-4 w-4 ${favorite ? "fill-primary text-primary" : ""}`} />
+        </button>
+      </div>
+
+      <div className="flex flex-1 flex-col p-3">
+        <button
+          type="button"
+          onClick={() => onSelect(product)}
+          className="line-clamp-2 min-h-10 text-start text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+        >
+          {displayName}
+        </button>
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">{displayUnit}</p>
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
+            <span className="text-base font-extrabold tabular-nums text-foreground">
               {formatIqd(product.priceIqd, locale)}
             </span>
             {discountPercentage !== null && (
-              <del className="mt-0.5 block text-[11px] font-medium tabular-nums text-muted-foreground">
+              <del className="text-xs font-medium tabular-nums text-muted-foreground">
                 {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)}
               </del>
             )}
           </div>
+
           {orderable ? (
-            <Button
+            <button
               type="button"
-              size="sm"
               onClick={handleQuickAdd}
-              className="h-10 gap-1.5 rounded-full px-3"
-              aria-label={"Add " + product.name + " to cart"}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`${t("addItemToCart")}: ${displayName}`}
             >
-              <Plus className="h-3.5 w-3.5" />
-              {t("add")}
-            </Button>
+              <ShoppingCart className="h-4 w-4" />
+            </button>
           ) : (
-            <span className="rounded-full bg-muted px-2.5 py-2 text-[10px] font-bold text-muted-foreground">
+            <span className="text-[11px] font-semibold text-muted-foreground">
               {t("unavailable")}
             </span>
           )}

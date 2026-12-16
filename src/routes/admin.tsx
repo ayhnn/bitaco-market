@@ -14,15 +14,19 @@ import {
   type StoreSettings,
 } from "@/data/products";
 import {
-  claimAdminAccess,
   deleteCategory,
   deleteProduct,
+  deleteR2ImageObjects,
   getAdminData,
+  getAdminSetup,
   saveCategory,
   saveProduct,
   saveSettings,
+  setupAdminCredentials,
+  signInAdmin,
+  updateProductImagePath,
 } from "@/lib/admin.functions";
-import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { getAdminToken, setAdminToken, uploadAdminImage } from "@/lib/admin-session";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
 import { normalizeProductImage } from "@/lib/image-processing";
@@ -73,9 +77,7 @@ function messageOf(error: unknown) {
 
 function adminImagePreview(value: string) {
   if (!value) return "";
-  if (value.startsWith("local:")) return resolveProductImage(value);
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  return supabase.storage.from("product-images").getPublicUrl(value).data.publicUrl;
+  return resolveProductImage(value);
 }
 
 function AdminPage() {
@@ -105,12 +107,10 @@ function AdminPage() {
     }
   }, [productDraft]);
 
+  const [setupMode, setSetupMode] = useState<"env" | "claimed" | "unclaimed">("env");
+
   const refreshAdminData = useCallback(async () => {
-    let result = await getAdminData();
-    if (!result.isAdmin) {
-      await claimAdminAccess();
-      result = await getAdminData();
-    }
+    const result = await getAdminData();
     if (!result.isAdmin || !result.settings) {
       throw new Error("This account does not have administrator access.");
     }
@@ -121,28 +121,23 @@ function AdminPage() {
   useEffect(() => {
     let active = true;
     Promise.resolve()
-      .then(() => supabase.auth.getSession())
-      .then(async ({ data, error }) => {
+      .then(async () => {
+        const status = await getAdminSetup();
         if (!active) return;
-        if (error) {
-          setAuthError(error.message);
-          setLoading(false);
-          return;
+        setSetupMode(status.mode);
+        if (status.allowedEmailHint) {
+          setEmail((prev) => prev || status.allowedEmailHint || "");
         }
-        if (data.session?.user.email) {
-          setEmail(data.session.user.email);
-          try {
-            await refreshAdminData();
-          } catch (loadError) {
-            if (active) setAuthError(messageOf(loadError));
-          }
+        if (getAdminToken()) {
+          await refreshAdminData();
         }
-        if (active) setLoading(false);
       })
       .catch((sessionError) => {
         if (!active) return;
         setAuthError(messageOf(sessionError));
-        setLoading(false);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
@@ -154,12 +149,17 @@ function AdminPage() {
     setBusy(true);
     setAuthError("");
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) throw error;
+      const result =
+        setupMode === "unclaimed"
+          ? await setupAdminCredentials({ data: { email: email.trim(), password } })
+          : await signInAdmin({ data: { email: email.trim(), password } });
+      setAdminToken(result.token);
+      setSetupMode(setupMode === "unclaimed" ? "claimed" : setupMode);
       await refreshAdminData();
       setPassword("");
       toast.success("Administrator session started.");
     } catch (error) {
+      setAdminToken(null);
       setAuthError(messageOf(error));
     } finally {
       setBusy(false);
@@ -167,15 +167,13 @@ function AdminPage() {
     }
   };
 
-  const handleLogout = async () => {
-    setBusy(true);
-    const { error } = await supabase.auth.signOut();
+  const handleLogout = () => {
+    setAdminToken(null);
     setAdminData(null);
     setProductDraft(null);
     setCategoryDraft(null);
     setPassword("");
-    setAuthError(error?.message ?? "");
-    setBusy(false);
+    setAuthError("");
   };
 
   const saveProductDraft = async (event: FormEvent<HTMLFormElement>) => {
@@ -256,27 +254,8 @@ function AdminPage() {
   const standardizeStoredProductImages = async () => {
     if (studioBusy || previewReadOnly || !adminData) return;
 
-    const storedProducts: Array<{ id: string; image: string }> = [];
-    let scannedProducts = 0;
-    try {
-      for (let offset = 0; ; offset += 500) {
-        const { data, error } = await supabase
-          .from("products")
-          .select("id, image")
-          .order("id")
-          .range(offset, offset + 499);
-        if (error) throw error;
-        const page = data ?? [];
-        scannedProducts += page.length;
-        storedProducts.push(...page.filter((product) => Boolean(product.image)));
-        if (page.length < 500) break;
-      }
-    } catch (error) {
-      toast.error(messageOf(error));
-      return;
-    }
-
-    const skipped = scannedProducts - storedProducts.length;
+    const storedProducts = adminData.products.filter((product) => Boolean(product.image));
+    const skipped = adminData.products.length - storedProducts.length;
 
     if (storedProducts.length === 0) {
       toast.info("No product photos were found to process.");
@@ -287,48 +266,34 @@ function AdminPage() {
     setBusy(true);
     setStudioTotal(storedProducts.length);
     setStudioProgress(`0/${storedProducts.length}`);
-    const storage = supabase.storage.from("product-images");
     let completed = 0;
     let failed = 0;
 
     try {
       for (let index = 0; index < storedProducts.length; index += 1) {
         const product = storedProducts[index];
-        if (!product)
+        if (!product) {
           throw new Error("The product list changed while photos were being processed.");
+        }
         try {
-          let sourceImage: Blob;
-          if (product.image.startsWith("local:")) {
-            const response = await fetch(resolveProductImage(product.image));
-            if (!response.ok) throw new Error("Local product photo could not be downloaded.");
-            sourceImage = await response.blob();
-          } else if (product.image.startsWith("https://") || product.image.startsWith("http://")) {
-            const response = await fetch(product.image);
-            if (!response.ok) throw new Error("Remote product photo could not be downloaded.");
-            sourceImage = await response.blob();
-          } else {
-            const { data, error } = await storage.download(product.image);
-            if (error || !data) throw error ?? new Error("Photo could not be downloaded.");
-            sourceImage = data;
-          }
+          const response = await fetch(resolveProductImage(product.image));
+          if (!response.ok) throw new Error("Product photo could not be downloaded.");
+          const sourceImage = await response.blob();
 
           const processed = await normalizeProductImage(sourceImage, {
             removeBackground: studioRemoveBackground,
           });
-          const newPath = `products/studio/${product.id}-${crypto.randomUUID()}.${processed.extension}`;
-          const { error: uploadError } = await storage.upload(newPath, processed.blob, {
-            cacheControl: "31536000",
-            contentType: processed.contentType,
-            upsert: false,
+          const uploaded = await uploadAdminImage({
+            blob: processed.blob,
+            folder: "products/studio",
+            filename: `${product.id}-${crypto.randomUUID().slice(0, 8)}`,
+            extension: processed.extension,
           });
-          if (uploadError) throw uploadError;
 
-          const { error: updateError } = await supabase
-            .from("products")
-            .update({ image: newPath })
-            .eq("id", product.id);
-          if (updateError) {
-            await storage.remove([newPath]);
+          try {
+            await updateProductImagePath({ data: { id: product.id, image: uploaded.key } });
+          } catch (updateError) {
+            await deleteR2ImageObjects({ data: { keys: [uploaded.key] } }).catch(() => undefined);
             throw updateError;
           }
 
@@ -372,19 +337,10 @@ function AdminPage() {
           </p>
           <h1 className="mt-2 text-2xl font-bold text-foreground">Store administration</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in with the administrator account to manage products, categories, and delivery
-            settings.
+            {setupMode === "unclaimed"
+              ? "Create the initial administrator email and password to manage products, categories, and delivery settings."
+              : "Sign in with the administrator account to manage products, categories, and delivery settings."}
           </p>
-          {!isSupabaseConfigured() && (
-            <p
-              role="status"
-              className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
-            >
-              Supabase credentials are not configured for this preview. Storefront browsing works
-              with the built-in catalog; set <code>VITE_SUPABASE_URL</code> and{" "}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to enable admin sign-in.
-            </p>
-          )}
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="admin-email">Email</Label>
@@ -399,13 +355,16 @@ function AdminPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="admin-password">Password</Label>
+              <Label htmlFor="admin-password">
+                {setupMode === "unclaimed" ? "Create password (min 8 characters)" : "Password"}
+              </Label>
               <Input
                 id="admin-password"
                 name="password"
                 type="password"
-                autoComplete="current-password"
+                autoComplete={setupMode === "unclaimed" ? "new-password" : "current-password"}
                 required
+                minLength={setupMode === "unclaimed" ? 8 : 1}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
@@ -416,12 +375,18 @@ function AdminPage() {
               </p>
             )}
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Signing in…" : "Sign in"}
+              {busy
+                ? setupMode === "unclaimed"
+                  ? "Creating admin account…"
+                  : "Signing in…"
+                : setupMode === "unclaimed"
+                  ? "Set up administrator"
+                  : "Sign in"}
             </Button>
           </form>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Administrator access is restricted by the server-side ADMIN_EMAILS allowlist. Public
-            visitors cannot edit store data.
+            Administrator access is protected by signed server-side credentials and Cloudflare D1.
+            Public visitors cannot edit store data.
           </p>
         </div>
       </main>
@@ -616,7 +581,7 @@ function AdminPage() {
                         <img
                           src={adminImagePreview(product.image)}
                           alt=""
-                          className="h-12 w-12 rounded-md border border-border bg-white object-contain p-1"
+                          className="h-12 w-12 rounded-md object-cover"
                         />
                       ) : (
                         <div

@@ -11,6 +11,14 @@ import teaImg from "@/assets/prod-tea.jpg";
 import coffeeImg from "@/assets/prod-coffee.jpg";
 import dishSoapImg from "@/assets/prod-dish-soap.jpg";
 import paperTowelsImg from "@/assets/prod-paper-towels.jpg";
+import redApplesImg from "@/assets/images/prod_red_apples_1797439065487.jpg";
+import brownEggsImg from "@/assets/images/prod_brown_eggs_1797439066237.jpg";
+import whiteChickpeasImg from "@/assets/images/prod_white_chickpeas_1797439067898.jpg";
+import freshMilkImg from "@/assets/images/prod_fresh_milk_1797439068019.jpg";
+import halloumiCheeseImg from "@/assets/images/prod_halloumi_cheese_1797439068576.jpg";
+import mountainHoneyImg from "@/assets/images/prod_mountain_honey_1797439069372.jpg";
+import romaineLettuceImg from "@/assets/prod-romaine-lettuce.jpg";
+import bellPeppersImg from "@/assets/prod-bell-peppers.jpg";
 
 export interface Category {
   id: string;
@@ -67,13 +75,36 @@ const LOCAL_IMAGES: Record<string, string> = {
   "prod-coffee.jpg": coffeeImg,
   "prod-dish-soap.jpg": dishSoapImg,
   "prod-paper-towels.jpg": paperTowelsImg,
+  "prod-red-apples.jpg": redApplesImg,
+  "prod-brown-eggs.jpg": brownEggsImg,
+  "prod-white-chickpeas.jpg": whiteChickpeasImg,
+  "prod-fresh-milk.jpg": freshMilkImg,
+  "prod-halloumi-cheese.jpg": halloumiCheeseImg,
+  "prod-mountain-honey.jpg": mountainHoneyImg,
+  "prod-romaine-lettuce.jpg": romaineLettuceImg,
+  "prod-bell-peppers.jpg": bellPeppersImg,
 };
 
 export function resolveProductImage(image: string): string {
+  if (!image) return heroMarketImg;
   if (image.startsWith("local:")) {
     return LOCAL_IMAGES[image.slice(6)] ?? heroMarketImg;
   }
-  return image || heroMarketImg;
+  if (
+    image.startsWith("http://") ||
+    image.startsWith("https://") ||
+    image.startsWith("/") ||
+    image.startsWith("data:") ||
+    image.startsWith("blob:")
+  ) {
+    return image;
+  }
+  const encoded = image
+    .replace(/^\/+/, "")
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `/api/images/${encoded}`;
 }
 
 export function formatIqd(amount: number, locale: "en" | "ku" | "ar" = "en"): string {

@@ -1,10 +1,8 @@
 import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
-  dialect: "postgresql",
+  dialect: "sqlite",
+  driver: "d1-http",
   schema: "./drizzle/schema.ts",
-  out: "./drizzle/migrations",
-  dbCredentials: {
-    url: process.env["LOVABLE_DB_MIGRATION_URL"] ?? "",
-  },
+  out: "./d1/migrations",
 });

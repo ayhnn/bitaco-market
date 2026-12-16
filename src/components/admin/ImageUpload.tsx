@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { resolveProductImage } from "@/data/products";
-import { supabase } from "@/integrations/supabase/client";
+import { uploadAdminImage } from "@/lib/admin-session";
 import { normalizeImage, normalizeProductImage } from "@/lib/image-processing";
 
 interface ImageUploadProps {
@@ -28,9 +28,7 @@ const DEFAULT_REVIEW_OPTIONS: ReviewOptions = { scale: 100, offsetX: 0, offsetY:
 
 function getPreviewUrl(value: string) {
   if (!value) return "";
-  if (value.startsWith("local:")) return resolveProductImage(value);
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  return supabase.storage.from("product-images").getPublicUrl(value).data.publicUrl;
+  return resolveProductImage(value);
 }
 
 export function ImageUpload({
@@ -140,19 +138,13 @@ export function ImageUpload({
     setUploading(true);
 
     try {
-      const safeFolder = "categories";
-      const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
-      const uploadFolder = previewReadOnly ? "preview/" + safeFolder : safeFolder;
       const processed = await normalizeImage(file);
-      const path = uploadFolder + "/" + crypto.randomUUID() + "." + processed.extension;
-      const { error } = await supabase.storage.from("product-images").upload(path, processed.blob, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: processed.contentType,
+      const uploaded = await uploadAdminImage({
+        blob: processed.blob,
+        folder: "categories",
+        extension: processed.extension,
       });
-
-      if (error) throw error;
-      onChange(path);
+      onChange(uploaded.key);
       toast.success("Image uploaded.");
     } catch (error) {
       setPreview(getPreviewUrl(value));
@@ -168,17 +160,12 @@ export function ImageUpload({
 
     setUploading(true);
     try {
-      const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
-      const uploadFolder = previewReadOnly ? "preview/products" : "products";
-      const path = uploadFolder + "/" + crypto.randomUUID() + ".webp";
-      const { error } = await supabase.storage.from("product-images").upload(path, reviewBlob, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: "image/webp",
+      const uploaded = await uploadAdminImage({
+        blob: reviewBlob,
+        folder: "products",
+        extension: "webp",
       });
-
-      if (error) throw error;
-      onChange(path);
+      onChange(uploaded.key);
       setReviewFile(null);
       setReviewBlob(null);
       toast.success("Reviewed product photo uploaded.");
@@ -221,7 +208,7 @@ export function ImageUpload({
             <img
               src={preview}
               alt="Selected image preview"
-              className={`h-full w-full ${folder === "products" ? "bg-white object-contain p-2" : "object-cover"}`}
+              className="h-full w-full object-cover"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -308,12 +295,12 @@ export function ImageUpload({
               The preview shows the exact 800 × 800 WebP that will be uploaded.
             </p>
           </div>
-          <div className="mx-auto flex aspect-square w-full max-w-56 items-center justify-center overflow-hidden rounded-md border border-border bg-white">
+          <div className="mx-auto flex aspect-square w-full max-w-56 items-center justify-center overflow-hidden rounded-xl bg-muted">
             {reviewPreview ? (
               <img
                 src={reviewPreview}
                 alt="Processed product image preview"
-                className="h-full w-full"
+                className="h-full w-full object-cover"
               />
             ) : (
               <p className="px-4 text-center text-sm text-muted-foreground">

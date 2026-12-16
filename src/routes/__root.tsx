@@ -16,24 +16,23 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { SiteFooter, SiteHeader } from "@/components/Layout";
 import { Toaster } from "@/components/ui/sonner";
 import { CartProvider } from "@/lib/cart";
-import { I18nProvider } from "@/lib/i18n";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 import { FavoritesProvider } from "@/lib/favorites";
 
-function NotFoundComponent() {
+function NotFoundView() {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("notFoundTitle")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("notFoundDescription")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("goHome")}
           </Link>
         </div>
       </div>
@@ -41,22 +40,24 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
-  useEffect(() => {
-    reportClientError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+function NotFoundComponent() {
+  return (
+    <I18nProvider>
+      <NotFoundView />
+    </I18nProvider>
+  );
+}
 
+function ErrorView({ reset }: { reset: () => void }) {
+  const { t } = useI18n();
+  const router = useRouter();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {t("pageErrorTitle")}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("pageErrorDescription")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -65,17 +66,30 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("tryAgain")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("goHome")}
           </a>
         </div>
       </div>
     </div>
+  );
+}
+
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  console.error(error);
+  useEffect(() => {
+    reportClientError(error, { boundary: "tanstack_root_error_component" });
+  }, [error]);
+
+  return (
+    <I18nProvider>
+      <ErrorView reset={reset} />
+    </I18nProvider>
   );
 }
 
@@ -143,7 +157,7 @@ function RootComponent() {
           <FavoritesProvider>
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
-              <main className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] xl:pb-0">
+              <main className="flex-1 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
                 <Outlet />
               </main>
               <SiteFooter />

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import type { Product } from "@/data/products";
 import { useStorefront } from "@/lib/catalog";
 import { matchesCatalogSearch } from "@/lib/catalog-search";
-import { useI18n } from "@/lib/i18n";
+import { localizeCategoryName, useI18n } from "@/lib/i18n";
 
 const shopSearchSchema = z.object({ category: z.string().optional(), q: z.string().optional() });
 
@@ -100,8 +100,8 @@ function ShopPage() {
 
         <div
           role="tablist"
-          aria-label="Product categories"
-          className="sticky top-[7.5rem] z-30 -mx-4 mt-4 flex gap-2 overflow-x-auto border-y border-border bg-background/95 px-4 py-2 backdrop-blur md:top-[4.25rem] sm:mx-0 sm:rounded-full sm:border-0 sm:bg-transparent sm:px-0 sm:py-0"
+          aria-label={t("productCategories")}
+          className="sticky top-[7.75rem] z-30 -mx-4 mt-4 flex gap-2 overflow-x-auto border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-full sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 md:top-[4.25rem]"
         >
           <Button
             type="button"
@@ -125,7 +125,7 @@ function ShopPage() {
               className="min-h-10 shrink-0 rounded-full"
               onClick={() => setCategory(item.id)}
             >
-              {item.name}
+              {localizeCategoryName(item.id, item.name, locale)}
             </Button>
           ))}
         </div>
@@ -147,7 +147,7 @@ function ShopPage() {
             </Button>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3.5 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
             ))}
@@ -155,7 +155,12 @@ function ShopPage() {
         )}
       </div>
 
-      <ProductDetailDialog product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      <ProductDetailDialog
+        product={selectedProduct}
+        relatedProducts={data.products}
+        onSelectProduct={setSelectedProduct}
+        onClose={() => setSelectedProduct(null)}
+      />
     </div>
   );
 }

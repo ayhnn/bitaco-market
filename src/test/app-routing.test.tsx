@@ -15,9 +15,25 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/cart", "/favorites", "/account"] as const)("matches %s", (path) => {
+  it.each([
+    "/shop",
+    "/cart",
+    "/favorites",
+    "/checkout",
+    "/delivery",
+    "/about",
+    "/contact",
+    "/admin",
+  ] as const)("matches %s", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
     expect(router.matchRoutes(path).at(-1)?.routeId).toBe(path);
+  });
+
+  it("does not match removed /account route", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/account");
+
+    expect(matches.some((match) => match.routeId === ("/account" as never))).toBe(false);
   });
 });

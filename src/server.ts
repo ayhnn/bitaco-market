@@ -1,5 +1,12 @@
 import "./lib/error-capture";
 
+import { extractBearerToken, verifyAdminToken } from "./lib/admin-auth.server";
+import {
+  getR2,
+  getRuntimeEnvVar,
+  runWithCloudflareEnv,
+  sanitizeImageObjectKey,
+} from "./lib/cloudflare.server";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -16,6 +23,117 @@ async function getServerEntry(): Promise<ServerEntry> {
     );
   }
   return serverEntryPromise;
+}
+
+const MAX_R2_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_UPLOAD_MIME_TYPES = new Map<string, string>([
+  ["image/webp", "webp"],
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+]);
+
+async function handleApiRoutes(request: Request): Promise<Response | null> {
+  const url = new URL(request.url);
+  const { pathname } = url;
+
+  if (
+    pathname.startsWith("/api/images/") &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    const rawKey = pathname.slice("/api/images/".length);
+    let key: string;
+    try {
+      key = sanitizeImageObjectKey(decodeURIComponent(rawKey));
+    } catch {
+      return new Response("Invalid image path", { status: 400 });
+    }
+
+    const bucket = await getR2();
+    const obj = await bucket.get(key);
+    if (!obj) {
+      return new Response("Not found", { status: 404 });
+    }
+
+    const headers = new Headers();
+    headers.set("content-type", obj.httpMetadata?.contentType ?? "image/webp");
+    headers.set(
+      "cache-control",
+      obj.httpMetadata?.cacheControl ?? "public, max-age=31536000, immutable",
+    );
+    headers.set("x-content-type-options", "nosniff");
+    if (request.method === "HEAD") {
+      return new Response(null, { status: 200, headers });
+    }
+    const buffer = await obj.arrayBuffer();
+    return new Response(buffer, { status: 200, headers });
+  }
+
+  if (pathname === "/api/admin/upload" && request.method === "POST") {
+    const token = extractBearerToken(request.headers.get("authorization"));
+    const session = await verifyAdminToken(token);
+    if (!session) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      return Response.json(
+        { error: "This preview is read-only. Uploads are disabled." },
+        { status: 403 },
+      );
+    }
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return Response.json({ error: "Invalid multipart form payload." }, { status: 400 });
+    }
+
+    const file = formData.get("file");
+    const folderInput = String(formData.get("folder") ?? "products");
+    const customNameInput = String(formData.get("filename") ?? "").trim();
+
+    if (!(file instanceof File)) {
+      return Response.json({ error: "Image file is required." }, { status: 400 });
+    }
+    if (file.size === 0 || file.size > MAX_R2_IMAGE_BYTES) {
+      return Response.json({ error: "Image must be between 1 byte and 5 MB." }, { status: 400 });
+    }
+
+    const ext = ALLOWED_UPLOAD_MIME_TYPES.get(file.type);
+    if (!ext) {
+      return Response.json(
+        { error: "Only WebP, JPEG, or PNG images are accepted." },
+        { status: 415 },
+      );
+    }
+
+    const folder =
+      folderInput === "categories"
+        ? "categories"
+        : folderInput === "products/studio"
+          ? "products/studio"
+          : folderInput === "products/imported"
+            ? "products/imported"
+            : "products";
+
+    const safeBaseName =
+      customNameInput && /^[a-z0-9-]+$/i.test(customNameInput)
+        ? customNameInput.toLowerCase()
+        : crypto.randomUUID();
+    const key = sanitizeImageObjectKey(`${folder}/${safeBaseName}.${ext}`);
+
+    const bucket = await getR2();
+    await bucket.put(key, await file.arrayBuffer(), {
+      httpMetadata: {
+        contentType: file.type,
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+    });
+
+    return Response.json({ key, url: `/api/images/${key}` }, { status: 201 });
+  }
+
+  return null;
 }
 
 // h3 swallows in-handler throws into a normal 500 Response with body
@@ -44,21 +162,23 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-// Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
-// CompressionStream) or set content-encoding here or in a server route: the body gets encoded
-// twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
-    try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
-    } catch (error) {
-      console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
-    }
+    return runWithCloudflareEnv(env, async () => {
+      try {
+        const apiResponse = await handleApiRoutes(request);
+        if (apiResponse) return apiResponse;
+
+        const handler = await getServerEntry();
+        const response = await handler.fetch(request, env, ctx);
+        return await normalizeCatastrophicSsrResponse(response);
+      } catch (error) {
+        console.error(error);
+        return new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      }
+    });
   },
 };

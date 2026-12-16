@@ -1,4 +1,5 @@
 import type { Product } from "@/data/products";
+import { localizeCategoryName, localizeProductName } from "@/lib/i18n";
 
 function normalizeSearchText(value: string) {
   return value
@@ -38,8 +39,12 @@ export function matchesCatalogSearch(product: Product, query: string) {
 
   const searchableFields = [
     product.name,
+    localizeProductName(product.id, product.name, "ku"),
+    localizeProductName(product.id, product.name, "ar"),
     product.description,
     product.category,
+    localizeCategoryName(product.categoryId, product.category, "ku"),
+    localizeCategoryName(product.categoryId, product.category, "ar"),
     product.unit,
     product.id,
   ].map(normalizeSearchText);

@@ -1,9 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { formatIqd, getDiscountPercentage, type Product } from "@/data/products";
+import {
+  formatIqd,
+  getDiscountPercentage,
+  resolveProductImage,
+  type Product,
+} from "@/data/products";
+import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/lib/catalog-seed";
 import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { matchesCatalogSearch } from "@/lib/catalog-search";
+import {
+  createAdminToken,
+  hashAdminPassword,
+  verifyAdminPasswordHash,
+  verifyAdminToken,
+} from "@/lib/admin-auth.server";
+import { formatR2PublicUrl, getD1, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
+import { localizeCategoryName, localizeProductName, localizeUnit } from "@/lib/i18n";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
@@ -45,6 +59,8 @@ describe("Bitaco Market storefront rules", () => {
     const kurdishProduct = { ...product, name: "کەلار تۆماتە", category: "خواردەمەنی" };
     expect(matchesCatalogSearch(kurdishProduct, "كەلار")).toBe(true);
     expect(matchesCatalogSearch(product, "tomatoe")).toBe(true);
+    expect(matchesCatalogSearch(product, "تەماتە")).toBe(true);
+    expect(matchesCatalogSearch(product, "طماطم")).toBe(true);
     expect(matchesCatalogSearch(product, "not-a-match")).toBe(false);
   });
 
@@ -146,5 +162,50 @@ describe("Bitaco Market storefront rules", () => {
       deliveryAddress: "KRO Road, Building 4, near Central Park, Duhok",
     });
     expect(valid.success).toBe(true);
+  });
+
+  it("provides exactly 20 realistic seeded grocery products with stock, IQD price, images, and translations", async () => {
+    expect(SEED_CATEGORIES.length).toBe(5);
+    expect(SEED_PRODUCTS.length).toBe(20);
+
+    const categoryIds = new Set(SEED_CATEGORIES.map((c) => c.id));
+    for (const item of SEED_PRODUCTS) {
+      expect(categoryIds.has(item.categoryId)).toBe(true);
+      expect(item.priceIqd).toBeGreaterThan(0);
+      expect(item.stockQuantity).not.toBeNull();
+      expect(item.stockQuantity!).toBeGreaterThan(0);
+      expect(item.image.startsWith("local:")).toBe(true);
+      expect(resolveProductImage(item.image)).toBeTruthy();
+      expect(localizeProductName(item.id, item.name, "ku")).not.toBe(item.name);
+      expect(localizeProductName(item.id, item.name, "ar")).not.toBe(item.name);
+      expect(localizeUnit(item.unit, "ku")).not.toBe(item.unit);
+      expect(localizeUnit(item.unit, "ar")).not.toBe(item.unit);
+    }
+
+    for (const cat of SEED_CATEGORIES) {
+      expect(localizeCategoryName(cat.id, cat.name, "ku")).not.toBe(cat.name);
+      expect(localizeCategoryName(cat.id, cat.name, "ar")).not.toBe(cat.name);
+    }
+
+    const db = await getD1();
+    const countRow = await db
+      .prepare("SELECT COUNT(*) as total FROM products")
+      .first<{ total: number }>();
+    expect(Number(countRow?.total)).toBe(20);
+  });
+
+  it("resolves Cloudflare R2 object keys safely and hashes/verifies admin credentials", async () => {
+    expect(formatR2PublicUrl("products/apple.webp")).toBe("/api/images/products/apple.webp");
+    expect(resolveProductImage("products/apple.webp")).toBe("/api/images/products/apple.webp");
+    expect(() => sanitizeImageObjectKey("../secret")).toThrow();
+
+    const hashed = await hashAdminPassword("StrongAdminPass123!");
+    expect(await verifyAdminPasswordHash("StrongAdminPass123!", hashed)).toBe(true);
+    expect(await verifyAdminPasswordHash("WrongPassword", hashed)).toBe(false);
+
+    const token = await createAdminToken("admin@bitacomarket.iq");
+    const verified = await verifyAdminToken(token);
+    expect(verified?.email).toBe("admin@bitacomarket.iq");
+    expect(verified?.role).toBe("admin");
   });
 });

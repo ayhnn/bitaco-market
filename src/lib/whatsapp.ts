@@ -1,6 +1,7 @@
 import { formatIqd } from "@/data/products";
 import type { CartItem } from "@/lib/cart";
 import type { CheckoutFormValues } from "@/lib/checkout-schema";
+import { localizeProductName, localizeUnit } from "@/lib/i18n";
 
 export interface OrderSnapshot {
   code: string;
@@ -79,10 +80,11 @@ export function buildOrderMessage(order: OrderSnapshot, locale: "en" | "ku" | "a
     `${labels.address}: ${order.customer.deliveryAddress}`,
     "",
     labels.items,
-    ...order.items.map(
-      ({ product, quantity }, index) =>
-        `${index + 1}. ${quantity} × ${product.name} (${product.unit}) — ${formatIqd(product.priceIqd * quantity, locale)}`,
-    ),
+    ...order.items.map(({ product, quantity }, index) => {
+      const name = localizeProductName(product.id, product.name, locale);
+      const unit = localizeUnit(product.unit, locale);
+      return `${index + 1}. ${quantity} × ${name} (${unit}) — ${formatIqd(product.priceIqd * quantity, locale)}`;
+    }),
     "",
     `${labels.subtotal}: ${formatIqd(order.subtotalIqd, locale)}`,
   ];

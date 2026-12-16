@@ -17,7 +17,12 @@ export default defineConfig({
   plugins: [
     tanstackStart({
       server: { entry: "server" },
-      router: { autoCodeSplitting: false },
+      router: {
+        codeSplittingOptions: {
+          defaultBehavior: [],
+          addHmr: false,
+        },
+      },
     }),
     react(),
     tailwindcss(),

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Download, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
-import { supabase } from "@/integrations/supabase/client";
 
 const POSTER_WIDTH = 1080;
 const POSTER_HEIGHT = 1920;
@@ -13,11 +12,7 @@ function loadPosterImage(src: string) {
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("A product photo could not be loaded for the poster."));
-    image.src = src.startsWith("local:")
-      ? resolveProductImage(src)
-      : src.startsWith("http://") || src.startsWith("https://")
-        ? src
-        : supabase.storage.from("product-images").getPublicUrl(src).data.publicUrl;
+    image.src = resolveProductImage(src);
   });
 }
 

@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Heart, Home, LayoutGrid, Leaf, Menu, Search, ShoppingCart, UserRound } from "lucide-react";
+import {
+  Heart,
+  Home,
+  LayoutGrid,
+  Leaf,
+  Menu,
+  MessageCircle,
+  Search,
+  Send,
+  ShoppingCart,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -8,23 +18,29 @@ import { useCart } from "@/lib/cart";
 import { useI18n, type Locale } from "@/lib/i18n";
 
 const linkStyle =
-  "rounded-full px-3 py-2 text-sm font-semibold text-foreground/70 transition-colors hover:bg-secondary hover:text-primary [&.active]:bg-secondary [&.active]:text-primary";
+  "whitespace-nowrap shrink-0 px-2 py-1.5 text-sm font-medium text-white/85 transition-colors hover:text-lime-300 hover:underline underline-offset-4 [&.active]:font-semibold [&.active]:text-lime-300";
 
-function BrandMark() {
+const drawerLinkStyle =
+  "rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground/80 transition-colors hover:bg-secondary hover:text-primary [&.active]:bg-secondary [&.active]:text-primary";
+
+function BrandMark({ darkSurface = true }: { darkSurface?: boolean }) {
   const { t } = useI18n();
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={t("market")}>
-      <span className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-        <ShoppingCart className="h-5 w-5" strokeWidth={2.5} />
-        <Leaf className="absolute -end-1 -top-1 h-3.5 w-3.5 fill-lime-400 text-lime-400" />
+    <Link
+      to="/"
+      className="flex shrink-0 items-center gap-2 whitespace-nowrap"
+      aria-label={t("market")}
+    >
+      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-lime-400/15 text-lime-400">
+        <ShoppingCart className="h-5 w-5" strokeWidth={2.3} />
+        <Leaf className="absolute -end-0.5 -top-0.5 h-3.5 w-3.5 fill-lime-400 text-lime-400" />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className="font-display text-base font-extrabold tracking-tight text-foreground sm:text-lg">
-          Bitaco<span className="text-primary">Market</span>
-        </span>
-        <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Fresh · Healthy · Local
-        </span>
+      <span
+        className={`font-display text-lg font-extrabold tracking-tight ${
+          darkSurface ? "text-white" : "text-foreground"
+        }`}
+      >
+        Bitaco<span className="text-lime-400">Market</span>
       </span>
     </Link>
   );
@@ -32,7 +48,7 @@ function BrandMark() {
 
 export function SiteHeader() {
   const { itemCount, setIsOpen } = useCart();
-  const { locale, setLocale, t } = useI18n();
+  const { locale, direction, setLocale, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -46,78 +62,109 @@ export function SiteHeader() {
     <form
       role="search"
       onSubmit={submitSearch}
-      className={`relative ${mobile ? "mx-auto w-full max-w-2xl px-4 pb-3 md:hidden" : "hidden w-full max-w-xl md:block"}`}
+      className={`relative ${
+        mobile
+          ? "mx-auto w-full max-w-2xl px-4 pb-3.5 md:hidden"
+          : "hidden w-full max-w-sm flex-1 md:block lg:max-w-md"
+      }`}
     >
-      <Search
-        className={`pointer-events-none absolute start-3 ${mobile ? "top-[1.375rem]" : "top-1/2"} h-4 w-4 -translate-y-1/2 text-muted-foreground`}
-      />
+      <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("search")}
         aria-label={t("search")}
-        className="h-11 rounded-full border-transparent bg-surface ps-10 shadow-inner focus-visible:bg-white"
+        className={`h-10 rounded-full border-0 bg-white ps-10 pe-4 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400 ${
+          mobile ? "h-11" : ""
+        }`}
       />
-      <button
-        type="submit"
-        className={`absolute end-1.5 ${mobile ? "top-[1.375rem]" : "top-1/2"} h-8 -translate-y-1/2 rounded-full bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90`}
-      >
-        {t("searchButton")}
-      </button>
     </form>
   );
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 shadow-sm backdrop-blur-xl">
-        <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-6">
-          <div className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none">
-            <div className="md:hidden">
+      <header className="botanical-banner sticky top-0 z-40 border-b border-white/10 text-white shadow-md">
+        <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="lg:hidden">
               <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger asChild>
-                  <Button type="button" variant="ghost" size="icon" aria-label={t("menu")}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("menu")}
+                    className="h-10 w-10 shrink-0 text-white hover:bg-white/10 hover:text-lime-300"
+                  >
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[min(20rem,85vw)]">
-                  <SheetHeader className="text-left">
+                <SheetContent
+                  side={direction === "rtl" ? "right" : "left"}
+                  className="w-[min(20rem,85vw)]"
+                >
+                  <SheetHeader className="text-start">
                     <SheetTitle>
-                      <BrandMark />
+                      <BrandMark darkSurface={false} />
                     </SheetTitle>
                   </SheetHeader>
-                  <nav aria-label="More navigation" className="mt-6 flex flex-col gap-1">
+                  <nav aria-label={t("moreNavigation")} className="mt-6 flex flex-col gap-1">
+                    <Link
+                      to="/shop"
+                      search={{ category: undefined, q: undefined }}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={drawerLinkStyle}
+                    >
+                      {t("shop")}
+                    </Link>
                     <Link
                       to="/delivery"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={linkStyle}
+                      className={drawerLinkStyle}
                     >
                       {t("deliveryInfo")}
                     </Link>
                     <Link
                       to="/about"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={linkStyle}
+                      className={drawerLinkStyle}
                     >
                       {t("about")}
                     </Link>
                     <Link
                       to="/contact"
                       onClick={() => setMobileMenuOpen(false)}
-                      className={linkStyle}
+                      className={drawerLinkStyle}
                     >
                       {t("contact")}
                     </Link>
                   </nav>
+                  <div className="mt-6 border-t border-border pt-4">
+                    <label
+                      htmlFor="mobile-site-language"
+                      className="mb-2 block text-xs font-semibold text-muted-foreground"
+                    >
+                      {t("language")}
+                    </label>
+                    <select
+                      id="mobile-site-language"
+                      value={locale}
+                      onChange={(event) => setLocale(event.target.value as Locale)}
+                      className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground"
+                    >
+                      <option value="en">English</option>
+                      <option value="ku">کوردی</option>
+                      <option value="ar">العربية</option>
+                    </select>
+                  </div>
                 </SheetContent>
               </Sheet>
             </div>
-            <BrandMark />
+            <BrandMark darkSurface />
           </div>
 
-          {searchForm()}
-
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 xl:flex">
+          <nav aria-label={t("mainNavigation")} className="hidden items-center gap-4 lg:flex">
             <Link to="/" className={linkStyle}>
               {t("home")}
             </Link>
@@ -127,77 +174,87 @@ export function SiteHeader() {
             <Link to="/favorites" className={linkStyle}>
               {t("favoritesPage")}
             </Link>
-            <Link to="/account" className={linkStyle}>
-              {t("account")}
+            <Link to="/delivery" className={linkStyle}>
+              {t("delivery")}
             </Link>
           </nav>
 
-          <label className="sr-only" htmlFor="site-language">
-            {t("language")}
-          </label>
-          <select
-            id="site-language"
-            value={locale}
-            onChange={(event) => setLocale(event.target.value as Locale)}
-            className="hidden h-10 rounded-full border border-input bg-background px-2 text-xs font-semibold text-foreground sm:block"
-          >
-            <option value="en">EN</option>
-            <option value="ku">کوردی</option>
-            <option value="ar">العربية</option>
-          </select>
+          <div className="flex flex-1 items-center justify-end gap-2.5 sm:gap-3">
+            {searchForm()}
 
-          <Button
-            type="button"
-            onClick={() => setIsOpen(true)}
-            className="relative h-10 shrink-0 gap-2 rounded-full px-3 sm:px-4"
-            aria-label={`${t("openCart")} ${itemCount}`}
-          >
-            <ShoppingCart className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("cart")}</span>
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-lime-400 px-1 text-[11px] font-extrabold text-green-950">
-              {itemCount}
-            </span>
-          </Button>
+            <label className="sr-only" htmlFor="site-language">
+              {t("language")}
+            </label>
+            <select
+              id="site-language"
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as Locale)}
+              className="h-9 shrink-0 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+            >
+              <option value="en" className="text-foreground">
+                EN
+              </option>
+              <option value="ku" className="text-foreground">
+                کوردی
+              </option>
+              <option value="ar" className="text-foreground">
+                العربية
+              </option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label={`${t("openCart")} (${itemCount})`}
+              className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 lg:flex"
+            >
+              <ShoppingCart className="h-5 w-5" />
+              <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-lime-400 px-1 text-[11px] font-extrabold tabular-nums text-green-950 shadow-sm">
+                {itemCount}
+              </span>
+            </button>
+          </div>
         </div>
         {searchForm(true)}
       </header>
 
       <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-white/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(12,45,19,0.10)] backdrop-blur-xl xl:hidden"
+        aria-label={t("mobileNavigation")}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-white/95 px-3 pt-1.5 shadow-[0_-8px_24px_rgba(12,45,19,0.10)] backdrop-blur-xl lg:hidden"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
-          <Link to="/" className="mobile-nav-link">
-            <Home className="h-5 w-5" />
-            <span>{t("home")}</span>
-          </Link>
+        <div dir="ltr" className="mx-auto flex max-w-lg items-center justify-between gap-2">
+          <div dir={direction} className="grid flex-1 grid-cols-3 items-center gap-1">
+            <Link to="/" className="mobile-nav-link">
+              <Home className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("home")}</span>
+            </Link>
+            <Link
+              to="/shop"
+              search={{ category: undefined, q: undefined }}
+              className="mobile-nav-link"
+            >
+              <LayoutGrid className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("categories")}</span>
+            </Link>
+            <Link to="/favorites" className="mobile-nav-link">
+              <Heart className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("favoritesPage")}</span>
+            </Link>
+          </div>
+
           <Link
-            to="/shop"
-            search={{ category: undefined, q: undefined }}
-            className="mobile-nav-link"
+            to="/cart"
+            aria-label={`${t("cart")} (${itemCount})`}
+            className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-white transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <LayoutGrid className="h-5 w-5" />
-            <span>{t("categories")}</span>
-          </Link>
-          <Link to="/cart" className="mobile-nav-link">
-            <span className="relative">
-              <ShoppingCart className="h-5 w-5" />
-              {itemCount > 0 && (
-                <span className="absolute -end-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white">
-                  {itemCount}
-                </span>
-              )}
-            </span>
-            <span>{t("cart")}</span>
-          </Link>
-          <Link to="/favorites" className="mobile-nav-link">
-            <Heart className="h-5 w-5" />
-            <span>{t("favoritesPage")}</span>
-          </Link>
-          <Link to="/account" className="mobile-nav-link">
-            <UserRound className="h-5 w-5" />
-            <span>{t("account")}</span>
+            <ShoppingCart className="h-5 w-5" />
+            <span className="sr-only">{t("cart")}</span>
+            {itemCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-lime-400 px-1 text-[10px] font-extrabold tabular-nums text-green-950 shadow-sm">
+                {itemCount}
+              </span>
+            )}
           </Link>
         </div>
       </nav>
@@ -208,18 +265,24 @@ export function SiteHeader() {
 export function SiteFooter() {
   const { t } = useI18n();
   return (
-    <footer className="bg-brand-deep pb-[calc(5rem+env(safe-area-inset-bottom))] text-brand-deep-foreground xl:pb-0">
+    <footer className="botanical-banner pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-brand-deep-foreground lg:pb-0">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="font-display text-lg font-extrabold">
-            Bitaco<span className="text-lime-400">Market</span>
-          </p>
-          <p className="mt-1 text-xs text-white/70">Fresh · Healthy · Local</p>
-          <p className="mt-2 text-xs text-white/70">Duhok, Iraq · Cash on delivery</p>
+        <div className="flex items-center gap-3">
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-lime-400/15 text-lime-400">
+            <ShoppingCart className="h-5 w-5" strokeWidth={2.3} />
+            <Leaf className="absolute -end-0.5 -top-0.5 h-3.5 w-3.5 fill-lime-400 text-lime-400" />
+          </span>
+          <div>
+            <p className="font-display text-lg font-extrabold text-white">
+              Bitaco<span className="text-lime-400">Market</span>
+            </p>
+            <p className="text-xs text-white/75">{t("footerTagline")}</p>
+          </div>
         </div>
+
         <nav
-          aria-label="Footer navigation"
-          className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-white/80"
+          aria-label={t("footerNavigation")}
+          className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/85"
         >
           <Link
             to="/shop"
@@ -238,10 +301,27 @@ export function SiteFooter() {
             {t("contact")}
           </Link>
         </nav>
+
+        <div className="flex items-center gap-2.5 text-white/80">
+          <Link
+            to="/contact"
+            aria-label={t("contact")}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 transition-colors hover:border-lime-400/40 hover:text-lime-300"
+          >
+            <Send className="h-4 w-4" />
+          </Link>
+          <Link
+            to="/delivery"
+            aria-label={t("delivery")}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 transition-colors hover:border-lime-400/40 hover:text-lime-300"
+          >
+            <MessageCircle className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-7xl px-4 py-3 text-[11px] text-white/60 sm:px-6">
-          © {new Date().getFullYear()} Bitaco Market
+          © {new Date().getFullYear()} {t("footerCopyright")}
         </p>
       </div>
     </footer>

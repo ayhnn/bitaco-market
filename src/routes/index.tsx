@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Flame, Headphones, Leaf, ShieldCheck, Truck } from "lucide-react";
+import heroBasketImg from "@/assets/images/hero_basket_green_1797437956636.jpg";
 import heroMarketImg from "@/assets/hero-market.jpg";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
@@ -12,7 +13,7 @@ import {
   type Product,
 } from "@/data/products";
 import { useStorefront } from "@/lib/catalog";
-import { useI18n } from "@/lib/i18n";
+import { localizeCategoryName, localizeProductName, useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -36,13 +37,37 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const { data } = useStorefront();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  const heroSlides = [
+    {
+      titleTop: t("heroSlide1Top"),
+      titleAccent: t("heroSlide1Accent"),
+      lead: t("heroSlide1Lead"),
+      image: heroBasketImg,
+    },
+    {
+      titleTop: t("heroSlide2Top"),
+      titleAccent: t("heroSlide2Accent"),
+      lead: t("heroSlide2Lead"),
+      image: heroMarketImg,
+    },
+    {
+      titleTop: t("heroSlide3Top"),
+      titleAccent: t("heroSlide3Accent"),
+      lead: t("heroSlide3Lead"),
+      image: heroBasketImg,
+    },
+  ] as const;
+
+  const activeSlide = heroSlides[heroSlide] ?? heroSlides[0];
   const availableProducts = data.products.filter((product) => product.available);
   const featuredProducts = availableProducts.filter((product) => product.featured);
   const popularProducts = (featuredProducts.length ? featuredProducts : availableProducts).slice(
     0,
-    6,
+    5,
   );
   const discountedProducts = availableProducts.filter(
     (product) => getDiscountPercentage(product) !== null,
@@ -61,63 +86,77 @@ function HomePage() {
   return (
     <>
       <div className="bg-background">
-        <section className="px-3 pt-3 sm:px-6 sm:pt-6">
-          <div className="hero-panel relative mx-auto flex min-h-[330px] max-w-7xl items-center overflow-hidden rounded-[1.75rem] bg-ink text-white shadow-xl sm:min-h-[410px] lg:min-h-[470px]">
+        <section className="px-3 pt-3 sm:px-6 sm:pt-5">
+          <div className="botanical-banner relative mx-auto flex min-h-[310px] max-w-7xl items-center overflow-hidden rounded-[1.75rem] text-white shadow-xl sm:min-h-[380px] lg:min-h-[430px]">
             <img
-              src={heroMarketImg}
-              alt=""
-              aria-hidden="true"
+              src={activeSlide.image}
+              alt={t("heroImageAlt")}
               width={1600}
-              height={912}
+              height={900}
               fetchPriority="high"
-              className="absolute inset-0 h-full w-full object-cover object-center"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 h-full w-full object-cover object-right transition-opacity duration-300"
             />
             <div className="hero-overlay absolute inset-0" aria-hidden="true" />
-            <div className="relative z-10 max-w-2xl px-6 py-10 sm:px-12 lg:px-16">
-              <p className="inline-flex items-center gap-2 rounded-full border border-lime-300/30 bg-lime-300/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.17em] text-lime-300 sm:text-xs">
-                <Leaf className="h-3.5 w-3.5" />
-                {t("homeTagline")}
-              </p>
-              <h1 className="mt-5 max-w-xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-                Fresh Products
-                <span className="mt-1 block italic text-lime-400">Better Life</span>
+            <div className="relative z-10 max-w-xl px-6 pb-12 pt-8 sm:px-12 sm:py-10 lg:px-14">
+              <h1 className="text-3xl font-extrabold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                {activeSlide.titleTop}
+                <span className="mt-1 block italic text-lime-400">{activeSlide.titleAccent}</span>
               </h1>
-              <p className="mt-4 max-w-md text-sm font-medium leading-relaxed text-white/85 sm:text-base">
-                Good Food. Good Mood.
-                <span className="mt-1 block text-white/70">{t("homeDescription")}</span>
+              <p className="mt-3 max-w-md text-sm font-medium leading-relaxed text-white/90 sm:text-base">
+                {activeSlide.lead}
+                <span className="mt-0.5 block text-white/75">{t("homeDescription")}</span>
               </p>
               <Button
                 asChild
                 size="lg"
-                className="mt-6 h-12 rounded-full bg-lime-400 px-6 font-extrabold text-green-950 hover:bg-lime-300"
+                className="mt-5 h-11 rounded-full bg-lime-400 px-6 font-extrabold text-green-950 shadow-md transition-transform hover:scale-[1.02] hover:bg-lime-300"
               >
                 <Link to="/shop" search={{ category: undefined, q: undefined }}>
-                  {t("browse")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                  {t("shopNow")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </Link>
               </Button>
             </div>
-            <div className="absolute bottom-4 end-6 z-10 hidden gap-1.5 sm:flex" aria-hidden="true">
-              <span className="h-2 w-7 rounded-full bg-lime-400" />
-              <span className="h-2 w-2 rounded-full bg-white/70" />
-              <span className="h-2 w-2 rounded-full bg-white/70" />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center"
+              role="tablist"
+              aria-label={t("heroHighlights")}
+            >
+              <div className="pointer-events-auto flex items-center gap-2">
+                {heroSlides.map((slide, index) => (
+                  <button
+                    key={slide.titleAccent}
+                    type="button"
+                    role="tab"
+                    aria-selected={heroSlide === index}
+                    aria-label={`${t("heroSlideLabel")} ${index + 1}`}
+                    onClick={() => setHeroSlide(index)}
+                    className={`h-2.5 rounded-full transition-all ${
+                      heroSlide === index
+                        ? "w-7 bg-lime-400"
+                        : "w-2.5 bg-white/55 hover:bg-white/80"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <div>
-              <p className="section-eyebrow">{t("shopByCategory")}</p>
-              <h2 className="mt-1 text-xl font-extrabold text-foreground sm:text-2xl">
-                {t("categories")}
-              </h2>
-            </div>
+        <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground sm:text-2xl">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-primary">
+                <Leaf className="h-4 w-4 fill-current" />
+              </span>
+              {t("categories")}
+            </h2>
             <Link
               to="/shop"
               search={{ category: undefined, q: undefined }}
               className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary hover:underline"
             >
-              {t("allProducts")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              {t("viewAll")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </Link>
           </div>
 
@@ -126,124 +165,130 @@ function HomePage() {
               {t("categoriesAvailable")}
             </p>
           ) : (
-            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 sm:pb-0 lg:grid-cols-8">
-              {data.categories.map((category) => (
-                <Link
-                  key={category.id}
-                  to="/shop"
-                  search={{ category: category.id, q: undefined }}
-                  className="category-tile group flex w-[94px] shrink-0 flex-col items-center rounded-2xl border border-border/70 bg-white p-2.5 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md sm:w-auto"
-                >
-                  <img
-                    src={resolveProductImage(category.image)}
-                    alt=""
-                    aria-hidden="true"
-                    width={96}
-                    height={96}
-                    loading="lazy"
-                    className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-20"
-                  />
-                  <span className="mt-2 line-clamp-2 text-xs font-bold leading-tight text-foreground group-hover:text-primary sm:text-sm">
-                    {category.name}
-                  </span>
-                </Link>
-              ))}
+            <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 sm:pb-0 lg:grid-cols-5">
+              {data.categories.map((category) => {
+                const categoryName = localizeCategoryName(category.id, category.name, locale);
+                return (
+                  <Link
+                    key={category.id}
+                    to="/shop"
+                    search={{ category: category.id, q: undefined }}
+                    className="group flex w-28 shrink-0 flex-col items-center rounded-2xl border border-border/60 bg-surface p-2.5 text-center transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-md sm:w-auto sm:p-3"
+                  >
+                    <div className="aspect-square w-full overflow-hidden rounded-xl bg-background shadow-xs">
+                      <img
+                        src={resolveProductImage(category.image)}
+                        alt={categoryName}
+                        width={160}
+                        height={160}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      />
+                    </div>
+                    <span className="mt-2.5 line-clamp-2 text-xs font-bold leading-tight text-foreground group-hover:text-primary sm:text-sm">
+                      {categoryName}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
 
         {offerProducts.length > 0 && (
-          <section className="mx-auto grid max-w-7xl gap-3 px-4 pb-8 sm:grid-cols-2 sm:px-6 sm:pb-10">
-            {offerProducts.map((product, index) => (
-              <Link
-                key={product.id}
-                to="/shop"
-                search={{ category: product.categoryId, q: undefined }}
-                className="promo-card group relative flex min-h-36 items-center overflow-hidden rounded-2xl bg-brand-deep px-5 py-5 text-white shadow-md sm:min-h-40 sm:px-7"
-              >
-                <div className="relative z-10 max-w-[65%]">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-lime-300">
-                    {index === 0 ? t("freshPicks") : t("marketFavorite")}
-                  </p>
-                  <h3 className="mt-1 line-clamp-2 text-lg font-extrabold leading-tight sm:text-xl">
-                    {product.name}
-                  </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <p className="text-lg font-black text-lime-300">
-                      {formatIqd(product.priceIqd)}
+          <section className="mx-auto grid max-w-7xl gap-4 px-4 pb-8 sm:grid-cols-2 sm:px-6 sm:pb-10">
+            {offerProducts.map((product, index) => {
+              const discount = getDiscountPercentage(product);
+              const productName = localizeProductName(product.id, product.name, locale);
+              return (
+                <button
+                  key={product.id}
+                  type="button"
+                  onClick={() => setSelectedProduct(product)}
+                  className="botanical-banner promo-card group relative grid min-h-40 grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-4 overflow-hidden rounded-2xl p-4 text-start text-white shadow-md transition-transform duration-200 hover:-translate-y-0.5 sm:min-h-44 sm:grid-cols-[minmax(0,1fr)_8.75rem] sm:p-6"
+                >
+                  <div className="relative z-10 min-w-0">
+                    <p className="text-xs font-semibold text-lime-300">
+                      {index === 0 ? t("freshPicks") : t("marketFavorite")}
                     </p>
-                    {getDiscountPercentage(product) !== null && (
-                      <>
-                        <span className="rounded-full bg-lime-400 px-2 py-0.5 text-[10px] font-extrabold text-green-950">
-                          -{getDiscountPercentage(product)}%
+                    <h3 className="mt-0.5 line-clamp-2 text-lg font-extrabold leading-tight sm:text-2xl">
+                      {productName}
+                    </h3>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <p className="text-xl font-black tabular-nums text-lime-400 sm:text-2xl">
+                        {formatIqd(product.priceIqd, locale)}
+                      </p>
+                      {discount !== null && (
+                        <span className="rounded-full bg-lime-400 px-2.5 py-0.5 text-xs font-extrabold text-green-950">
+                          -{discount}%
                         </span>
-                        <del className="text-xs text-white/70">
-                          {formatIqd(product.originalPriceIqd ?? product.priceIqd)}
-                        </del>
-                      </>
-                    )}
+                      )}
+                    </div>
+                    <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-lime-400 px-3.5 py-1.5 text-xs font-extrabold text-green-950 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5">
+                      {t("shopNow")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </span>
                   </div>
-                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-lime-400 px-3 py-1.5 text-xs font-extrabold text-green-950 transition-transform group-hover:translate-x-1">
-                    {t("shopNow")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                  </span>
-                </div>
-                <img
-                  src={resolveProductImage(product.image)}
-                  alt=""
-                  aria-hidden="true"
-                  width={240}
-                  height={240}
-                  loading="lazy"
-                  className="absolute -end-3 bottom-0 h-36 w-36 object-contain drop-shadow-xl transition-transform group-hover:scale-105 sm:h-44 sm:w-44"
-                />
-              </Link>
-            ))}
+                  <div className="relative z-10 aspect-square w-full overflow-hidden rounded-xl shadow-lg">
+                    <img
+                      src={resolveProductImage(product.image)}
+                      alt={productName}
+                      width={240}
+                      height={240}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                </button>
+              );
+            })}
           </section>
         )}
 
         {popularProducts.length > 0 && (
-          <section className="bg-surface py-8 sm:py-11">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="mb-5 flex items-end justify-between gap-3">
-                <div>
-                  <p className="section-eyebrow">{t("favorites")}</p>
-                  <h2 className="mt-1 flex items-center gap-2 text-xl font-extrabold text-foreground sm:text-2xl">
-                    <Flame className="h-5 w-5 fill-orange-500 text-orange-500" />
-                    {t("popularProducts")}
-                  </h2>
-                </div>
-                <Link
-                  to="/shop"
-                  search={{ category: undefined, q: undefined }}
-                  className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary hover:underline"
-                >
-                  {t("viewAll")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-                {popularProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
-                ))}
-              </div>
+          <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 sm:pb-10">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground sm:text-2xl">
+                <Flame className="h-5 w-5 fill-orange-500 text-orange-500" />
+                {t("popularProducts")}
+              </h2>
+              <Link
+                to="/shop"
+                search={{ category: undefined, q: undefined }}
+                className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-primary hover:underline"
+              >
+                {t("viewAll")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+              {popularProducts.map((product) => (
+                <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+              ))}
             </div>
           </section>
         )}
 
-        <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl bg-lime-50 p-4 sm:grid-cols-4 sm:gap-4 sm:px-6">
+        <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6">
+          <div className="grid grid-cols-2 gap-4 rounded-2xl border border-primary/15 bg-secondary/70 px-4 py-4 sm:grid-cols-4 sm:px-8">
             {benefits.map(({ icon: Icon, label }) => (
-              <div key={label} className="flex items-center gap-2.5 text-green-950">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime-200 text-primary">
-                  <Icon className="h-5 w-5" />
+              <div key={label} className="flex items-center gap-3 text-foreground">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
+                  <Icon className="h-4 w-4" />
                 </span>
-                <span className="text-xs font-bold sm:text-sm">{label}</span>
+                <span className="text-xs font-bold leading-snug sm:text-sm">{label}</span>
               </div>
             ))}
           </div>
         </section>
       </div>
 
-      <ProductDetailDialog product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      <ProductDetailDialog
+        product={selectedProduct}
+        relatedProducts={data.products}
+        onSelectProduct={setSelectedProduct}
+        onClose={() => setSelectedProduct(null)}
+      />
     </>
   );
 }
