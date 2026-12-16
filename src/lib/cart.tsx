@@ -4,7 +4,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -42,6 +41,11 @@ function isStoredProduct(value: unknown): value is Product {
     typeof product.priceIqd === "number" &&
     Number.isFinite(product.priceIqd) &&
     product.priceIqd >= 0 &&
+    (product.originalPriceIqd === undefined ||
+      product.originalPriceIqd === null ||
+      (typeof product.originalPriceIqd === "number" &&
+        Number.isFinite(product.originalPriceIqd) &&
+        product.originalPriceIqd >= product.priceIqd)) &&
     typeof product.description === "string" &&
     typeof product.image === "string" &&
     typeof product.available === "boolean" &&
@@ -78,7 +82,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [lastOrderItems, setLastOrderItems] = useState<CartItem[]>([]);
-  const hydratedRef = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
@@ -142,19 +146,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       // An unavailable or corrupted cart should never block shopping.
-    } finally {
-      hydratedRef.current = true;
     }
+    setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydratedRef.current) return;
+    if (!hydrated) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
       // The live cart still works when browser storage is unavailable.
     }
-  }, [items]);
+  }, [items, hydrated]);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
     if (!isProductOrderable(product)) return;

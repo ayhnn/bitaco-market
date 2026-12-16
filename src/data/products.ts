@@ -28,6 +28,7 @@ export interface Product {
   categoryId: string;
   category: string;
   priceIqd: number;
+  originalPriceIqd?: number | null;
   description: string;
   image: string;
   available: boolean;
@@ -76,9 +77,17 @@ export function resolveProductImage(image: string): string {
 }
 
 export function formatIqd(amount: number, locale: "en" | "ku" | "ar" = "en"): string {
-  const numberLocale = locale === "en" ? "en-US" : "ar-IQ";
-  const currency = locale === "en" ? "IQD" : "د.ع";
-  return `${new Intl.NumberFormat(numberLocale).format(Math.round(amount))} ${currency}`;
+  void locale;
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(Math.round(amount));
+}
+
+export function getDiscountPercentage(product: Product): number | null {
+  const originalPrice = product.originalPriceIqd;
+  if (originalPrice == null || originalPrice <= product.priceIqd) return null;
+  return Math.max(1, Math.round(((originalPrice - product.priceIqd) / originalPrice) * 100));
 }
 
 export function isProductOrderable(product: Product): boolean {

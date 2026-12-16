@@ -26,19 +26,28 @@ const imageSchema = z
     "Choose an uploaded image or a valid image URL.",
   );
 
-export const productInputSchema = z.object({
-  id: slugSchema,
-  categoryId: slugSchema,
-  name: z.string().trim().min(2).max(120),
-  unit: z.string().trim().min(1).max(40),
-  priceIqd: z.number().int().min(0).max(100_000_000),
-  description: z.string().trim().max(500),
-  image: imageSchema,
-  available: z.boolean(),
-  stockQuantity: z.number().int().min(0).max(1_000_000).nullable(),
-  featured: z.boolean(),
-  sortOrder: z.number().int().min(0).max(1_000_000),
-});
+export const productInputSchema = z
+  .object({
+    id: slugSchema,
+    categoryId: slugSchema,
+    name: z.string().trim().min(2).max(120),
+    unit: z.string().trim().min(1).max(40),
+    priceIqd: z.number().int().min(0).max(100_000_000),
+    originalPriceIqd: z.number().int().min(0).max(100_000_000).nullable().default(null),
+    description: z.string().trim().max(500),
+    image: imageSchema,
+    available: z.boolean(),
+    stockQuantity: z.number().int().min(0).max(1_000_000).nullable(),
+    featured: z.boolean(),
+    sortOrder: z.number().int().min(0).max(1_000_000),
+  })
+  .refine(
+    (product) => product.originalPriceIqd === null || product.originalPriceIqd >= product.priceIqd,
+    {
+      message: "Original price must be at least the current price.",
+      path: ["originalPriceIqd"],
+    },
+  );
 
 export const categoryInputSchema = z.object({
   id: slugSchema,
@@ -98,6 +107,7 @@ function mapProduct(
     name: row.name,
     unit: row.unit,
     priceIqd: row.price_iqd,
+    originalPriceIqd: row.original_price_iqd,
     description: row.description,
     image: row.image,
     available: row.available,
@@ -197,6 +207,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       name: data.name,
       unit: data.unit,
       price_iqd: data.priceIqd,
+      original_price_iqd: data.originalPriceIqd,
       description: data.description,
       image: data.image,
       available: data.available,
