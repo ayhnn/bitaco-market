@@ -39,3 +39,6 @@ jobs:
 
       - name: Build production bundle
         run: bun run build
+
+      - name: Verify Cloudflare Worker bundle
+        run: bunx wrangler deploy --dry-run
