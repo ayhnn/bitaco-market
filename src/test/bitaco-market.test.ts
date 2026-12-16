@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatIqd, type Product } from "@/data/products";
+import { formatIqd, getDiscountPercentage, type Product } from "@/data/products";
 import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
 import { matchesCatalogSearch } from "@/lib/catalog-search";
@@ -26,10 +26,18 @@ const product: Product = {
 };
 
 describe("Bitaco Market storefront rules", () => {
-  it("formats prices consistently in Iraqi Dinar (IQD)", () => {
-    expect(formatIqd(1500)).toBe("1,500 IQD");
-    expect(formatIqd(14000)).toBe("14,000 IQD");
-    expect(formatIqd(1500, "ar")).toContain("د.ع");
+  it("formats prices as grouped whole numbers without currency labels", () => {
+    expect(formatIqd(2500)).toBe("2,500");
+    expect(formatIqd(1750)).toBe("1,750");
+    expect(formatIqd(10000)).toBe("10,000");
+    expect(formatIqd(25000)).toBe("25,000");
+    expect(formatIqd(1500.4, "ar")).toBe("1,500");
+  });
+
+  it("calculates a discount only when an original price is higher", () => {
+    expect(getDiscountPercentage({ ...product, priceIqd: 1750, originalPriceIqd: 2500 })).toBe(30);
+    expect(getDiscountPercentage(product)).toBeNull();
+    expect(getDiscountPercentage({ ...product, originalPriceIqd: product.priceIqd })).toBeNull();
   });
 
   it("normalizes Arabic-script search and tolerates a one-character typo", () => {
@@ -81,7 +89,7 @@ describe("Bitaco Market storefront rules", () => {
     expect(message).toContain("Order code: #4812");
     expect(message).toContain("Cash on delivery");
     expect(message).toContain("Duhok Mountain Tomatoes");
-    expect(message).toContain("Total: 5,500 IQD");
+    expect(message).toContain("Total: 5,500");
     const url = buildWhatsAppUrl("+964 750 793 2851", message);
     expect(url).toContain("https://wa.me/9647507932851?text=");
     expect(decodeURIComponent(url.split("?text=")[1]!)).toBe(message);

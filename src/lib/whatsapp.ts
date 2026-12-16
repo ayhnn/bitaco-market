@@ -26,7 +26,7 @@ export function buildOrderMessage(order: OrderSnapshot, locale: "en" | "ku" | "a
     en: {
       request: "BITACO MARKET — ORDER REQUEST",
       code: "Order code",
-      payment: "Payment: Cash on delivery (IQD)",
+      payment: "Payment: Cash on delivery",
       name: "Name",
       phone: "Phone",
       address: "Delivery address",
@@ -41,7 +41,7 @@ export function buildOrderMessage(order: OrderSnapshot, locale: "en" | "ku" | "a
     ku: {
       request: "بازاڕی بیتاکۆ — داواکاری",
       code: "کۆدی داواکاری",
-      payment: "پارەدان: پارەدان لە کاتی گەیاندن (دیناری عێراقی)",
+      payment: "پارەدان: پارەدان لە کاتی گەیاندن",
       name: "ناو",
       phone: "مۆبایل",
       address: "ناونیشانی گەیاندن",
@@ -56,7 +56,7 @@ export function buildOrderMessage(order: OrderSnapshot, locale: "en" | "ku" | "a
     ar: {
       request: "سوق بيتاكو — طلب جديد",
       code: "رقم الطلب",
-      payment: "الدفع: نقدًا عند الاستلام (دينار عراقي)",
+      payment: "الدفع: نقدًا عند الاستلام",
       name: "الاسم",
       phone: "الهاتف",
       address: "عنوان التوصيل",

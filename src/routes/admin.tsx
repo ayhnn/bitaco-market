@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  formatIqd,
   resolveProductImage,
   type Category,
   type Product,
@@ -46,6 +47,7 @@ type ProductDraft = Pick<
   | "name"
   | "unit"
   | "priceIqd"
+  | "originalPriceIqd"
   | "description"
   | "image"
   | "available"
@@ -565,6 +567,7 @@ function AdminPage() {
                         name: "",
                         unit: "1 pcs",
                         priceIqd: 0,
+                        originalPriceIqd: null,
                         description: "",
                         image: "",
                         available: true,
@@ -609,7 +612,11 @@ function AdminPage() {
                           {product.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {product.priceIqd.toLocaleString("en-US")} IQD ·{" "}
+                          {formatIqd(product.priceIqd)} ·{" "}
+                          {product.originalPriceIqd &&
+                            product.originalPriceIqd > product.priceIqd && (
+                              <del className="me-1">{formatIqd(product.originalPriceIqd)} · </del>
+                            )}
                           {product.available ? "Available" : "Unavailable"}
                         </p>
                       </div>
@@ -624,6 +631,7 @@ function AdminPage() {
                             name: product.name,
                             unit: product.unit,
                             priceIqd: product.priceIqd,
+                            originalPriceIqd: product.originalPriceIqd ?? null,
                             description: product.description,
                             image: product.image,
                             available: product.available,
@@ -714,7 +722,7 @@ function AdminPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label htmlFor="product-price">Price (IQD)</Label>
+                        <Label htmlFor="product-price">Price</Label>
                         <Input
                           id="product-price"
                           type="number"
@@ -743,6 +751,30 @@ function AdminPage() {
                           placeholder="1 kg / 1 pcs"
                         />
                       </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="product-original-price">Original price (optional)</Label>
+                      <Input
+                        id="product-original-price"
+                        type="number"
+                        min={productDraft.priceIqd}
+                        step="1"
+                        value={productDraft.originalPriceIqd ?? ""}
+                        onChange={(event) =>
+                          setProductDraft((draft) =>
+                            draft
+                              ? {
+                                  ...draft,
+                                  originalPriceIqd:
+                                    event.target.value === "" ? null : Number(event.target.value),
+                                }
+                              : draft,
+                          )
+                        }
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Set a higher previous price to show a discount.
+                      </p>
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="product-category">Category</Label>
@@ -1058,7 +1090,7 @@ function AdminPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="setting-delivery-fee">Delivery fee (IQD, blank if not fixed)</Label>
+                <Label htmlFor="setting-delivery-fee">Delivery fee (blank if not fixed)</Label>
                 <Input
                   id="setting-delivery-fee"
                   type="number"
@@ -1078,7 +1110,7 @@ function AdminPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="setting-minimum">Minimum order (IQD)</Label>
+                <Label htmlFor="setting-minimum">Minimum order</Label>
                 <Input
                   id="setting-minimum"
                   type="number"

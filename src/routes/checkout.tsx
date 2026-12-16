@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Copy, Info, MessageCircle, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
@@ -17,8 +17,7 @@ import {
   type OrderSnapshot,
 } from "@/lib/whatsapp";
 import { useI18n } from "@/lib/i18n";
-
-const CUSTOMER_DETAILS_KEY = "bitaco-market-checkout-details-v1";
+import { readCustomerDetails, saveCustomerDetails } from "@/lib/customer-profile";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -48,7 +47,7 @@ function CheckoutPage() {
   const { data } = useStorefront();
   const { items, subtotalIqd, clearCart, saveLastOrder } = useCart();
   const { locale, t } = useI18n();
-  const customerDetailsHydrated = useRef(false);
+  const [customerDetailsHydrated, setCustomerDetailsHydrated] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -58,33 +57,17 @@ function CheckoutPage() {
   const [whatsappOpened, setWhatsappOpened] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(CUSTOMER_DETAILS_KEY);
-      if (saved) {
-        const details = JSON.parse(saved) as Partial<CheckoutFormValues>;
-        if (typeof details.customerName === "string") setCustomerName(details.customerName);
-        if (typeof details.phoneNumber === "string") setPhoneNumber(details.phoneNumber);
-        if (typeof details.deliveryAddress === "string")
-          setDeliveryAddress(details.deliveryAddress);
-      }
-    } catch {
-      // Ignore unavailable or malformed saved form data.
-    } finally {
-      customerDetailsHydrated.current = true;
-    }
+    const details = readCustomerDetails();
+    if (details.customerName) setCustomerName(details.customerName);
+    if (details.phoneNumber) setPhoneNumber(details.phoneNumber);
+    if (details.deliveryAddress) setDeliveryAddress(details.deliveryAddress);
+    setCustomerDetailsHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!customerDetailsHydrated.current) return;
-    try {
-      window.localStorage.setItem(
-        CUSTOMER_DETAILS_KEY,
-        JSON.stringify({ customerName, phoneNumber, deliveryAddress }),
-      );
-    } catch {
-      // Checkout remains usable when browser storage is unavailable.
-    }
-  }, [customerName, phoneNumber, deliveryAddress]);
+    if (!customerDetailsHydrated) return;
+    saveCustomerDetails({ customerName, phoneNumber, deliveryAddress });
+  }, [customerName, phoneNumber, deliveryAddress, customerDetailsHydrated]);
 
   const settings = data.settings;
   const whatsappNumber = settings.whatsappNumber || DEFAULT_STORE_WHATSAPP;
@@ -394,7 +377,7 @@ function CheckoutPage() {
             <div className="rounded-md border border-border bg-surface p-4">
               <p className="text-sm font-semibold text-foreground">{t("paymentMethod")}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {t("cashOnDelivery")} (IQD). {t("payWhenArrives")}
+                {t("cashOnDelivery")}. {t("payWhenArrives")}
               </p>
             </div>
 

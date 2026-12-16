@@ -61,6 +61,7 @@ function mapProduct(row: ProductRow, categoryName: string): Product {
     categoryId: row.category_id,
     category: categoryName,
     priceIqd: row.price_iqd,
+    originalPriceIqd: row.original_price_iqd,
     description: row.description,
     image: row.image,
     available: row.available,
@@ -87,7 +88,7 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
       supabase
         .from("products")
         .select(
-          "id, category_id, name, unit, price_iqd, description, image, available, stock_quantity, featured, sort_order",
+          "id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order",
         )
         .order("sort_order")
         .order("name")
@@ -117,9 +118,7 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
 
 export const getCheckoutProducts = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z
-      .object({ ids: z.array(z.string().min(1).max(120)).min(1).max(100) })
-      .parse(input),
+    z.object({ ids: z.array(z.string().min(1).max(120)).min(1).max(100) }).parse(input),
   )
   .handler(async ({ data }): Promise<Product[]> => {
     const supabase = createPublicClient(
@@ -133,7 +132,9 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
     if (productsResult.error || categoriesResult.error) {
       throw new Error("Current product details could not be checked. Please try again.");
     }
-    const categoryNames = new Map(categoriesResult.data.map((category) => [category.id, category.name]));
+    const categoryNames = new Map(
+      categoriesResult.data.map((category) => [category.id, category.name]),
+    );
     const { signImagePaths } = await import("@/lib/images.server");
     return signImagePaths(
       productsResult.data.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
