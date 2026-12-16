@@ -484,7 +484,13 @@ const SCHEMA_STATEMENTS = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE INDEX IF NOT EXISTS order_stock_deductions_created_at_idx ON order_stock_deductions (created_at)`,
+  `CREATE TABLE IF NOT EXISTS seed_markers (
+    key TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
 ];
+
+const DEMO_SEED_MARKER = "demo-50-products-v1";
 
 async function ensureD1Initialized(db: D1Database): Promise<void> {
   if (initializedDatabases.has(db)) return;
@@ -499,14 +505,17 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           (SELECT COUNT(*) FROM hero_slides) AS hero_count,
           (SELECT COUNT(*) FROM promo_offers) AS promo_count,
           (SELECT COUNT(*) FROM order_stock_deductions) AS deductions_count,
+          (SELECT 1 FROM seed_markers WHERE key = ?) AS demo_seed_ok,
           (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
           (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
       )
+      .bind(DEMO_SEED_MARKER)
       .first<{
         categories_count: number;
         hero_count: number;
         promo_count: number;
         deductions_count: number;
+        demo_seed_ok: number | null;
         settings_ok: number | null;
         variants_ok: number | null;
       }>();
@@ -517,6 +526,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       Number(probe.hero_count) > 0 &&
       Number(probe.promo_count) > 0 &&
       Number(probe.deductions_count) >= 0 &&
+      probe.demo_seed_ok === 1 &&
       probe.settings_ok !== null &&
       probe.variants_ok !== null
     ) {
@@ -635,6 +645,9 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           SEED_SETTINGS.freeDeliveryThresholdIqd ?? null,
         ),
     );
+    seedStatements.push(
+      db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
+    );
     await db.batch(seedStatements);
   } else {
     await db
@@ -659,6 +672,42 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         SEED_SETTINGS.freeDeliveryThresholdIqd ?? null,
       )
       .run();
+
+    const demoSeedMarker = await db
+      .prepare("SELECT 1 as ok FROM seed_markers WHERE key = ?")
+      .bind(DEMO_SEED_MARKER)
+      .first<{ ok: number }>();
+
+    if (!demoSeedMarker) {
+      const insertMissingStatements: D1PreparedStatement[] = SEED_PRODUCTS.map((product) =>
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO products (
+              id, category_id, name, unit, price_iqd, original_price_iqd,
+              description, image, available, stock_quantity, featured, sort_order, variants_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            product.id,
+            product.categoryId,
+            product.name,
+            product.unit,
+            product.priceIqd,
+            product.originalPriceIqd ?? null,
+            product.description,
+            product.image,
+            product.available ? 1 : 0,
+            product.stockQuantity,
+            product.featured ? 1 : 0,
+            product.sortOrder,
+            JSON.stringify(product.variants ?? []),
+          ),
+      );
+      insertMissingStatements.push(
+        db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
+      );
+      await db.batch(insertMissingStatements);
+    }
 
     // Backfill seed variants if a staple still has empty variants_json on an existing database
     for (const seedProd of SEED_PRODUCTS) {

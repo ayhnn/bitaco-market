@@ -1,4 +1,5 @@
 import type { Category, HeroSlide, Product, PromoOffer, StoreSettings } from "@/data/products";
+import { DEMO_PRODUCTS } from "@/data/demo-products";
 
 const SEED_DEFAULT_WHATSAPP = "9647507932851";
 
@@ -358,6 +359,7 @@ export const SEED_PRODUCTS: Product[] = [
     featured: false,
     sortOrder: 120,
   },
+  ...DEMO_PRODUCTS,
 ];
 
 export const SEED_SETTINGS: StoreSettings = {

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { DEMO_PRODUCT_TRANSLATIONS, DEMO_UNIT_TRANSLATIONS } from "@/data/demo-products";
 
 export type Locale = "en" | "ku" | "ar";
 
@@ -893,6 +894,7 @@ const PRODUCT_TEXT: Record<
       description: "لفائف متينة عالية الامتصاص لتنظيف المطبخ اليومي.",
     },
   },
+  ...DEMO_PRODUCT_TRANSLATIONS,
 };
 
 const UNIT_TEXT: Record<string, Partial<Record<Locale, string>>> = {
@@ -911,6 +913,7 @@ const UNIT_TEXT: Record<string, Partial<Record<Locale, string>>> = {
   "12 pcs": { ku: "١٢ دانە", ar: "12 حبة" },
   "6 rolls": { ku: "٦ ڕۆڵ", ar: "6 لفات" },
   "1 pcs": { ku: "١ دانە", ar: "1 قطعة" },
+  ...DEMO_UNIT_TRANSLATIONS,
 };
 
 export function localizeCategoryName(id: string, fallback: string, locale: Locale): string {

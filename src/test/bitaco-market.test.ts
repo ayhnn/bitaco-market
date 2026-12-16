@@ -188,9 +188,9 @@ describe("Bitaco Market storefront rules", () => {
     expect(valid.success).toBe(true);
   });
 
-  it("provides exactly 20 realistic seeded grocery products with stock, IQD price, images, and translations", async () => {
+  it("provides 70 realistic seeded grocery products with stock, IQD price, images, and translations", async () => {
     expect(SEED_CATEGORIES.length).toBe(5);
-    expect(SEED_PRODUCTS.length).toBe(20);
+    expect(SEED_PRODUCTS.length).toBe(70);
 
     const categoryIds = new Set(SEED_CATEGORIES.map((c) => c.id));
     for (const item of SEED_PRODUCTS) {
@@ -217,7 +217,7 @@ describe("Bitaco Market storefront rules", () => {
         "SELECT COUNT(*) as total FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)",
       )
       .first<{ total: number }>();
-    expect(Number(countRow?.total)).toBe(20);
+    expect(Number(countRow?.total)).toBe(70);
   });
 
   it("resolves Cloudflare R2 object keys safely and verifies image magic bytes", () => {
