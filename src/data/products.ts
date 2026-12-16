@@ -49,6 +49,7 @@ export interface StoreSettings {
 }
 
 export interface StorefrontData {
+  catalogMode: "live" | "demo";
   products: Product[];
   categories: Category[];
   settings: StoreSettings;
