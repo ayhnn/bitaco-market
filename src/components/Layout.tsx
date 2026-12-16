@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Heart,
   Home,
@@ -50,8 +50,19 @@ export function SiteHeader() {
   const { itemCount, setIsOpen } = useCart();
   const { locale, direction, setLocale, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const urlSearchQuery = useRouterState({
+    select: (state) => {
+      if (state.location.pathname !== "/shop") return "";
+      const q = (state.location.search as { q?: unknown } | undefined)?.q;
+      return typeof q === "string" ? q : "";
+    },
+  });
+  const [query, setQuery] = useState(urlSearchQuery);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setQuery(urlSearchQuery);
+  }, [urlSearchQuery]);
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,7 +75,7 @@ export function SiteHeader() {
       onSubmit={submitSearch}
       className={`relative ${
         mobile
-          ? "mx-auto w-full max-w-2xl px-4 pb-3.5 md:hidden"
+          ? "mx-auto w-full max-w-2xl px-4 pb-2.5 md:hidden"
           : "hidden w-full max-w-sm flex-1 md:block lg:max-w-md"
       }`}
     >
@@ -75,9 +86,7 @@ export function SiteHeader() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t("search")}
         aria-label={t("search")}
-        className={`h-10 rounded-full border-0 bg-white ps-10 pe-4 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400 ${
-          mobile ? "h-11" : ""
-        }`}
+        className="h-10 rounded-full border-0 bg-white ps-10 pe-4 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400"
       />
     </form>
   );
@@ -85,7 +94,7 @@ export function SiteHeader() {
   return (
     <>
       <header className="botanical-banner sticky top-0 z-40 border-b border-white/10 text-white shadow-md">
-        <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:gap-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-[4.25rem] lg:gap-6">
           <div className="flex min-w-0 items-center gap-2">
             <div className="lg:hidden">
               <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -111,12 +120,27 @@ export function SiteHeader() {
                   </SheetHeader>
                   <nav aria-label={t("moreNavigation")} className="mt-6 flex flex-col gap-1">
                     <Link
+                      to="/"
+                      activeOptions={{ exact: true }}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={drawerLinkStyle}
+                    >
+                      {t("home")}
+                    </Link>
+                    <Link
                       to="/shop"
                       search={{ category: undefined, q: undefined }}
                       onClick={() => setMobileMenuOpen(false)}
                       className={drawerLinkStyle}
                     >
                       {t("shop")}
+                    </Link>
+                    <Link
+                      to="/favorites"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={drawerLinkStyle}
+                    >
+                      {t("favoritesPage")}
                     </Link>
                     <Link
                       to="/delivery"
@@ -165,17 +189,20 @@ export function SiteHeader() {
           </div>
 
           <nav aria-label={t("mainNavigation")} className="hidden items-center gap-4 lg:flex">
-            <Link to="/" className={linkStyle}>
+            <Link to="/" activeOptions={{ exact: true }} className={linkStyle}>
               {t("home")}
             </Link>
             <Link to="/shop" search={{ category: undefined, q: undefined }} className={linkStyle}>
-              {t("categories")}
+              {t("shop")}
             </Link>
             <Link to="/favorites" className={linkStyle}>
               {t("favoritesPage")}
             </Link>
             <Link to="/delivery" className={linkStyle}>
               {t("delivery")}
+            </Link>
+            <Link to="/contact" className={linkStyle}>
+              {t("contact")}
             </Link>
           </nav>
 
@@ -191,13 +218,13 @@ export function SiteHeader() {
               onChange={(event) => setLocale(event.target.value as Locale)}
               className="h-9 shrink-0 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
             >
-              <option value="en" className="text-foreground">
+              <option value="en" className="bg-white text-foreground">
                 EN
               </option>
-              <option value="ku" className="text-foreground">
+              <option value="ku" className="bg-white text-foreground">
                 کوردی
               </option>
-              <option value="ar" className="text-foreground">
+              <option value="ar" className="bg-white text-foreground">
                 العربية
               </option>
             </select>
@@ -225,7 +252,7 @@ export function SiteHeader() {
       >
         <div dir="ltr" className="mx-auto flex max-w-lg items-center justify-between gap-2">
           <div dir={direction} className="grid flex-1 grid-cols-3 items-center gap-1">
-            <Link to="/" className="mobile-nav-link">
+            <Link to="/" activeOptions={{ exact: true }} className="mobile-nav-link">
               <Home className="h-5 w-5 shrink-0" />
               <span className="truncate">{t("home")}</span>
             </Link>

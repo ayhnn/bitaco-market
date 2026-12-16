@@ -7,11 +7,12 @@ import {
   claimInitialAdminCredentials,
   extractBearerToken,
   getAdminSetupStatus,
+  updateClaimedAdminPassword,
   verifyAdminLogin,
   verifyAdminToken,
   type AdminSessionPayload,
 } from "@/lib/admin-auth.server";
-import { getD1, getR2, getRuntimeEnvVar } from "@/lib/cloudflare.server";
+import { getD1, getR2, getRuntimeEnvVar, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/whatsapp";
 
 const slugSchema = z
@@ -464,7 +465,14 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
           ),
       ),
     ];
-    await db.batch(statements);
+    try {
+      await db.batch(statements);
+    } catch (error) {
+      console.error("Bulk catalog import failed", error);
+      throw new Error(
+        "The catalog import could not be saved. Verify category IDs and unique names.",
+      );
+    }
     return { ok: true };
   });
 
@@ -472,7 +480,27 @@ export const deleteR2ImageObjects = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ keys: z.array(z.string().min(1)).max(500) }).parse(input))
   .handler(async ({ data }) => {
     await requireAdminSession();
+    const safeKeys = data.keys.map((key) => sanitizeImageObjectKey(key));
     const bucket = await getR2();
-    await bucket.delete(data.keys);
+    await bucket.delete(safeKeys);
     return { ok: true };
+  });
+
+export const changeAdminPassword = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        currentPassword: z.string().min(1).max(200),
+        newPassword: z.string().min(8).max(200),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession();
+    const token = await updateClaimedAdminPassword(
+      session.email,
+      data.currentPassword,
+      data.newPassword,
+    );
+    return { token };
   });

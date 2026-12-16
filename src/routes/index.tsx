@@ -5,10 +5,12 @@ import heroBasketImg from "@/assets/images/hero_basket_green_1797437956636.jpg";
 import heroMarketImg from "@/assets/hero-market.jpg";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
+import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
 import {
   formatIqd,
   getDiscountPercentage,
+  isProductOrderable,
   resolveProductImage,
   type Product,
 } from "@/data/products";
@@ -63,16 +65,16 @@ function HomePage() {
   ] as const;
 
   const activeSlide = heroSlides[heroSlide] ?? heroSlides[0];
-  const availableProducts = data.products.filter((product) => product.available);
-  const featuredProducts = availableProducts.filter((product) => product.featured);
-  const popularProducts = (featuredProducts.length ? featuredProducts : availableProducts).slice(
+  const orderableProducts = data.products.filter(isProductOrderable);
+  const featuredProducts = orderableProducts.filter((product) => product.featured);
+  const popularProducts = (featuredProducts.length ? featuredProducts : orderableProducts).slice(
     0,
-    5,
+    8,
   );
-  const discountedProducts = availableProducts.filter(
+  const discountedProducts = orderableProducts.filter(
     (product) => getDiscountPercentage(product) !== null,
   );
-  const offerProducts = (discountedProducts.length ? discountedProducts : availableProducts).slice(
+  const offerProducts = (discountedProducts.length ? discountedProducts : orderableProducts).slice(
     0,
     2,
   );
@@ -173,20 +175,19 @@ function HomePage() {
                     key={category.id}
                     to="/shop"
                     search={{ category: category.id, q: undefined }}
-                    className="group flex w-28 shrink-0 flex-col items-center rounded-2xl border border-border/60 bg-surface p-2.5 text-center transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-md sm:w-auto sm:p-3"
+                    className="group flex w-28 shrink-0 flex-col items-center overflow-hidden rounded-2xl border border-border/60 bg-surface text-center transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-md sm:w-auto"
                   >
-                    <div className="aspect-square w-full overflow-hidden rounded-xl bg-background shadow-xs">
-                      <img
+                    <div className="aspect-square w-full overflow-hidden bg-muted/40">
+                      <ProductImage
                         src={resolveProductImage(category.image)}
                         alt={categoryName}
-                        width={160}
-                        height={160}
+                        width={240}
+                        height={240}
                         loading="lazy"
-                        referrerPolicy="no-referrer"
                         className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                       />
                     </div>
-                    <span className="mt-2.5 line-clamp-2 text-xs font-bold leading-tight text-foreground group-hover:text-primary sm:text-sm">
+                    <span className="line-clamp-2 px-2.5 py-2.5 text-xs font-bold leading-tight text-foreground group-hover:text-primary sm:text-sm">
                       {categoryName}
                     </span>
                   </Link>
@@ -217,10 +218,11 @@ function HomePage() {
                     </h3>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <p className="text-xl font-black tabular-nums text-lime-400 sm:text-2xl">
-                        {formatIqd(product.priceIqd, locale)}
+                        {formatIqd(product.priceIqd, locale)}{" "}
+                        <span className="text-xs font-bold text-lime-200">{t("currencyIqd")}</span>
                       </p>
                       {discount !== null && (
-                        <span className="rounded-full bg-lime-400 px-2.5 py-0.5 text-xs font-extrabold text-green-950">
+                        <span className="rounded-md bg-lime-400 px-2 py-0.5 text-xs font-extrabold text-green-950">
                           -{discount}%
                         </span>
                       )}
@@ -230,13 +232,12 @@ function HomePage() {
                     </span>
                   </div>
                   <div className="relative z-10 aspect-square w-full overflow-hidden rounded-xl shadow-lg">
-                    <img
+                    <ProductImage
                       src={resolveProductImage(product.image)}
                       alt={productName}
                       width={240}
                       height={240}
                       loading="lazy"
-                      referrerPolicy="no-referrer"
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
@@ -261,7 +262,7 @@ function HomePage() {
                 {t("viewAll")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {popularProducts.map((product) => (
                 <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}

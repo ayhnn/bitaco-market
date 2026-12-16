@@ -31,13 +31,13 @@ function FavoritesPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-6 flex items-end justify-between gap-3">
           <div>
-            <p className="section-eyebrow">{t("favoritesPage")}</p>
+            <p className="section-eyebrow">{t("savedItems")}</p>
             <h1 className="mt-1 text-2xl font-extrabold text-foreground sm:text-3xl">
               {t("favoritesPage")}
             </h1>
           </div>
-          <span className="rounded-full bg-secondary px-3 py-1 text-sm font-bold text-primary">
-            {products.length}
+          <span className="text-sm font-semibold tabular-nums text-muted-foreground">
+            {products.length} {t("products")}
           </span>
         </div>
 
@@ -57,7 +57,7 @@ function FavoritesPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
             ))}

@@ -59,7 +59,7 @@ function DeliveryPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               {settings.deliveryFeeIqd === null
                 ? t("deliveryFeeConfirmFallback")
-                : formatIqd(settings.deliveryFeeIqd, locale)}
+                : `${formatIqd(settings.deliveryFeeIqd, locale)} ${t("currencyIqd")}`}
             </p>
           </section>
           <section className="rounded-2xl border border-border bg-surface p-5">
@@ -70,7 +70,9 @@ function DeliveryPage() {
         {settings.minimumOrderIqd > 0 && (
           <p className="mt-5 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
             {t("minimumOrderBeforeFees")}{" "}
-            <strong>{formatIqd(settings.minimumOrderIqd, locale)}</strong>
+            <strong>
+              {formatIqd(settings.minimumOrderIqd, locale)} {t("currencyIqd")}
+            </strong>
           </p>
         )}
         <div className="mt-8 rounded-2xl border border-border p-6">

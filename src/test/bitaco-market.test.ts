@@ -13,11 +13,14 @@ import { matchesCatalogSearch } from "@/lib/catalog-search";
 import {
   createAdminToken,
   hashAdminPassword,
+  verifyAdminLogin,
   verifyAdminPasswordHash,
   verifyAdminToken,
 } from "@/lib/admin-auth.server";
+import { adminTranslations, formatAdminMessage } from "@/lib/admin-i18n";
 import { formatR2PublicUrl, getD1, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
 import { localizeCategoryName, localizeProductName, localizeUnit } from "@/lib/i18n";
+import { matchesImageMagicBytes } from "@/lib/image-validation";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
@@ -189,16 +192,34 @@ describe("Bitaco Market storefront rules", () => {
 
     const db = await getD1();
     const countRow = await db
-      .prepare("SELECT COUNT(*) as total FROM products")
+      .prepare(
+        "SELECT COUNT(*) as total FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)",
+      )
       .first<{ total: number }>();
     expect(Number(countRow?.total)).toBe(20);
   });
 
-  it("resolves Cloudflare R2 object keys safely and hashes/verifies admin credentials", async () => {
+  it("resolves Cloudflare R2 object keys safely and verifies image magic bytes", () => {
     expect(formatR2PublicUrl("products/apple.webp")).toBe("/api/images/products/apple.webp");
     expect(resolveProductImage("products/apple.webp")).toBe("/api/images/products/apple.webp");
     expect(() => sanitizeImageObjectKey("../secret")).toThrow();
 
+    const validWebp = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+    ]);
+    const validJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const validPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const spoofedSvg = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
+
+    expect(matchesImageMagicBytes(validWebp, "image/webp")).toBe(true);
+    expect(matchesImageMagicBytes(validJpeg, "image/jpeg")).toBe(true);
+    expect(matchesImageMagicBytes(validPng, "image/png")).toBe(true);
+    expect(matchesImageMagicBytes(spoofedSvg, "image/webp")).toBe(false);
+    expect(matchesImageMagicBytes(spoofedSvg, "image/png")).toBe(false);
+    expect(matchesImageMagicBytes(validPng, "image/svg+xml")).toBe(false);
+  });
+
+  it("hashes and verifies admin credentials and environment login securely", async () => {
     const hashed = await hashAdminPassword("StrongAdminPass123!");
     expect(await verifyAdminPasswordHash("StrongAdminPass123!", hashed)).toBe(true);
     expect(await verifyAdminPasswordHash("WrongPassword", hashed)).toBe(false);
@@ -207,5 +228,32 @@ describe("Bitaco Market storefront rules", () => {
     const verified = await verifyAdminToken(token);
     expect(verified?.email).toBe("admin@bitacomarket.iq");
     expect(verified?.role).toBe("admin");
+
+    const previousPassword = process.env["ADMIN_PASSWORD"];
+    process.env["ADMIN_PASSWORD"] = "EnvSecretPassword2026!";
+    try {
+      const loginToken = await verifyAdminLogin("admin@bitacomarket.iq", "EnvSecretPassword2026!");
+      const loginPayload = await verifyAdminToken(loginToken);
+      expect(loginPayload?.email).toBe("admin@bitacomarket.iq");
+      await expect(verifyAdminLogin("admin@bitacomarket.iq", "wrong")).rejects.toThrow();
+    } finally {
+      if (previousPassword === undefined) {
+        delete process.env["ADMIN_PASSWORD"];
+      } else {
+        process.env["ADMIN_PASSWORD"] = previousPassword;
+      }
+    }
+  });
+
+  it("provides complete English, Kurdish, and Arabic translations for all admin keys", () => {
+    const enKeys = Object.keys(adminTranslations.en) as Array<keyof typeof adminTranslations.en>;
+    for (const key of enKeys) {
+      expect(adminTranslations.en[key].trim().length).toBeGreaterThan(0);
+      expect(adminTranslations.ku[key].trim().length).toBeGreaterThan(0);
+      expect(adminTranslations.ar[key].trim().length).toBeGreaterThan(0);
+    }
+    expect(formatAdminMessage("en", "productsCount", { count: 20 })).toBe("20 products");
+    expect(formatAdminMessage("ku", "productsCount", { count: 20 })).toBe("20 بەرهەم");
+    expect(formatAdminMessage("ar", "productsCount", { count: 20 })).toBe("20 منتجًا");
   });
 });

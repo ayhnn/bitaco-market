@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
 import { formatIqd, maxProductQuantity, resolveProductImage } from "@/data/products";
-import { useCart } from "@/lib/cart";
+import { calculateOrderTotal, useCart } from "@/lib/cart";
 import { useStorefront } from "@/lib/catalog";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 
@@ -21,6 +22,7 @@ function CartPage() {
   const { items, itemCount, subtotalIqd, updateQuantity, removeItem, clearCart } = useCart();
   const { locale, t } = useI18n();
   const deliveryFee = data.settings.deliveryFeeIqd;
+  const totalIqd = calculateOrderTotal(subtotalIqd, deliveryFee);
 
   return (
     <div className="min-h-[65vh] bg-background py-7 sm:py-10">
@@ -71,13 +73,12 @@ function CartPage() {
                     key={product.id}
                     className="flex items-center gap-3.5 rounded-3xl border border-border/70 bg-white p-3.5 shadow-xs sm:gap-4 sm:p-4"
                   >
-                    <img
+                    <ProductImage
                       src={resolveProductImage(product.image)}
                       alt={displayName}
                       width={128}
                       height={128}
                       loading="lazy"
-                      referrerPolicy="no-referrer"
                       className="h-24 w-24 shrink-0 rounded-2xl bg-surface object-cover sm:h-28 sm:w-28"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
@@ -87,7 +88,7 @@ function CartPage() {
                             {displayName}
                           </p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            {displayUnit} · {formatIqd(product.priceIqd, locale)}
+                            {displayUnit} · {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
                           </p>
                         </div>
                         <button
@@ -123,7 +124,7 @@ function CartPage() {
                           </button>
                         </div>
                         <span className="text-sm font-extrabold tabular-nums text-foreground sm:text-base">
-                          {formatIqd(product.priceIqd * quantity, locale)}
+                          {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
                         </span>
                       </div>
                     </div>
@@ -140,20 +141,22 @@ function CartPage() {
                     {t("subtotal")} ({itemCount})
                   </span>
                   <span className="font-semibold tabular-nums text-foreground">
-                    {formatIqd(subtotalIqd, locale)}
+                    {formatIqd(subtotalIqd, locale)} {t("currencyIqd")}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3 text-muted-foreground">
                   <span>{t("deliveryFee")}</span>
                   <span className="text-end text-xs">
-                    {deliveryFee === null ? t("deliveryToConfirm") : formatIqd(deliveryFee, locale)}
+                    {deliveryFee === null
+                      ? t("deliveryToConfirm")
+                      : `${formatIqd(deliveryFee, locale)} ${t("currencyIqd")}`}
                   </span>
                 </div>
               </div>
               <div className="flex justify-between gap-3 pt-4 text-base font-extrabold">
                 <span>{deliveryFee === null ? t("subtotal") : t("total")}</span>
                 <span className="tabular-nums">
-                  {formatIqd(subtotalIqd + (deliveryFee ?? 0), locale)}
+                  {formatIqd(totalIqd, locale)} {t("currencyIqd")}
                 </span>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">{t("cashOnDelivery")}</p>

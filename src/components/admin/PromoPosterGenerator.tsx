@@ -2,21 +2,25 @@ import { useState } from "react";
 import { Download, ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
+import { useAdminI18n } from "@/lib/admin-i18n";
+import { localizeProductName, useI18n } from "@/lib/i18n";
 
 const POSTER_WIDTH = 1080;
 const POSTER_HEIGHT = 1920;
 
-function loadPosterImage(src: string) {
+function loadPosterImage(src: string, errorMessage: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("A product photo could not be loaded for the poster."));
+    image.onerror = () => reject(new Error(errorMessage));
     image.src = resolveProductImage(src);
   });
 }
 
 export function PromoPosterGenerator({ products }: { products: Product[] }) {
+  const { locale, ta } = useAdminI18n();
+  const { t } = useI18n();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,15 +45,18 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
         .map((id) => products.find((product) => product.id === id))
         .filter((product): product is Product => product !== undefined);
       if (selected.length !== selectedIds.length) {
-        throw new Error("One or more selected products are no longer available.");
+        throw new Error(ta("posterProductsUnavailable"));
       }
 
-      const images = await Promise.all(selected.map((product) => loadPosterImage(product.image)));
+      const imageLoadError = ta("posterImageLoadFailed");
+      const images = await Promise.all(
+        selected.map((product) => loadPosterImage(product.image, imageLoadError)),
+      );
       const canvas = document.createElement("canvas");
       canvas.width = POSTER_WIDTH;
       canvas.height = POSTER_HEIGHT;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("This browser could not create the promotional poster.");
+      if (!context) throw new Error(ta("posterCanvasUnsupported"));
 
       context.fillStyle = "#f7f8f6";
       context.fillRect(0, 0, POSTER_WIDTH, POSTER_HEIGHT);
@@ -105,7 +112,12 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
         context.fillText(product.unit.slice(0, 30), textX, top + cardHeight * 0.63, textWidth);
         context.fillStyle = "#17633d";
         context.font = "700 36px Arial, sans-serif";
-        context.fillText(formatIqd(product.priceIqd), textX, top + cardHeight * 0.84, textWidth);
+        context.fillText(
+          `${formatIqd(product.priceIqd)} IQD`,
+          textX,
+          top + cardHeight * 0.84,
+          textWidth,
+        );
       });
 
       context.fillStyle = "#123c2a";
@@ -121,16 +133,16 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
       context.textAlign = "start";
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!blob) throw new Error("The poster could not be exported.");
+      if (!blob) throw new Error(ta("posterExportFailed"));
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = "bitaco-market-duhok-promo.png";
       link.click();
       URL.revokeObjectURL(url);
-      setMessage("Promotional poster downloaded.");
+      setMessage(ta("posterDownloaded"));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The poster could not be created.");
+      setMessage(error instanceof Error ? error.message : ta("posterCreateFailed"));
     } finally {
       setBusy(false);
     }
@@ -141,11 +153,8 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
       <div className="flex items-start gap-3">
         <ImageIcon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold text-foreground">Social promo poster</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Choose 3–4 products to generate a vertical 1080 × 1920 image for WhatsApp Status and
-            Instagram Stories.
-          </p>
+          <h2 className="text-base font-bold text-foreground">{ta("posterTitle")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{ta("posterSubtitle")}</p>
         </div>
       </div>
 
@@ -165,10 +174,10 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
                 className="h-4 w-4 accent-primary"
               />
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                {product.name}
+                {localizeProductName(product.id, product.name, locale)}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {formatIqd(product.priceIqd)}
+                {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
               </span>
             </label>
           ))}
@@ -181,9 +190,11 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
           disabled={busy || selectedIds.length < 3}
         >
           <Download className="h-4 w-4" />
-          {busy ? "Creating poster…" : "Generate & download"}
+          {busy ? ta("posterCreating") : ta("posterButton")}
         </Button>
-        <span className="text-xs text-muted-foreground">{selectedIds.length}/4 selected</span>
+        <span className="text-xs text-muted-foreground">
+          {ta("posterSelectedCount", { count: selectedIds.length })}
+        </span>
       </div>
       {message && (
         <p role="status" className="mt-3 text-sm text-muted-foreground">

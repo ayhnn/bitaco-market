@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { resolveProductImage } from "@/data/products";
+import { useAdminI18n } from "@/lib/admin-i18n";
 import { uploadAdminImage } from "@/lib/admin-session";
 import { normalizeImage, normalizeProductImage } from "@/lib/image-processing";
 
@@ -39,6 +40,7 @@ export function ImageUpload({
   disabled = false,
   onUploadingChange,
 }: ImageUploadProps) {
+  const { ta } = useAdminI18n();
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -92,9 +94,7 @@ export function ImageUpload({
         })
         .catch((error: unknown) => {
           if (!active) return;
-          setReviewError(
-            error instanceof Error ? error.message : "The product image could not be prepared.",
-          );
+          setReviewError(error instanceof Error ? error.message : ta("imagePrepareFailed"));
         })
         .finally(() => {
           if (active) setProcessing(false);
@@ -106,7 +106,7 @@ export function ImageUpload({
       window.clearTimeout(timer);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [removeBackground, reviewFile, reviewOptions]);
+  }, [removeBackground, reviewFile, reviewOptions, ta]);
 
   const uploadFile = async (file: File) => {
     const allowedTypes = new Set([
@@ -118,11 +118,11 @@ export function ImageUpload({
       "image/heif",
     ]);
     if (!allowedTypes.has(file.type)) {
-      toast.error("Choose a JPEG, PNG, WebP, AVIF, or supported phone-camera image.");
+      toast.error(ta("invalidImageType"));
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      toast.error("Image must be smaller than 12 MB.");
+      toast.error(ta("imageTooLarge"));
       return;
     }
 
@@ -145,10 +145,10 @@ export function ImageUpload({
         extension: processed.extension,
       });
       onChange(uploaded.key);
-      toast.success("Image uploaded.");
+      toast.success(ta("imageUploaded"));
     } catch (error) {
       setPreview(getPreviewUrl(value));
-      toast.error(error instanceof Error ? error.message : "Image could not be uploaded.");
+      toast.error(error instanceof Error ? error.message : ta("imageUploadFailed"));
     } finally {
       URL.revokeObjectURL(objectUrl);
       setUploading(false);
@@ -168,9 +168,9 @@ export function ImageUpload({
       onChange(uploaded.key);
       setReviewFile(null);
       setReviewBlob(null);
-      toast.success("Reviewed product photo uploaded.");
+      toast.success(ta("reviewedPhotoUploaded"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Image could not be uploaded.");
+      toast.error(error instanceof Error ? error.message : ta("imageUploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -189,7 +189,7 @@ export function ImageUpload({
     try {
       window.localStorage.setItem(BACKGROUND_REMOVAL_KEY, String(enabled));
     } catch {
-      toast.error("Could not save this photo-processing preference.");
+      toast.error(ta("preferenceSaveFailed"));
     }
   };
 
@@ -207,7 +207,7 @@ export function ImageUpload({
           {preview ? (
             <img
               src={preview}
-              alt="Selected image preview"
+              alt={ta("selectedImageAlt")}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -220,8 +220,8 @@ export function ImageUpload({
               type="button"
               onClick={() => onChange("")}
               disabled={disabled || uploading || Boolean(reviewFile)}
-              className="absolute top-1.5 right-1.5 rounded-full bg-background/95 p-1 text-foreground shadow-sm"
-              aria-label="Remove image"
+              className="absolute end-1.5 top-1.5 rounded-full bg-background/95 p-1 text-foreground shadow-sm"
+              aria-label={ta("removeImage")}
             >
               <X className="h-4 w-4" />
             </button>
@@ -251,7 +251,7 @@ export function ImageUpload({
             disabled={disabled || uploading || processing}
           >
             <Camera className="h-4 w-4" />
-            {uploading ? "Uploading..." : "Take photo"}
+            {uploading ? ta("uploading") : ta("takePhoto")}
           </Button>
           <Button
             type="button"
@@ -261,12 +261,10 @@ export function ImageUpload({
             disabled={disabled || uploading || processing}
           >
             <Upload className="h-4 w-4" />
-            Choose from phone
+            {ta("chooseFromPhone")}
           </Button>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {folder === "products"
-              ? "Preview and adjust the centered 800 × 800 WebP before uploading."
-              : "Phone photos up to 12 MB are resized and saved as WebP on a white 800 × 800 canvas."}
+            {folder === "products" ? ta("productUploadHint") : ta("categoryUploadHint")}
           </p>
           {folder === "products" && (
             <label className="flex min-h-10 items-center gap-2 text-xs font-medium text-foreground">
@@ -278,7 +276,7 @@ export function ImageUpload({
                 className="h-4 w-4 accent-primary"
               />
               <Sparkles className="h-4 w-4 text-primary" />
-              Automatically remove a plain background
+              {ta("autoRemoveBackground")}
             </label>
           )}
         </div>
@@ -286,36 +284,34 @@ export function ImageUpload({
 
       {folder === "products" && reviewFile && (
         <section
-          aria-label="Review processed product image"
+          aria-label={ta("reviewImageAria")}
           className="space-y-4 rounded-lg border border-border bg-surface p-4"
         >
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Review product image</h3>
-            <p className="text-xs text-muted-foreground">
-              The preview shows the exact 800 × 800 WebP that will be uploaded.
-            </p>
+            <h3 className="text-sm font-semibold text-foreground">{ta("reviewImageTitle")}</h3>
+            <p className="text-xs text-muted-foreground">{ta("reviewImageHint")}</p>
           </div>
           <div className="mx-auto flex aspect-square w-full max-w-56 items-center justify-center overflow-hidden rounded-xl bg-muted">
             {reviewPreview ? (
               <img
                 src={reviewPreview}
-                alt="Processed product image preview"
+                alt={ta("processedPreviewAlt")}
                 className="h-full w-full object-cover"
               />
             ) : (
               <p className="px-4 text-center text-sm text-muted-foreground">
-                {processing ? "Preparing preview…" : "Preview unavailable"}
+                {processing ? ta("preparingPreview") : ta("previewUnavailable")}
               </p>
             )}
           </div>
 
           <label className="block space-y-2 text-sm">
             <span className="flex justify-between">
-              <span>Product size</span>
-              <span className="text-muted-foreground">{reviewOptions.scale}%</span>
+              <span>{ta("productSize")}</span>
+              <span className="text-muted-foreground tabular-nums">{reviewOptions.scale}%</span>
             </span>
             <Slider
-              aria-label="Product size"
+              aria-label={ta("productSize")}
               min={75}
               max={110}
               step={1}
@@ -328,11 +324,11 @@ export function ImageUpload({
           </label>
           <label className="block space-y-2 text-sm">
             <span className="flex justify-between">
-              <span>Horizontal position</span>
-              <span className="text-muted-foreground">{reviewOptions.offsetX}</span>
+              <span>{ta("horizontalPosition")}</span>
+              <span className="text-muted-foreground tabular-nums">{reviewOptions.offsetX}</span>
             </span>
             <Slider
-              aria-label="Horizontal position"
+              aria-label={ta("horizontalPosition")}
               min={-100}
               max={100}
               step={1}
@@ -345,11 +341,11 @@ export function ImageUpload({
           </label>
           <label className="block space-y-2 text-sm">
             <span className="flex justify-between">
-              <span>Vertical position</span>
-              <span className="text-muted-foreground">{reviewOptions.offsetY}</span>
+              <span>{ta("verticalPosition")}</span>
+              <span className="text-muted-foreground tabular-nums">{reviewOptions.offsetY}</span>
             </span>
             <Slider
-              aria-label="Vertical position"
+              aria-label={ta("verticalPosition")}
               min={-100}
               max={100}
               step={1}
@@ -368,14 +364,14 @@ export function ImageUpload({
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={cancelReview} disabled={uploading}>
-              Cancel
+              {ta("cancel")}
             </Button>
             <Button
               type="button"
               onClick={() => void uploadReviewedProductImage()}
               disabled={disabled || uploading || processing || !reviewBlob}
             >
-              {uploading ? "Uploading…" : "Approve and upload"}
+              {uploading ? ta("uploading") : ta("approveAndUpload")}
             </Button>
           </div>
         </section>

@@ -1,7 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { LogOut, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { KeyRound, LogOut, Plus, Save, Search, Sparkles, Store, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { BulkProductImport } from "@/components/admin/BulkProductImport";
+import { ImageUpload } from "@/components/admin/ImageUpload";
+import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
+import { ProductImage } from "@/components/ProductImage";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +28,9 @@ import {
   type Product,
   type StoreSettings,
 } from "@/data/products";
+import { useAdminI18n } from "@/lib/admin-i18n";
 import {
+  changeAdminPassword,
   deleteCategory,
   deleteProduct,
   deleteR2ImageObjects,
@@ -27,10 +44,8 @@ import {
   updateProductImagePath,
 } from "@/lib/admin.functions";
 import { getAdminToken, setAdminToken, uploadAdminImage } from "@/lib/admin-session";
-import { ImageUpload } from "@/components/admin/ImageUpload";
-import { BulkProductImport } from "@/components/admin/BulkProductImport";
+import { useI18n } from "@/lib/i18n";
 import { normalizeProductImage } from "@/lib/image-processing";
-import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -60,6 +75,12 @@ type ProductDraft = Pick<
   | "sortOrder"
 >;
 
+interface PendingDelete {
+  type: "product" | "category";
+  id: string;
+  name: string;
+}
+
 function slugify(value: string) {
   return value
     .trim()
@@ -71,17 +92,17 @@ function slugify(value: string) {
     .slice(0, 120);
 }
 
-function messageOf(error: unknown) {
-  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
-}
-
-function adminImagePreview(value: string) {
-  if (!value) return "";
-  return resolveProductImage(value);
-}
-
 function AdminPage() {
+  const queryClient = useQueryClient();
+  const { ta } = useAdminI18n();
+  const { locale, t } = useI18n();
   const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
+
+  const messageOf = useCallback(
+    (error: unknown) => (error instanceof Error ? error.message : ta("genericError")),
+    [ta],
+  );
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [adminData, setAdminData] = useState<AdminData | null>(null);
@@ -94,11 +115,26 @@ function AdminPage() {
   const [studioTotal, setStudioTotal] = useState(0);
   const [studioRemoveBackground, setStudioRemoveBackground] = useState(true);
   const [authError, setAuthError] = useState("");
+
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
+  const [productIsNew, setProductIsNew] = useState(false);
+  const [productIdManual, setProductIdManual] = useState(false);
+
   const [categoryDraft, setCategoryDraft] = useState<Category | null>(null);
+  const [categoryIsNew, setCategoryIsNew] = useState(false);
+  const [categoryIdManual, setCategoryIdManual] = useState(false);
+
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings | null>(null);
   const [productQuery, setProductQuery] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+
   const productEditorRef = useRef<HTMLDivElement>(null);
+  const categoryEditorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!productDraft || typeof window === "undefined") return;
@@ -107,16 +143,24 @@ function AdminPage() {
     }
   }, [productDraft]);
 
+  useEffect(() => {
+    if (!categoryDraft || typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      categoryEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
+  }, [categoryDraft]);
+
   const [setupMode, setSetupMode] = useState<"env" | "claimed" | "unclaimed">("env");
 
   const refreshAdminData = useCallback(async () => {
     const result = await getAdminData();
     if (!result.isAdmin || !result.settings) {
-      throw new Error("This account does not have administrator access.");
+      throw new Error(ta("notAdminError"));
     }
     setAdminData(result);
     setSettingsDraft(result.settings);
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: ["storefront"] });
+  }, [queryClient, ta]);
 
   useEffect(() => {
     let active = true;
@@ -142,7 +186,7 @@ function AdminPage() {
     return () => {
       active = false;
     };
-  }, [refreshAdminData]);
+  }, [messageOf, refreshAdminData]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -157,7 +201,7 @@ function AdminPage() {
       setSetupMode(setupMode === "unclaimed" ? "claimed" : setupMode);
       await refreshAdminData();
       setPassword("");
-      toast.success("Administrator session started.");
+      toast.success(ta("sessionStarted"));
     } catch (error) {
       setAdminToken(null);
       setAuthError(messageOf(error));
@@ -173,6 +217,9 @@ function AdminPage() {
     setProductDraft(null);
     setCategoryDraft(null);
     setPassword("");
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
     setAuthError("");
   };
 
@@ -184,7 +231,7 @@ function AdminPage() {
       await saveProduct({ data: productDraft });
       await refreshAdminData();
       setProductDraft(null);
-      toast.success("Product saved.");
+      toast.success(ta("productSaved"));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -200,7 +247,7 @@ function AdminPage() {
       await saveCategory({ data: categoryDraft });
       await refreshAdminData();
       setCategoryDraft(null);
-      toast.success("Category saved.");
+      toast.success(ta("categorySaved"));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -208,27 +255,23 @@ function AdminPage() {
     }
   };
 
-  const handleDeleteProduct = async (id: string) => {
-    if (!window.confirm("Delete this product? This cannot be undone.")) return;
+  const confirmPendingDelete = async () => {
+    if (!pendingDelete || busy) return;
+    const target = pendingDelete;
+    setPendingDelete(null);
     setBusy(true);
     try {
-      await deleteProduct({ data: { id } });
-      await refreshAdminData();
-      toast.success("Product deleted.");
-    } catch (error) {
-      toast.error(messageOf(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDeleteCategory = async (id: string) => {
-    if (!window.confirm("Delete this category? Products must be moved first.")) return;
-    setBusy(true);
-    try {
-      await deleteCategory({ data: { id } });
-      await refreshAdminData();
-      toast.success("Category deleted.");
+      if (target.type === "product") {
+        await deleteProduct({ data: { id: target.id } });
+        if (productDraft?.id === target.id) setProductDraft(null);
+        await refreshAdminData();
+        toast.success(ta("productDeleted"));
+      } else {
+        await deleteCategory({ data: { id: target.id } });
+        if (categoryDraft?.id === target.id) setCategoryDraft(null);
+        await refreshAdminData();
+        toast.success(ta("categoryDeleted"));
+      }
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -243,7 +286,31 @@ function AdminPage() {
     try {
       await saveSettings({ data: settingsDraft });
       await refreshAdminData();
-      toast.success("Store settings saved.");
+      toast.success(ta("settingsSaved"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePasswordChange = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy || previewReadOnly) return;
+    if (newPassword !== confirmNewPassword) {
+      toast.error(ta("passwordMismatch"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await changeAdminPassword({
+        data: { currentPassword, newPassword },
+      });
+      setAdminToken(result.token);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      toast.success(ta("passwordUpdated"));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -258,7 +325,7 @@ function AdminPage() {
     const skipped = adminData.products.length - storedProducts.length;
 
     if (storedProducts.length === 0) {
-      toast.info("No product photos were found to process.");
+      toast.info(ta("studioNoPhotos"));
       return;
     }
 
@@ -273,11 +340,11 @@ function AdminPage() {
       for (let index = 0; index < storedProducts.length; index += 1) {
         const product = storedProducts[index];
         if (!product) {
-          throw new Error("The product list changed while photos were being processed.");
+          throw new Error(ta("studioListChanged"));
         }
         try {
           const response = await fetch(resolveProductImage(product.image));
-          if (!response.ok) throw new Error("Product photo could not be downloaded.");
+          if (!response.ok) throw new Error(ta("studioDownloadFailed"));
           const sourceImage = await response.blob();
 
           const processed = await normalizeProductImage(sourceImage, {
@@ -307,7 +374,7 @@ function AdminPage() {
 
       if (completed > 0) await refreshAdminData();
 
-      const summary = `${completed} photo(s) standardized; ${failed} failed; ${skipped} skipped.`;
+      const summary = ta("studioSummary", { completed, failed, skipped });
       if (failed > 0) toast.error(summary);
       else toast.success(summary);
     } catch (error) {
@@ -323,7 +390,7 @@ function AdminPage() {
   if (loading) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-muted-foreground">
-        Checking administrator session…
+        {ta("checkingSession")}
       </main>
     );
   }
@@ -333,30 +400,29 @@ function AdminPage() {
       <main className="bg-surface px-4 py-14 sm:py-20">
         <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-            Bitaco Market
+            {ta("brand")}
           </p>
-          <h1 className="mt-2 text-2xl font-bold text-foreground">Store administration</h1>
+          <h1 className="mt-2 text-2xl font-bold text-foreground">{ta("title")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {setupMode === "unclaimed"
-              ? "Create the initial administrator email and password to manage products, categories, and delivery settings."
-              : "Sign in with the administrator account to manage products, categories, and delivery settings."}
+            {setupMode === "unclaimed" ? ta("setupPrompt") : ta("signInPrompt")}
           </p>
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="admin-email">Email</Label>
+              <Label htmlFor="admin-email">{ta("email")}</Label>
               <Input
                 id="admin-email"
                 name="email"
                 type="email"
                 autoComplete="username"
                 required
+                dir="ltr"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="admin-password">
-                {setupMode === "unclaimed" ? "Create password (min 8 characters)" : "Password"}
+                {setupMode === "unclaimed" ? ta("createPasswordLabel") : ta("passwordLabel")}
               </Label>
               <Input
                 id="admin-password"
@@ -365,6 +431,7 @@ function AdminPage() {
                 autoComplete={setupMode === "unclaimed" ? "new-password" : "current-password"}
                 required
                 minLength={setupMode === "unclaimed" ? 8 : 1}
+                dir="ltr"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
@@ -377,17 +444,14 @@ function AdminPage() {
             <Button type="submit" className="w-full" disabled={busy}>
               {busy
                 ? setupMode === "unclaimed"
-                  ? "Creating admin account…"
-                  : "Signing in…"
+                  ? ta("creatingAccount")
+                  : ta("signingIn")
                 : setupMode === "unclaimed"
-                  ? "Set up administrator"
-                  : "Sign in"}
+                  ? ta("setUpAdmin")
+                  : ta("signIn")}
             </Button>
           </form>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Administrator access is protected by signed server-side credentials and Cloudflare D1.
-            Public visitors cannot edit store data.
-          </p>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{ta("securityNote")}</p>
         </div>
       </main>
     );
@@ -396,12 +460,15 @@ function AdminPage() {
   const categories = adminData.categories;
   const products = adminData.products;
   const normalizedProductQuery = productQuery.trim().toLowerCase();
-  const filteredProducts = products.filter(
-    (product) =>
-      !normalizedProductQuery ||
+  const filteredProducts = products.filter((product) => {
+    if (productCategoryFilter && product.categoryId !== productCategoryFilter) return false;
+    if (!normalizedProductQuery) return true;
+    return (
       product.name.toLowerCase().includes(normalizedProductQuery) ||
-      product.category.toLowerCase().includes(normalizedProductQuery),
-  );
+      product.category.toLowerCase().includes(normalizedProductQuery) ||
+      product.id.toLowerCase().includes(normalizedProductQuery)
+    );
+  });
   const availableProductCount = products.filter((product) => product.available).length;
   const featuredProductCount = products.filter((product) => product.featured).length;
 
@@ -411,28 +478,37 @@ function AdminPage() {
         <header className="flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              Bitaco Market
+              {ta("brand")}
             </p>
-            <h1 className="mt-1 text-3xl font-bold text-foreground">Store administration</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Signed in as {adminData.email}</p>
+            <h1 className="mt-1 text-3xl font-bold text-foreground">{ta("title")}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {ta("signedInAs", { email: adminData.email })}
+            </p>
           </div>
-          <Button type="button" variant="outline" onClick={handleLogout} disabled={busy}>
-            <LogOut className="h-4 w-4" /> Sign out
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline">
+              <Link to="/">
+                <Store className="h-4 w-4" />
+                {ta("viewStore")}
+              </Link>
+            </Button>
+            <Button type="button" variant="outline" onClick={handleLogout} disabled={busy}>
+              <LogOut className="h-4 w-4" />
+              {ta("signOut")}
+            </Button>
+          </div>
         </header>
 
         {previewReadOnly && (
           <div
             role="status"
-            className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+            className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
           >
-            <strong>Preview mode — read only.</strong> You can inspect and edit forms locally and
-            test photo uploads, but product, category, and store-setting changes cannot be saved to
-            the live market.
+            <strong>{ta("previewNoticeTitle")}</strong> {ta("previewNoticeBody")}
           </div>
         )}
 
-        <nav aria-label="Administration sections" className="mt-6 flex flex-wrap gap-2">
+        <nav aria-label={ta("sectionsLabel")} className="mt-6 flex flex-wrap gap-2">
           {(["products", "categories", "settings"] as const).map((item) => (
             <Button
               key={item}
@@ -446,35 +522,35 @@ function AdminPage() {
               }}
             >
               {item === "products"
-                ? "Products"
+                ? ta("tabProducts")
                 : item === "categories"
-                  ? "Categories"
-                  : "Store settings"}
+                  ? ta("tabCategories")
+                  : ta("tabSettings")}
             </Button>
           ))}
         </nav>
 
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Products</p>
+            <p className="text-xs text-muted-foreground">{ta("statProducts")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
               {products.length}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Available</p>
+            <p className="text-xs text-muted-foreground">{ta("statAvailable")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
               {availableProductCount}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Featured</p>
+            <p className="text-xs text-muted-foreground">{ta("statFeatured")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
               {featuredProductCount}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">Categories</p>
+            <p className="text-xs text-muted-foreground">{ta("statCategories")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
               {categories.length}
             </p>
@@ -488,12 +564,9 @@ function AdminPage() {
                 <div className="min-w-0">
                   <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    Product photo studio
+                    {ta("studioTitle")}
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Standardize all existing product photos to 800 × 800 WebP with a white
-                    background and preserved proportions. Original images remain unchanged.
-                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">{ta("studioSubtitle")}</p>
                 </div>
                 <Button
                   type="button"
@@ -503,7 +576,9 @@ function AdminPage() {
                   className="shrink-0"
                 >
                   <Sparkles className="h-4 w-4" />
-                  {studioBusy ? `Processing ${studioProgress}…` : "Standardize existing photos"}
+                  {studioBusy
+                    ? ta("studioProcessing", { progress: studioProgress })
+                    : ta("studioButton")}
                 </Button>
               </div>
               <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-foreground">
@@ -514,7 +589,7 @@ function AdminPage() {
                   disabled={studioBusy || busy}
                   className="h-4 w-4 accent-primary"
                 />
-                Remove simple edge-connected backgrounds while processing
+                {ta("studioRemoveBg")}
               </label>
               {studioBusy && (
                 <div className="mt-3 space-y-1">
@@ -522,27 +597,33 @@ function AdminPage() {
                     className="h-2 w-full accent-primary"
                     value={Number(studioProgress.split("/")[0]) || 0}
                     max={studioTotal}
-                    aria-label="Photo standardization progress"
+                    aria-label={ta("studioProgressLabel")}
                   />
                   <p className="text-xs text-muted-foreground" aria-live="polite">
-                    Processing {studioProgress}
+                    {ta("studioProgressText", { progress: studioProgress })}
                   </p>
                 </div>
               )}
             </section>
+
             <BulkProductImport onImported={refreshAdminData} disabled={busy} />
             <PromoPosterGenerator products={products} />
+
             <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
               <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-foreground">Products</h2>
-                    <p className="text-xs text-muted-foreground">{products.length} products</p>
+                    <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {ta("productsCount", { count: products.length })}
+                    </p>
                   </div>
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() =>
+                    onClick={() => {
+                      setProductIsNew(true);
+                      setProductIdManual(false);
                       setProductDraft({
                         id: "",
                         categoryId: categories[0]?.id ?? "",
@@ -556,57 +637,78 @@ function AdminPage() {
                         stockQuantity: null,
                         featured: false,
                         sortOrder: products.length * 10,
-                      })
-                    }
+                      });
+                    }}
                     disabled={busy || imageUploading || categories.length === 0}
                   >
-                    <Plus className="h-4 w-4" /> Add product
+                    <Plus className="h-4 w-4" />
+                    {ta("addProduct")}
                   </Button>
                 </div>
-                <div className="relative mt-4">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    value={productQuery}
-                    onChange={(event) => setProductQuery(event.target.value)}
-                    placeholder="Search products or categories"
-                    aria-label="Search products"
-                    className="pl-9"
-                  />
+
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="search"
+                      value={productQuery}
+                      onChange={(event) => setProductQuery(event.target.value)}
+                      placeholder={ta("searchPlaceholder")}
+                      aria-label={ta("searchLabel")}
+                      className="ps-9"
+                    />
+                  </div>
+                  <select
+                    value={productCategoryFilter}
+                    onChange={(event) => setProductCategoryFilter(event.target.value)}
+                    aria-label={ta("filterByCategory")}
+                    className="h-10 rounded-md border border-input bg-white px-3 text-sm text-foreground"
+                  >
+                    <option value="">{ta("allCategoriesFilter")}</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+
                 <div className="mt-4 divide-y divide-border">
                   {filteredProducts.map((product) => (
                     <div key={product.id} className="flex items-center gap-3 py-3">
-                      {adminImagePreview(product.image) ? (
-                        <img
-                          src={adminImagePreview(product.image)}
-                          alt=""
-                          className="h-12 w-12 rounded-md object-cover"
-                        />
-                      ) : (
-                        <div
-                          className="h-12 w-12 rounded-md border border-border bg-surface"
-                          aria-hidden
-                        />
-                      )}
+                      <ProductImage
+                        src={product.image ? resolveProductImage(product.image) : ""}
+                        alt={product.name}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 shrink-0 rounded-md border border-border/60 object-cover"
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-foreground">
                           {product.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {formatIqd(product.priceIqd)} ·{" "}
+                          {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} ·{" "}
                           {product.originalPriceIqd &&
                             product.originalPriceIqd > product.priceIqd && (
-                              <del className="me-1">{formatIqd(product.originalPriceIqd)} · </del>
+                              <del className="me-1">
+                                {formatIqd(product.originalPriceIqd, locale)} {t("currencyIqd")}{" "}
+                                ·{" "}
+                              </del>
                             )}
-                          {product.available ? "Available" : "Unavailable"}
+                          {product.available ? ta("available") : ta("unavailable")} ·{" "}
+                          {product.stockQuantity === null
+                            ? ta("stockUnlimited")
+                            : ta("stockCount", { count: product.stockQuantity })}
                         </p>
                       </div>
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() =>
+                        onClick={() => {
+                          setProductIsNew(false);
+                          setProductIdManual(true);
                           setProductDraft({
                             id: product.id,
                             categoryId: product.categoryId,
@@ -620,17 +722,23 @@ function AdminPage() {
                             stockQuantity: product.stockQuantity,
                             featured: product.featured,
                             sortOrder: product.sortOrder,
-                          })
-                        }
+                          });
+                        }}
                       >
-                        Edit
+                        {ta("edit")}
                       </Button>
                       <Button
                         type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label={`Delete ${product.name}`}
-                        onClick={() => void handleDeleteProduct(product.id)}
+                        aria-label={ta("deleteTargetLabel", { name: product.name })}
+                        onClick={() =>
+                          setPendingDelete({
+                            type: "product",
+                            id: product.id,
+                            name: product.name,
+                          })
+                        }
                         disabled={busy || previewReadOnly}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
@@ -639,9 +747,7 @@ function AdminPage() {
                   ))}
                   {filteredProducts.length === 0 && (
                     <p className="py-8 text-center text-sm text-muted-foreground">
-                      {products.length === 0
-                        ? "No products yet. Add the first product using the form."
-                        : "No products match this search."}
+                      {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
                     </p>
                   )}
                 </div>
@@ -653,7 +759,11 @@ function AdminPage() {
               >
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-lg font-bold text-foreground">
-                    {productDraft ? "Edit product" : "Product details"}
+                    {productDraft
+                      ? productIsNew
+                        ? ta("newProduct")
+                        : ta("editProduct")
+                      : ta("productDetails")}
                   </h2>
                   {productDraft && (
                     <Button
@@ -661,7 +771,7 @@ function AdminPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => setProductDraft(null)}
-                      aria-label="Close product editor"
+                      aria-label={ta("closeProductEditor")}
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -670,47 +780,57 @@ function AdminPage() {
                 {productDraft ? (
                   <form onSubmit={saveProductDraft} className="mt-4 space-y-3">
                     <div className="space-y-1">
-                      <Label htmlFor="product-name">Product name</Label>
+                      <Label htmlFor="product-name">{ta("productName")}</Label>
                       <Input
                         id="product-name"
                         required
                         minLength={2}
                         value={productDraft.name}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const nextName = event.target.value;
                           setProductDraft((draft) =>
                             draft
                               ? {
                                   ...draft,
-                                  name: event.target.value,
-                                  id: draft.id || slugify(event.target.value),
+                                  name: nextName,
+                                  id:
+                                    productIsNew && !productIdManual ? slugify(nextName) : draft.id,
                                 }
                               : draft,
-                          )
-                        }
+                          );
+                        }}
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="product-id">Product ID (lowercase slug)</Label>
+                      <Label htmlFor="product-id">{ta("productId")}</Label>
                       <Input
                         id="product-id"
                         required
+                        dir="ltr"
+                        readOnly={!productIsNew}
+                        disabled={!productIsNew}
                         value={productDraft.id}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          setProductIdManual(true);
                           setProductDraft((draft) =>
                             draft ? { ...draft, id: slugify(event.target.value) } : draft,
-                          )
-                        }
+                          );
+                        }}
                       />
+                      {!productIsNew && (
+                        <p className="text-xs text-muted-foreground">{ta("idLockedHint")}</p>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <Label htmlFor="product-price">Price</Label>
+                        <Label htmlFor="product-price">{ta("priceIqd")}</Label>
                         <Input
                           id="product-price"
                           type="number"
                           min="0"
                           step="1"
                           required
+                          dir="ltr"
                           value={productDraft.priceIqd}
                           onChange={(event) =>
                             setProductDraft((draft) =>
@@ -720,7 +840,7 @@ function AdminPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="product-unit">Unit</Label>
+                        <Label htmlFor="product-unit">{ta("unit")}</Label>
                         <Input
                           id="product-unit"
                           required
@@ -730,17 +850,18 @@ function AdminPage() {
                               draft ? { ...draft, unit: event.target.value } : draft,
                             )
                           }
-                          placeholder="1 kg / 1 pcs"
+                          placeholder={ta("unitPlaceholder")}
                         />
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="product-original-price">Original price (optional)</Label>
+                      <Label htmlFor="product-original-price">{ta("originalPrice")}</Label>
                       <Input
                         id="product-original-price"
                         type="number"
                         min={productDraft.priceIqd}
                         step="1"
+                        dir="ltr"
                         value={productDraft.originalPriceIqd ?? ""}
                         onChange={(event) =>
                           setProductDraft((draft) =>
@@ -754,15 +875,13 @@ function AdminPage() {
                           )
                         }
                       />
-                      <p className="text-xs text-muted-foreground">
-                        Set a higher previous price to show a discount.
-                      </p>
+                      <p className="text-xs text-muted-foreground">{ta("originalPriceHint")}</p>
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="product-category">Category</Label>
+                      <Label htmlFor="product-category">{ta("category")}</Label>
                       <select
                         id="product-category"
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        className="h-10 w-full rounded-md border border-input bg-white px-3 text-sm text-foreground"
                         value={productDraft.categoryId}
                         onChange={(event) =>
                           setProductDraft((draft) =>
@@ -778,7 +897,7 @@ function AdminPage() {
                       </select>
                     </div>
                     <div className="space-y-1">
-                      <Label htmlFor="product-description">Description</Label>
+                      <Label htmlFor="product-description">{ta("description")}</Label>
                       <Textarea
                         id="product-description"
                         value={productDraft.description}
@@ -796,19 +915,18 @@ function AdminPage() {
                         setProductDraft((draft) => (draft ? { ...draft, image } : draft))
                       }
                       folder="products"
-                      label="Product image"
+                      label={ta("productImage")}
                       disabled={busy}
                       onUploadingChange={setImageUploading}
                     />
                     <div className="space-y-1">
-                      <Label htmlFor="product-stock">
-                        Stock quantity (leave blank for unlimited)
-                      </Label>
+                      <Label htmlFor="product-stock">{ta("stockQuantity")}</Label>
                       <Input
                         id="product-stock"
                         type="number"
                         min="0"
                         step="1"
+                        dir="ltr"
                         value={productDraft.stockQuantity ?? ""}
                         onChange={(event) =>
                           setProductDraft((draft) =>
@@ -832,8 +950,9 @@ function AdminPage() {
                             draft ? { ...draft, available: event.target.checked } : draft,
                           )
                         }
-                      />{" "}
-                      Available for order
+                        className="h-4 w-4 accent-primary"
+                      />
+                      {ta("availableForOrder")}
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                       <input
@@ -844,22 +963,21 @@ function AdminPage() {
                             draft ? { ...draft, featured: event.target.checked } : draft,
                           )
                         }
-                      />{" "}
-                      Featured product
+                        className="h-4 w-4 accent-primary"
+                      />
+                      {ta("featuredProduct")}
                     </label>
                     <Button
                       type="submit"
                       className="w-full"
                       disabled={busy || imageUploading || previewReadOnly}
                     >
-                      <Save className="h-4 w-4" /> Save product
+                      <Save className="h-4 w-4" />
+                      {ta("saveProduct")}
                     </Button>
                   </form>
                 ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    Select a product to edit, or choose Add product to create a new catalog item.
-                    Upload an image directly from your phone camera or photo library.
-                  </p>
+                  <p className="mt-4 text-sm text-muted-foreground">{ta("selectProductHint")}</p>
                 )}
               </div>
             </section>
@@ -871,13 +989,17 @@ function AdminPage() {
             <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold text-foreground">Categories</h2>
-                  <p className="text-xs text-muted-foreground">{categories.length} categories</p>
+                  <h2 className="text-lg font-bold text-foreground">{ta("tabCategories")}</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {ta("categoriesCount", { count: categories.length })}
+                  </p>
                 </div>
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() =>
+                  onClick={() => {
+                    setCategoryIsNew(true);
+                    setCategoryIdManual(false);
                     setCategoryDraft({
                       id: "",
                       name: "",
@@ -885,37 +1007,55 @@ function AdminPage() {
                       image: "",
                       sortOrder: categories.length * 10,
                       isActive: true,
-                    })
-                  }
+                    });
+                  }}
                 >
-                  <Plus className="h-4 w-4" /> Add category
+                  <Plus className="h-4 w-4" />
+                  {ta("addCategory")}
                 </Button>
               </div>
               <div className="mt-4 divide-y divide-border">
                 {categories.map((category) => (
                   <div key={category.id} className="flex items-center gap-3 py-3">
+                    <ProductImage
+                      src={category.image ? resolveProductImage(category.image) : ""}
+                      alt={category.name}
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 shrink-0 rounded-md border border-border/60 object-cover"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-foreground">
                         {category.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {category.isActive ? "Active" : "Hidden"} · {category.id}
+                        {category.isActive ? ta("active") : ta("hidden")} · {category.id}
                       </p>
                     </div>
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => setCategoryDraft({ ...category })}
+                      onClick={() => {
+                        setCategoryIsNew(false);
+                        setCategoryIdManual(true);
+                        setCategoryDraft({ ...category });
+                      }}
                     >
-                      Edit
+                      {ta("edit")}
                     </Button>
                     <Button
                       type="button"
                       size="icon"
                       variant="ghost"
-                      aria-label={`Delete ${category.name}`}
-                      onClick={() => void handleDeleteCategory(category.id)}
+                      aria-label={ta("deleteTargetLabel", { name: category.name })}
+                      onClick={() =>
+                        setPendingDelete({
+                          type: "category",
+                          id: category.id,
+                          name: category.name,
+                        })
+                      }
                       disabled={busy || previewReadOnly}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
@@ -924,17 +1064,25 @@ function AdminPage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+
+            <div
+              ref={categoryEditorRef}
+              className="scroll-mt-4 rounded-xl border border-border bg-card p-4 sm:p-6"
+            >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-foreground">
-                  {categoryDraft ? "Edit category" : "Category details"}
+                  {categoryDraft
+                    ? categoryIsNew
+                      ? ta("newCategory")
+                      : ta("editCategory")
+                    : ta("categoryDetails")}
                 </h2>
                 {categoryDraft && (
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label="Close category editor"
+                    aria-label={ta("closeCategoryEditor")}
                     onClick={() => setCategoryDraft(null)}
                   >
                     <X className="h-4 w-4" />
@@ -944,40 +1092,49 @@ function AdminPage() {
               {categoryDraft ? (
                 <form onSubmit={saveCategoryDraft} className="mt-4 space-y-3">
                   <div className="space-y-1">
-                    <Label htmlFor="category-name">Name</Label>
+                    <Label htmlFor="category-name">{ta("categoryName")}</Label>
                     <Input
                       id="category-name"
                       required
                       minLength={2}
                       value={categoryDraft.name}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        const nextName = event.target.value;
                         setCategoryDraft((draft) =>
                           draft
                             ? {
                                 ...draft,
-                                name: event.target.value,
-                                id: draft.id || slugify(event.target.value),
+                                name: nextName,
+                                id:
+                                  categoryIsNew && !categoryIdManual ? slugify(nextName) : draft.id,
                               }
                             : draft,
-                        )
-                      }
+                        );
+                      }}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="category-id">Category ID (lowercase slug)</Label>
+                    <Label htmlFor="category-id">{ta("categoryId")}</Label>
                     <Input
                       id="category-id"
                       required
+                      dir="ltr"
+                      readOnly={!categoryIsNew}
+                      disabled={!categoryIsNew}
                       value={categoryDraft.id}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        setCategoryIdManual(true);
                         setCategoryDraft((draft) =>
                           draft ? { ...draft, id: slugify(event.target.value) } : draft,
-                        )
-                      }
+                        );
+                      }}
                     />
+                    {!categoryIsNew && (
+                      <p className="text-xs text-muted-foreground">{ta("idLockedHint")}</p>
+                    )}
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="category-description">Description</Label>
+                    <Label htmlFor="category-description">{ta("description")}</Label>
                     <Textarea
                       id="category-description"
                       rows={3}
@@ -995,16 +1152,17 @@ function AdminPage() {
                       setCategoryDraft((draft) => (draft ? { ...draft, image } : draft))
                     }
                     folder="categories"
-                    label="Category image"
+                    label={ta("categoryImage")}
                     disabled={busy}
                     onUploadingChange={setImageUploading}
                   />
                   <div className="space-y-1">
-                    <Label htmlFor="category-sort">Sort order</Label>
+                    <Label htmlFor="category-sort">{ta("sortOrder")}</Label>
                     <Input
                       id="category-sort"
                       type="number"
                       min="0"
+                      dir="ltr"
                       value={categoryDraft.sortOrder}
                       onChange={(event) =>
                         setCategoryDraft((draft) =>
@@ -1022,148 +1180,250 @@ function AdminPage() {
                           draft ? { ...draft, isActive: event.target.checked } : draft,
                         )
                       }
-                    />{" "}
-                    Visible in storefront
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {ta("visibleInStorefront")}
                   </label>
-                  <Button type="submit" className="w-full" disabled={busy || previewReadOnly}>
-                    <Save className="h-4 w-4" /> Save category
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={busy || imageUploading || previewReadOnly}
+                  >
+                    <Save className="h-4 w-4" />
+                    {ta("saveCategory")}
                   </Button>
                 </form>
               ) : (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  Create and organize the storefront categories here. A category with products
-                  cannot be deleted until those products are moved or removed.
-                </p>
+                <p className="mt-4 text-sm text-muted-foreground">{ta("categoryHelpText")}</p>
               )}
             </div>
           </section>
         )}
 
         {section === "settings" && settingsDraft && (
-          <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-6">
-            <h2 className="text-lg font-bold text-foreground">Store and delivery settings</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              These values are used in the storefront and WhatsApp order message.
-            </p>
-            <form onSubmit={saveStoreSettings} className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="setting-whatsapp">WhatsApp number</Label>
-                <Input
-                  id="setting-whatsapp"
-                  value={settingsDraft.whatsappNumber}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, whatsappNumber: event.target.value } : draft,
-                    )
-                  }
-                  placeholder="+964 750 123 4567"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="setting-phone">Store phone</Label>
-                <Input
-                  id="setting-phone"
-                  value={settingsDraft.storePhone}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, storePhone: event.target.value } : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="setting-delivery-fee">Delivery fee (blank if not fixed)</Label>
-                <Input
-                  id="setting-delivery-fee"
-                  type="number"
-                  min="0"
-                  value={settingsDraft.deliveryFeeIqd ?? ""}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft
-                        ? {
-                            ...draft,
-                            deliveryFeeIqd:
-                              event.target.value === "" ? null : Number(event.target.value),
-                          }
-                        : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="setting-minimum">Minimum order</Label>
-                <Input
-                  id="setting-minimum"
-                  type="number"
-                  min="0"
-                  value={settingsDraft.minimumOrderIqd}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, minimumOrderIqd: Number(event.target.value) } : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="setting-zones">Delivery zones</Label>
-                <Textarea
-                  id="setting-zones"
-                  rows={2}
-                  value={settingsDraft.deliveryZones}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, deliveryZones: event.target.value } : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="setting-window">Delivery window</Label>
-                <Input
-                  id="setting-window"
-                  value={settingsDraft.deliveryWindow}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, deliveryWindow: event.target.value } : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="setting-hours">Opening hours</Label>
-                <Input
-                  id="setting-hours"
-                  value={settingsDraft.openingHours}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, openingHours: event.target.value } : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="setting-address">Store address</Label>
-                <Textarea
-                  id="setting-address"
-                  rows={2}
-                  value={settingsDraft.storeAddress}
-                  onChange={(event) =>
-                    setSettingsDraft((draft) =>
-                      draft ? { ...draft, storeAddress: event.target.value } : draft,
-                    )
-                  }
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Button type="submit" disabled={busy || imageUploading || previewReadOnly}>
-                  <Save className="h-4 w-4" /> Save store settings
-                </Button>
-              </div>
-            </form>
-          </section>
+          <div className="mt-6 space-y-6">
+            <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
+              <h2 className="text-lg font-bold text-foreground">{ta("settingsTitle")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{ta("settingsSubtitle")}</p>
+              <form onSubmit={saveStoreSettings} className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <Label htmlFor="setting-whatsapp">{ta("whatsappNumber")}</Label>
+                  <Input
+                    id="setting-whatsapp"
+                    dir="ltr"
+                    value={settingsDraft.whatsappNumber}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, whatsappNumber: event.target.value } : draft,
+                      )
+                    }
+                    placeholder={ta("whatsappPlaceholder")}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-phone">{ta("storePhone")}</Label>
+                  <Input
+                    id="setting-phone"
+                    dir="ltr"
+                    value={settingsDraft.storePhone}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, storePhone: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-delivery-fee">{ta("deliveryFee")}</Label>
+                  <Input
+                    id="setting-delivery-fee"
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={settingsDraft.deliveryFeeIqd ?? ""}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft
+                          ? {
+                              ...draft,
+                              deliveryFeeIqd:
+                                event.target.value === "" ? null : Number(event.target.value),
+                            }
+                          : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-minimum">{ta("minimumOrder")}</Label>
+                  <Input
+                    id="setting-minimum"
+                    type="number"
+                    min="0"
+                    dir="ltr"
+                    value={settingsDraft.minimumOrderIqd}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, minimumOrderIqd: Number(event.target.value) } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="setting-zones">{ta("deliveryZones")}</Label>
+                  <Textarea
+                    id="setting-zones"
+                    rows={2}
+                    value={settingsDraft.deliveryZones}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, deliveryZones: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-window">{ta("deliveryWindow")}</Label>
+                  <Input
+                    id="setting-window"
+                    value={settingsDraft.deliveryWindow}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, deliveryWindow: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="setting-hours">{ta("openingHours")}</Label>
+                  <Input
+                    id="setting-hours"
+                    value={settingsDraft.openingHours}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, openingHours: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="setting-address">{ta("storeAddress")}</Label>
+                  <Textarea
+                    id="setting-address"
+                    rows={2}
+                    value={settingsDraft.storeAddress}
+                    onChange={(event) =>
+                      setSettingsDraft((draft) =>
+                        draft ? { ...draft, storeAddress: event.target.value } : draft,
+                      )
+                    }
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Button type="submit" disabled={busy || imageUploading || previewReadOnly}>
+                    <Save className="h-4 w-4" />
+                    {ta("saveSettings")}
+                  </Button>
+                </div>
+              </form>
+            </section>
+
+            {setupMode === "claimed" && (
+              <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                  <KeyRound className="h-4 w-4 text-primary" />
+                  {ta("passwordSectionTitle")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {ta("passwordSectionSubtitle")}
+                </p>
+                <form
+                  onSubmit={handlePasswordChange}
+                  className="mt-5 grid max-w-xl gap-4 sm:grid-cols-2"
+                >
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label htmlFor="current-admin-password">{ta("currentPassword")}</Label>
+                    <Input
+                      id="current-admin-password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      dir="ltr"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="new-admin-password">{ta("newPassword")}</Label>
+                    <Input
+                      id="new-admin-password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      dir="ltr"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="confirm-admin-password">{ta("confirmNewPassword")}</Label>
+                    <Input
+                      id="confirm-admin-password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      dir="ltr"
+                      value={confirmNewPassword}
+                      onChange={(event) => setConfirmNewPassword(event.target.value)}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Button type="submit" variant="outline" disabled={busy || previewReadOnly}>
+                      <KeyRound className="h-4 w-4" />
+                      {busy ? ta("updatingPassword") : ta("updatePassword")}
+                    </Button>
+                  </div>
+                </form>
+              </section>
+            )}
+          </div>
         )}
       </div>
+
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.type === "category"
+                ? ta("deleteCategoryTitle")
+                : ta("deleteProductTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? pendingDelete.type === "category"
+                  ? ta("deleteCategoryDescription", { name: pendingDelete.name })
+                  : ta("deleteProductDescription", { name: pendingDelete.name })
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>{ta("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => void confirmPendingDelete()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {ta("confirmDelete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

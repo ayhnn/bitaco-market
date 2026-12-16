@@ -52,17 +52,24 @@ export function ProductDetailDialog({
 
   if (!product) return null;
 
+  const orderable = isProductOrderable(product);
   const discountPercentage = getDiscountPercentage(product);
   const displayName = localizeProductName(product.id, product.name, locale);
   const displayCategory = localizeCategoryName(product.categoryId, product.category, locale);
   const displayUnit = localizeUnit(product.unit, locale);
   const displayDescription = localizeProductDescription(product.id, product.description, locale);
-  const related = relatedProducts
-    .filter((item) => item.id !== product.id && item.available)
-    .slice(0, 3);
+  const sameCategory = relatedProducts.filter(
+    (item) =>
+      item.id !== product.id && item.categoryId === product.categoryId && isProductOrderable(item),
+  );
+  const otherCategory = relatedProducts.filter(
+    (item) =>
+      item.id !== product.id && item.categoryId !== product.categoryId && isProductOrderable(item),
+  );
+  const related = [...sameCategory, ...otherCategory].slice(0, 3);
 
   const handleAdd = () => {
-    if (!isProductOrderable(product)) return;
+    if (!orderable) return;
     addItem(product, quantity);
     toast.success(`${quantity} × ${displayName} · ${t("addToCart")}`);
     onClose();
@@ -80,7 +87,7 @@ export function ProductDetailDialog({
             className="h-full w-full object-cover"
           />
           {discountPercentage !== null && (
-            <span className="absolute start-3.5 top-3.5 rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-white shadow-sm">
+            <span className="absolute start-3.5 top-3.5 rounded-md bg-primary px-2.5 py-1 text-xs font-extrabold text-white shadow-sm">
               -{discountPercentage}%
             </span>
           )}
@@ -108,13 +115,14 @@ export function ProductDetailDialog({
             <DialogDescription className="sr-only">{displayUnit}</DialogDescription>
           </DialogHeader>
 
-          <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
+          <div className="mt-3 flex flex-wrap items-baseline gap-2">
             <p className="text-2xl font-extrabold tabular-nums text-primary sm:text-3xl">
-              {formatIqd(product.priceIqd, locale)}
+              {formatIqd(product.priceIqd, locale)}{" "}
+              <span className="text-sm font-bold text-primary/80">{t("currencyIqd")}</span>
             </p>
             {discountPercentage !== null && (
               <del className="text-sm font-semibold tabular-nums text-muted-foreground">
-                {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)}
+                {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)} {t("currencyIqd")}
               </del>
             )}
           </div>
@@ -123,7 +131,15 @@ export function ProductDetailDialog({
             {displayDescription}
           </p>
 
-          <div className="mt-5 flex flex-col gap-3">
+          <p className="mt-2 text-xs font-medium text-muted-foreground">
+            {!orderable
+              ? t("unavailable")
+              : product.stockQuantity !== null && product.stockQuantity <= 10
+                ? `${product.stockQuantity} ${t("leftInStock")}`
+                : t("inStock")}
+          </p>
+
+          <div className="mt-4 flex flex-col gap-3">
             <div className="flex items-center justify-between rounded-full border border-border bg-surface px-4 py-1.5">
               <Button
                 type="button"
@@ -150,12 +166,12 @@ export function ProductDetailDialog({
 
             <Button
               onClick={handleAdd}
-              disabled={!isProductOrderable(product)}
+              disabled={!orderable}
               className="h-12 w-full rounded-full text-sm font-bold shadow-sm"
             >
               <ShoppingCart className="h-4 w-4" />
-              {isProductOrderable(product)
-                ? `${t("addToCart")} · ${formatIqd(product.priceIqd * quantity, locale)}`
+              {orderable
+                ? `${t("addToCart")} · ${formatIqd(product.priceIqd * quantity, locale)} ${t("currencyIqd")}`
                 : t("unavailable")}
             </Button>
           </div>
@@ -174,11 +190,10 @@ export function ProductDetailDialog({
                       className="group flex flex-col items-center overflow-hidden rounded-xl border border-border/60 bg-surface text-center transition-colors hover:border-primary/40 hover:bg-white"
                     >
                       <div className="aspect-square w-full overflow-hidden bg-surface">
-                        <img
+                        <ProductImage
                           src={resolveProductImage(item.image)}
                           alt={relatedName}
                           loading="lazy"
-                          referrerPolicy="no-referrer"
                           className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                         />
                       </div>

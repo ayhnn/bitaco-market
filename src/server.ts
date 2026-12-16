@@ -7,6 +7,7 @@ import {
   runWithCloudflareEnv,
   sanitizeImageObjectKey,
 } from "./lib/cloudflare.server";
+import { ALLOWED_IMAGE_MIME_TYPES, matchesImageMagicBytes } from "./lib/image-validation";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -26,11 +27,6 @@ async function getServerEntry(): Promise<ServerEntry> {
 }
 
 const MAX_R2_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_UPLOAD_MIME_TYPES = new Map<string, string>([
-  ["image/webp", "webp"],
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-]);
 
 async function handleApiRoutes(request: Request): Promise<Response | null> {
   const url = new URL(request.url);
@@ -99,10 +95,18 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       return Response.json({ error: "Image must be between 1 byte and 5 MB." }, { status: 400 });
     }
 
-    const ext = ALLOWED_UPLOAD_MIME_TYPES.get(file.type);
+    const ext = ALLOWED_IMAGE_MIME_TYPES.get(file.type);
     if (!ext) {
       return Response.json(
         { error: "Only WebP, JPEG, or PNG images are accepted." },
+        { status: 415 },
+      );
+    }
+
+    const payloadBytes = new Uint8Array(await file.arrayBuffer());
+    if (!matchesImageMagicBytes(payloadBytes, file.type)) {
+      return Response.json(
+        { error: "The uploaded file does not match its declared image format." },
         { status: 415 },
       );
     }
@@ -123,7 +127,7 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     const key = sanitizeImageObjectKey(`${folder}/${safeBaseName}.${ext}`);
 
     const bucket = await getR2();
-    await bucket.put(key, await file.arrayBuffer(), {
+    await bucket.put(key, payloadBytes, {
       httpMetadata: {
         contentType: file.type,
         cacheControl: "public, max-age=31536000, immutable",

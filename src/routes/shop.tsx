@@ -34,23 +34,33 @@ export const Route = createFileRoute("/shop")({
   component: ShopPage,
 });
 
+type SortOption = "featured" | "price-asc" | "price-desc";
+
 function ShopPage() {
   const { category, q } = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
   const { data } = useStorefront();
   const { locale, t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [sortBy, setSortBy] = useState<SortOption>("featured");
   const activeCategory = data.categories.some((item) => item.id === category)
     ? category
     : undefined;
   const searchQuery = q ?? "";
 
   const filteredProducts = useMemo(() => {
-    return data.products.filter((product) => {
+    const matches = data.products.filter((product) => {
       if (activeCategory && product.categoryId !== activeCategory) return false;
       return matchesCatalogSearch(product, searchQuery);
     });
-  }, [activeCategory, data.products, searchQuery]);
+    if (sortBy === "price-asc") {
+      return [...matches].sort((a, b) => a.priceIqd - b.priceIqd || a.sortOrder - b.sortOrder);
+    }
+    if (sortBy === "price-desc") {
+      return [...matches].sort((a, b) => b.priceIqd - a.priceIqd || a.sortOrder - b.sortOrder);
+    }
+    return matches;
+  }, [activeCategory, data.products, searchQuery, sortBy]);
 
   const setCategory = (nextCategory: string | undefined) =>
     void navigate({
@@ -75,33 +85,52 @@ function ShopPage() {
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("search")}
-              aria-label={t("search")}
-              className="h-11 ps-9 pe-9"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label={t("clearSearch")}
-                className="absolute end-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("search")}
+                aria-label={t("search")}
+                className="h-11 ps-9 pe-9"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label={t("clearSearch")}
+                  className="absolute end-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortOption)}
+              aria-label={t("sortLabel")}
+              className="h-11 rounded-md border border-input bg-white px-3 text-sm font-medium text-foreground shadow-xs outline-none focus:border-primary"
+            >
+              <option value="featured" className="bg-white text-foreground">
+                {t("sortFeatured")}
+              </option>
+              <option value="price-asc" className="bg-white text-foreground">
+                {t("sortPriceLow")}
+              </option>
+              <option value="price-desc" className="bg-white text-foreground">
+                {t("sortPriceHigh")}
+              </option>
+            </select>
           </div>
         </div>
 
         <div
           role="tablist"
           aria-label={t("productCategories")}
-          className="sticky top-[7.75rem] z-30 -mx-4 mt-4 flex gap-2 overflow-x-auto border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-full sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 md:top-[4.25rem]"
+          className="-mx-4 mt-4 flex gap-2 overflow-x-auto border-y border-border bg-background/95 px-4 py-2 md:sticky md:top-[4.25rem] md:z-30 md:mx-0 md:rounded-xl md:border md:px-3 md:backdrop-blur"
         >
           <Button
             type="button"

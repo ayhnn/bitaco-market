@@ -50,7 +50,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         </button>
 
         {discountPercentage !== null && (
-          <span className="absolute start-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
+          <span className="absolute start-2 top-2 rounded-md bg-primary px-2 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
             -{discountPercentage}%
           </span>
         )}
@@ -60,7 +60,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           onClick={() => toggleFavorite(product.id)}
           aria-label={`${favorite ? t("removeFavorite") : t("addFavorite")}: ${displayName}`}
           aria-pressed={favorite}
-          className="absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:text-primary"
+          className="absolute end-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:text-primary"
         >
           <Heart className={`h-4 w-4 ${favorite ? "fill-primary text-primary" : ""}`} />
         </button>
@@ -77,13 +77,16 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         <p className="mt-0.5 truncate text-xs text-muted-foreground">{displayUnit}</p>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-1">
             <span className="text-base font-extrabold tabular-nums text-foreground">
               {formatIqd(product.priceIqd, locale)}
             </span>
+            <span className="text-[11px] font-semibold text-muted-foreground">
+              {t("currencyIqd")}
+            </span>
             {discountPercentage !== null && (
-              <del className="text-xs font-medium tabular-nums text-muted-foreground">
-                {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)}
+              <del className="w-full text-[11px] font-medium tabular-nums text-muted-foreground">
+                {formatIqd(product.originalPriceIqd ?? product.priceIqd, locale)} {t("currencyIqd")}
               </del>
             )}
           </div>
@@ -92,7 +95,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             <button
               type="button"
               onClick={handleQuickAdd}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`${t("addItemToCart")}: ${displayName}`}
             >
               <ShoppingCart className="h-4 w-4" />

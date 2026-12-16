@@ -227,9 +227,12 @@ export async function verifyAdminLogin(emailInput: string, passwordInput: string
 
   const envPassword = getRuntimeEnvVar("ADMIN_PASSWORD")?.trim();
   if (envPassword) {
-    const a = new TextEncoder().encode(password);
-    const b = new TextEncoder().encode(envPassword);
-    if (!timingSafeEqual(a, b)) {
+    const encoder = new TextEncoder();
+    const [aDigest, bDigest] = await Promise.all([
+      crypto.subtle.digest("SHA-256", encoder.encode(password)),
+      crypto.subtle.digest("SHA-256", encoder.encode(envPassword)),
+    ]);
+    if (!timingSafeEqual(new Uint8Array(aDigest), new Uint8Array(bDigest))) {
       throw new Error("Invalid administrator email or password.");
     }
     return createAdminToken(email);
@@ -252,6 +255,46 @@ export async function verifyAdminLogin(emailInput: string, passwordInput: string
   if (!valid) {
     throw new Error("Invalid administrator email or password.");
   }
+
+  return createAdminToken(email);
+}
+
+export async function updateClaimedAdminPassword(
+  emailInput: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<string> {
+  const envPassword = getRuntimeEnvVar("ADMIN_PASSWORD")?.trim();
+  if (envPassword) {
+    throw new Error(
+      "Password is managed by the server ADMIN_PASSWORD environment variable and cannot be changed here.",
+    );
+  }
+  if (newPassword.length < 8) {
+    throw new Error("New administrator password must be at least 8 characters.");
+  }
+
+  const email = emailInput.trim().toLowerCase();
+  const db = await getD1();
+  const stored = await db
+    .prepare("SELECT email, password_hash FROM admin_credentials WHERE id = 1")
+    .first<{ email: string; password_hash: string }>();
+  if (!stored || stored.email.toLowerCase() !== email) {
+    throw new Error("Administrator credentials were not found.");
+  }
+
+  const valid = await verifyAdminPasswordHash(currentPassword, stored.password_hash);
+  if (!valid) {
+    throw new Error("Current administrator password is incorrect.");
+  }
+
+  const nextHash = await hashAdminPassword(newPassword);
+  await db
+    .prepare(
+      "UPDATE admin_credentials SET password_hash = ?, updated_at = datetime('now') WHERE id = 1",
+    )
+    .bind(nextHash)
+    .run();
 
   return createAdminToken(email);
 }

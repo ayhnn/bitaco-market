@@ -104,7 +104,7 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
           .all<D1CategoryRow>(),
         db
           .prepare(
-            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order FROM products ORDER BY sort_order ASC, name ASC LIMIT 500",
+            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) ORDER BY sort_order ASC, name ASC LIMIT 500",
           )
           .all<D1ProductRow>(),
         db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
@@ -143,12 +143,23 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
           )
           .bind(...data.ids)
           .all<D1ProductRow>(),
-        db.prepare("SELECT id, name FROM categories LIMIT 100").all<{ id: string; name: string }>(),
+        db
+          .prepare("SELECT id, name, is_active FROM categories LIMIT 100")
+          .all<{ id: string; name: string; is_active: number }>(),
       ]);
 
-      const categoryNames = new Map(categoriesRes.results.map((c) => [c.id, c.name]));
+      const categoryMap = new Map(
+        categoriesRes.results.map((c) => [c.id, { name: c.name, isActive: Boolean(c.is_active) }]),
+      );
       return signImagePaths(
-        productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
+        productsRes.results.map((row) => {
+          const cat = categoryMap.get(row.category_id);
+          const mapped = mapProduct(row, cat?.name ?? "");
+          if (!cat?.isActive) {
+            return { ...mapped, available: false };
+          }
+          return mapped;
+        }),
       );
     } catch {
       const requested = new Set(data.ids);

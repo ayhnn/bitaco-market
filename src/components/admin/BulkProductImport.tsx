@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Archive, CheckCircle2, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { formatAdminMessage, useAdminI18n } from "@/lib/admin-i18n";
 import { uploadAdminImage } from "@/lib/admin-session";
 import { bulkImportCatalog, deleteR2ImageObjects } from "@/lib/admin.functions";
 import { normalizeProductImage } from "@/lib/image-processing";
+import type { Locale } from "@/lib/i18n";
 
 type CatalogRow = {
   id: string;
@@ -27,7 +29,7 @@ const CATEGORY_ORDER: Record<string, number> = {
   household: 50,
 };
 
-function parseCsv(input: string): CatalogRow[] {
+function parseCsv(input: string, locale: Locale): CatalogRow[] {
   const source = input.replace(/^\uFEFF/, "");
   const table: string[][] = [];
   let row: string[] = [];
@@ -75,7 +77,7 @@ function parseCsv(input: string): CatalogRow[] {
     "image_filename",
   ];
   if (required.some((name) => index(name) < 0)) {
-    throw new Error("The CSV does not match the Bitaco Market catalog format.");
+    throw new Error(formatAdminMessage(locale, "bulkCsvFormatError"));
   }
 
   const products = table.map((values, rowIndex): CatalogRow => {
@@ -101,21 +103,21 @@ function parseCsv(input: string): CatalogRow[] {
       price < 0 ||
       !/^[a-z0-9-]+\.webp$/i.test(product.image_filename)
     ) {
-      throw new Error(`Invalid catalog data on CSV row ${rowIndex + 2}.`);
+      throw new Error(formatAdminMessage(locale, "bulkCsvRowError", { row: rowIndex + 2 }));
     }
     return product;
   });
 
-  if (products.length === 0) throw new Error("No products were found in the CSV.");
+  if (products.length === 0) throw new Error(formatAdminMessage(locale, "bulkCsvEmptyError"));
   if (new Set(products.map((product) => product.id)).size !== products.length) {
-    throw new Error("The CSV contains duplicate product IDs.");
+    throw new Error(formatAdminMessage(locale, "bulkCsvDuplicateError"));
   }
   return products;
 }
 
-async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
+async function unzipArchive(file: File, locale: Locale): Promise<Map<string, Uint8Array>> {
   if (file.size > 20 * 1024 * 1024) {
-    throw new Error("The ZIP file is larger than 20 MB.");
+    throw new Error(formatAdminMessage(locale, "bulkZipTooLarge"));
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -129,7 +131,7 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
       break;
     }
   }
-  if (endRecord < 0) throw new Error("This ZIP archive could not be read.");
+  if (endRecord < 0) throw new Error(formatAdminMessage(locale, "bulkZipUnreadable"));
 
   const entryCount = view.getUint16(endRecord + 10, true);
   let cursor = view.getUint32(endRecord + 16, true);
@@ -138,7 +140,7 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
 
   for (let entry = 0; entry < entryCount; entry += 1) {
     if (view.getUint32(cursor, true) !== 0x02014b50) {
-      throw new Error("The ZIP archive contains an invalid directory.");
+      throw new Error(formatAdminMessage(locale, "bulkZipInvalidDir"));
     }
     const method = view.getUint16(cursor + 10, true);
     const compressedSize = view.getUint32(cursor + 20, true);
@@ -151,7 +153,7 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
 
     if (name.endsWith("/") || (!name.endsWith(".webp") && !name.endsWith(".csv"))) continue;
     if (view.getUint32(localOffset, true) !== 0x04034b50) {
-      throw new Error(`The ZIP entry ${name} is damaged.`);
+      throw new Error(formatAdminMessage(locale, "bulkZipDamagedEntry", { name }));
     }
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
@@ -163,16 +165,14 @@ async function unzipArchive(file: File): Promise<Map<string, Uint8Array>> {
       content = compressed;
     } else if (method === 8) {
       if (typeof DecompressionStream === "undefined") {
-        throw new Error(
-          "ZIP extraction is not supported by this browser. Update Safari and try again.",
-        );
+        throw new Error(formatAdminMessage(locale, "bulkZipNoDecompression"));
       }
       const stream = new Blob([compressed])
         .stream()
         .pipeThrough(new DecompressionStream("deflate-raw"));
       content = new Uint8Array(await new Response(stream).arrayBuffer());
     } else {
-      throw new Error(`Unsupported ZIP compression for ${name}.`);
+      throw new Error(formatAdminMessage(locale, "bulkZipUnsupportedCompression", { name }));
     }
     result.set(name, content);
     const simpleName = name.split("/").pop() ?? name;
@@ -188,6 +188,7 @@ export function BulkProductImport({
   onImported: () => Promise<void>;
   disabled?: boolean;
 }) {
+  const { locale, ta } = useAdminI18n();
   const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
   const [archive, setArchive] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -201,27 +202,27 @@ export function BulkProductImport({
     const uploadedPaths: string[] = [];
     let catalogSaved = false;
     try {
-      const files = await unzipArchive(archive);
+      const files = await unzipArchive(archive, locale);
       const csvEntry = [...files.entries()].find(([name]) =>
         name.endsWith("bitaco_products_catalog.csv"),
       );
-      if (!csvEntry) throw new Error("The ZIP must contain bitaco_products_catalog.csv.");
+      if (!csvEntry) throw new Error(ta("bulkMissingCsv"));
 
-      const rows = parseCsv(new TextDecoder("utf-8").decode(csvEntry[1]));
+      const rows = parseCsv(new TextDecoder("utf-8").decode(csvEntry[1]), locale);
       const missing = rows.filter((product) => !files.has(product.image_filename));
       if (missing.length) {
         throw new Error(
-          `Missing image for: ${missing
-            .slice(0, 3)
-            .map((item) => item.name_badini)
-            .join(", ")}.`,
+          ta("bulkMissingImages", {
+            names: missing
+              .slice(0, 3)
+              .map((item) => item.name_badini)
+              .join(", "),
+          }),
         );
       }
       const provisionalProducts = rows.filter((product) => product.review_note.trim());
       if (provisionalProducts.length) {
-        setMessage(
-          `${provisionalProducts.length} products have uncertain names or package details. They will be imported with provisional labels for later admin review.`,
-        );
+        setMessage(ta("bulkProvisionalWarning", { count: provisionalProducts.length }));
       }
 
       const categoryIds = [...new Set(rows.map((product) => product.category_id))];
@@ -245,7 +246,9 @@ export function BulkProductImport({
         const uploadResults = await Promise.allSettled(
           batch.map(async (product) => {
             const imageBytes = files.get(product.image_filename);
-            if (!imageBytes) throw new Error(`Image not found: ${product.image_filename}`);
+            if (!imageBytes) {
+              throw new Error(ta("bulkImageNotFound", { filename: product.image_filename }));
+            }
             const sourceImage = new Blob(
               [
                 imageBytes.buffer.slice(
@@ -301,9 +304,12 @@ export function BulkProductImport({
       });
       catalogSaved = true;
 
-      const successMessage = `${rows.length} products imported across ${categoryPayload.length} categories.${
+      const successMessage = `${ta("bulkSuccess", {
+        count: rows.length,
+        categories: categoryPayload.length,
+      })}${
         provisionalProducts.length
-          ? ` ${provisionalProducts.length} products have provisional names or package details and should be checked in the admin list.`
+          ? ta("bulkSuccessProvisional", { count: provisionalProducts.length })
           : ""
       }`;
       setMessage(successMessage);
@@ -312,18 +318,14 @@ export function BulkProductImport({
       try {
         await onImported();
       } catch {
-        setMessage(`${successMessage} Refresh the page to reload the catalog.`);
+        setMessage(`${successMessage}${ta("bulkRefreshHint")}`);
       }
     } catch (error) {
       if (!catalogSaved && uploadedPaths.length) {
         await deleteR2ImageObjects({ data: { keys: uploadedPaths } }).catch(() => undefined);
       }
-      const errorMessage = error instanceof Error ? error.message : "Catalog import failed.";
-      setMessage(
-        catalogSaved
-          ? "The catalog was saved, but the admin view could not refresh. Reload this page."
-          : errorMessage,
-      );
+      const errorMessage = error instanceof Error ? error.message : ta("bulkFailed");
+      setMessage(catalogSaved ? ta("bulkSavedRefreshError") : errorMessage);
       toast.error(errorMessage);
     } finally {
       setBusy(false);
@@ -336,23 +338,18 @@ export function BulkProductImport({
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
             <Archive className="h-5 w-5 text-primary" />
-            Bulk product import
+            {ta("bulkTitle")}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Import the prepared Kurdish catalog, regular prices, categories, and 84 optimized
-            product images from one ZIP file.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{ta("bulkSubtitle")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
           <CheckCircle2 className="h-4 w-4" />
-          Existing products are kept; matching IDs are updated.
+          {ta("bulkKeepExisting")}
         </div>
       </div>
 
       {previewReadOnly && (
-        <p className="mt-3 text-sm text-amber-700">
-          Bulk import is disabled in the read-only preview.
-        </p>
+        <p className="mt-3 text-sm text-amber-700">{ta("bulkDisabledPreview")}</p>
       )}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
@@ -361,7 +358,7 @@ export function BulkProductImport({
           disabled={busy || previewReadOnly || disabled}
           onChange={(event) => setArchive(event.target.files?.[0] ?? null)}
           className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-          aria-label="Choose prepared product catalog ZIP"
+          aria-label={ta("bulkFileInputLabel")}
         />
         <Button
           type="button"
@@ -373,13 +370,13 @@ export function BulkProductImport({
           ) : (
             <Upload className="h-4 w-4" />
           )}
-          {busy ? "Importing…" : "Import catalog"}
+          {busy ? ta("bulkImporting") : ta("bulkImportButton")}
         </Button>
       </div>
 
       {archive && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Selected: {archive.name} · {(archive.size / 1024).toFixed(0)} KB
+          {ta("bulkSelected", { name: archive.name, size: (archive.size / 1024).toFixed(0) })}
         </p>
       )}
       {message && (
@@ -387,10 +384,7 @@ export function BulkProductImport({
           {message}
         </p>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Uploads WebP images directly to Cloudflare R2 storage, then saves product data to D1. Use
-        only an archive prepared for Bitaco Market.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{ta("bulkFooterNote")}</p>
     </section>
   );
 }

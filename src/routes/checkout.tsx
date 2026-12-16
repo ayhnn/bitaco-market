@@ -1,25 +1,33 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Copy, Info, MessageCircle, ShoppingBag } from "lucide-react";
+import {
+  CheckCircle2,
+  Copy,
+  Info,
+  MapPin,
+  MessageCircle,
+  Phone,
+  ShoppingBag,
+  UserRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_STORE_WHATSAPP, formatIqd } from "@/data/products";
-import { calculateOrderTotal, calculateSubtotal, generateOrderCode, useCart, type CartItem } from "@/lib/cart";
+import { calculateOrderTotal, calculateSubtotal, generateOrderCode, useCart } from "@/lib/cart";
 import { getCheckoutProducts } from "@/lib/catalog.functions";
+import { useStorefront } from "@/lib/catalog";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/checkout-schema";
-import { useStorefront } from "@/lib/catalog";
+import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
   isValidWhatsappNumber,
   type OrderSnapshot,
 } from "@/lib/whatsapp";
-import { useI18n } from "@/lib/i18n";
-import { readCustomerDetails, saveCustomerDetails } from "@/lib/customer-profile";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -47,9 +55,8 @@ type FormErrors = Partial<Record<keyof CheckoutFormValues, string>>;
 
 function CheckoutPage() {
   const { data } = useStorefront();
-  const { items, subtotalIqd, clearCart, saveLastOrder, replaceItems } = useCart();
+  const { items, subtotalIqd, clearCart, replaceItems } = useCart();
   const { locale, t } = useI18n();
-  const [customerDetailsHydrated, setCustomerDetailsHydrated] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -58,19 +65,6 @@ function CheckoutPage() {
   const [confirmedOrder, setConfirmedOrder] = useState<OrderSnapshot | null>(null);
   const [whatsappOpened, setWhatsappOpened] = useState(false);
   const [isCheckingCatalog, setIsCheckingCatalog] = useState(false);
-
-  useEffect(() => {
-    const details = readCustomerDetails();
-    if (details.customerName) setCustomerName(details.customerName);
-    if (details.phoneNumber) setPhoneNumber(details.phoneNumber);
-    if (details.deliveryAddress) setDeliveryAddress(details.deliveryAddress);
-    setCustomerDetailsHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!customerDetailsHydrated) return;
-    saveCustomerDetails({ customerName, phoneNumber, deliveryAddress });
-  }, [customerName, phoneNumber, deliveryAddress, customerDetailsHydrated]);
 
   const settings = data.settings;
   const whatsappNumber = settings.whatsappNumber || DEFAULT_STORE_WHATSAPP;
@@ -117,21 +111,19 @@ function CheckoutPage() {
 
       if (reconciliation.hasChanges) {
         replaceItems(reconciliation.items);
-        toast.warning(
-          "Your cart was updated because product availability, stock, or prices changed. Review it and submit again.",
-        );
+        toast.warning(t("cartUpdatedReview"));
         return;
       }
 
       if (reconciliation.items.length === 0) {
-        toast.error("Your cart no longer contains available products.");
+        toast.error(t("noAvailableProducts"));
         return;
       }
 
       const currentSubtotalIqd = calculateSubtotal(reconciliation.items);
       if (minimumOrderIqd > 0 && currentSubtotalIqd < minimumOrderIqd) {
         setMinimumOrderError(
-          `${t("minimumOrder")}: ${formatIqd(minimumOrderIqd, locale)}.`,
+          `${t("minimumOrder")}: ${formatIqd(minimumOrderIqd, locale)} ${t("currencyIqd")}.`,
         );
         return;
       }
@@ -145,11 +137,7 @@ function CheckoutPage() {
         totalIqd: calculateOrderTotal(currentSubtotalIqd, deliveryFeeIqd),
       });
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Current product details could not be checked. Please try again.",
-      );
+      toast.error(error instanceof Error ? error.message : t("checkoutCheckFailed"));
     } finally {
       setIsCheckingCatalog(false);
     }
@@ -160,7 +148,7 @@ function CheckoutPage() {
     const message = buildOrderMessage(confirmedOrder, locale);
     try {
       await navigator.clipboard.writeText(message);
-      toast.success("Order details copied.");
+      toast.success(t("orderCopied"));
     } catch {
       const textarea = document.createElement("textarea");
       textarea.value = message;
@@ -171,8 +159,8 @@ function CheckoutPage() {
       textarea.select();
       const copied = document.execCommand("copy");
       textarea.remove();
-      if (copied) toast.success("Order details copied.");
-      else toast.error("Could not copy automatically. Please select and copy the order text.");
+      if (copied) toast.success(t("orderCopied"));
+      else toast.error(t("orderCopyFailed"));
     }
   };
 
@@ -180,24 +168,24 @@ function CheckoutPage() {
     const deliveryFeeLabel =
       confirmedOrder.deliveryFeeIqd === null
         ? t("deliveryToConfirm")
-        : formatIqd(confirmedOrder.deliveryFeeIqd, locale);
+        : `${formatIqd(confirmedOrder.deliveryFeeIqd, locale)} ${t("currencyIqd")}`;
     const totalLabel =
       confirmedOrder.deliveryFeeIqd === null
-        ? `${formatIqd(confirmedOrder.subtotalIqd, locale)} ${t("deliveryNotIncluded")}`
-        : formatIqd(confirmedOrder.totalIqd, locale);
+        ? `${formatIqd(confirmedOrder.subtotalIqd, locale)} ${t("currencyIqd")} ${t("deliveryNotIncluded")}`
+        : `${formatIqd(confirmedOrder.totalIqd, locale)} ${t("currencyIqd")}`;
 
     return (
-      <div className="bg-background py-10 sm:py-12">
+      <div className="bg-background py-8 sm:py-12">
         <div className="mx-auto max-w-2xl px-4 sm:px-6">
-          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+          <div className="rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7">
             <div className="flex items-center gap-3 text-primary">
               <CheckCircle2 className="h-7 w-7 shrink-0" />
-              <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
+              <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">
                 {t("orderPrepared")}
               </h1>
             </div>
 
-            <div className="mt-6 rounded-md border border-primary/25 bg-secondary p-4">
+            <div className="mt-6 rounded-2xl border border-primary/25 bg-secondary p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
                 {t("orderReference")}
               </p>
@@ -213,11 +201,13 @@ function CheckoutPage() {
                 {confirmedOrder.items.map(({ product, quantity }) => (
                   <li key={product.id} className="flex items-center justify-between gap-3 py-2.5">
                     <span className="min-w-0 text-foreground">
-                      {quantity} × {product.name}{" "}
-                      <span className="text-muted-foreground">({product.unit})</span>
+                      {quantity} × {localizeProductName(product.id, product.name, locale)}{" "}
+                      <span className="text-muted-foreground">
+                        ({localizeUnit(product.unit, locale)})
+                      </span>
                     </span>
                     <span className="shrink-0 font-medium tabular-nums text-foreground">
-                      {formatIqd(product.priceIqd * quantity, locale)}
+                      {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
                     </span>
                   </li>
                 ))}
@@ -227,12 +217,12 @@ function CheckoutPage() {
                 <div className="flex items-center justify-between">
                   <dt className="text-muted-foreground">{t("subtotal")}</dt>
                   <dd className="font-medium tabular-nums">
-                    {formatIqd(confirmedOrder.subtotalIqd, locale)}
+                    {formatIqd(confirmedOrder.subtotalIqd, locale)} {t("currencyIqd")}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-muted-foreground">{t("deliveryFee")}</dt>
-                  <dd className="font-medium text-end">{deliveryFeeLabel}</dd>
+                  <dd className="text-end font-medium">{deliveryFeeLabel}</dd>
                 </div>
                 <div className="flex items-center justify-between text-base font-bold">
                   <dt>{t("total")}</dt>
@@ -240,7 +230,7 @@ function CheckoutPage() {
                 </div>
               </dl>
 
-              <dl className="grid gap-2 rounded-md bg-surface p-4 text-sm sm:grid-cols-2">
+              <dl className="grid gap-2 rounded-2xl bg-surface p-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("customer")}</dt>
                   <dd className="font-medium text-foreground">
@@ -262,40 +252,37 @@ function CheckoutPage() {
               </dl>
             </div>
 
-            <div className="mt-6 rounded-md border border-border bg-surface p-4">
+            <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
               <h2 className="text-sm font-semibold text-foreground">{t("sendOrderTitle")}</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {t("sendOrderNotice")}
               </p>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                 {whatsappUrl ? (
-                  <Button asChild className="w-full sm:w-auto">
+                  <Button asChild className="w-full rounded-full sm:w-auto">
                     <a
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => {
-                        saveLastOrder([...confirmedOrder.items]);
-                        setWhatsappOpened(true);
-                      }}
+                      onClick={() => setWhatsappOpened(true)}
                     >
                       <MessageCircle className="h-4 w-4" /> {t("openWhatsapp")}
                     </a>
                   </Button>
                 ) : (
-                  <p className="text-sm text-destructive">
-                    The store WhatsApp number is not configured. Copy the order details and contact
-                    the market directly.
-                  </p>
+                  <p className="text-sm text-destructive">{t("storeWhatsappNotConfigured")}</p>
                 )}
-                <Button type="button" variant="outline" onClick={copyOrderDetails}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={copyOrderDetails}
+                  className="rounded-full"
+                >
                   <Copy className="h-4 w-4" /> {t("copyOrder")}
                 </Button>
               </div>
               {whatsappOpened && (
-                <p className="mt-3 text-xs font-medium text-primary">
-                  WhatsApp was opened. Return here after pressing Send there.
-                </p>
+                <p className="mt-3 text-xs font-medium text-primary">{t("whatsappOpenedNotice")}</p>
               )}
             </div>
 
@@ -303,6 +290,7 @@ function CheckoutPage() {
               <Button
                 type="button"
                 variant="outline"
+                className="rounded-full"
                 onClick={() => {
                   clearCart();
                   setConfirmedOrder(null);
@@ -310,7 +298,7 @@ function CheckoutPage() {
               >
                 {t("clearCart")}
               </Button>
-              <Button asChild className="sm:ml-auto">
+              <Button asChild className="rounded-full sm:ms-auto">
                 <Link to="/shop" search={{ category: undefined, q: undefined }}>
                   {t("continueShopping")}
                 </Link>
@@ -329,11 +317,9 @@ function CheckoutPage() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-primary">
             <ShoppingBag className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-foreground">{t("emptyCart")}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Add at least one item to your cart before checkout.
-          </p>
-          <Button asChild className="mt-6">
+          <h1 className="mt-4 text-2xl font-extrabold text-foreground">{t("emptyCart")}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{t("addItemsBeforeCheckout")}</p>
+          <Button asChild className="mt-6 rounded-full px-6">
             <Link to="/shop" search={{ category: undefined, q: undefined }}>
               {t("browse")}
             </Link>
@@ -344,33 +330,39 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="bg-surface py-8 sm:py-12">
+    <div className="bg-background py-8 sm:py-12">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <h1 className="text-3xl font-bold text-foreground sm:text-4xl">{t("checkoutTitle")}</h1>
+        <h1 className="text-3xl font-extrabold text-foreground sm:text-4xl">
+          {t("checkoutTitle")}
+        </h1>
         <p className="mt-2 text-muted-foreground">{t("noOnlinePayment")}</p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-7"
+            className="space-y-5 rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7 lg:col-span-7"
           >
-            <div className="flex items-start gap-2.5 rounded-md bg-secondary p-3.5 text-xs text-secondary-foreground">
+            <div className="flex items-start gap-2.5 rounded-2xl bg-secondary p-3.5 text-xs text-secondary-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>{t("confirmWhatsapp")}</p>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="customerName">{t("fullName")}</Label>
-              <Input
-                id="customerName"
-                name="customerName"
-                autoComplete="name"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Your first and last name"
-                aria-invalid={Boolean(errors.customerName)}
-              />
+              <div className="relative">
+                <UserRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="customerName"
+                  name="customerName"
+                  autoComplete="name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={t("fullNamePlaceholder")}
+                  aria-invalid={Boolean(errors.customerName)}
+                  className="ps-10"
+                />
+              </div>
               {errors.customerName && (
                 <p className="text-xs font-medium text-destructive">{errors.customerName}</p>
               )}
@@ -378,17 +370,21 @@ function CheckoutPage() {
 
             <div className="space-y-2">
               <Label htmlFor="phoneNumber">{t("phone")}</Label>
-              <Input
-                id="phoneNumber"
-                name="phoneNumber"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="0750 123 4567"
-                aria-invalid={Boolean(errors.phoneNumber)}
-              />
+              <div className="relative">
+                <Phone className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="phoneNumber"
+                  name="phoneNumber"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder={t("phonePlaceholder")}
+                  aria-invalid={Boolean(errors.phoneNumber)}
+                  className="ps-10"
+                />
+              </div>
               {errors.phoneNumber && (
                 <p className="text-xs font-medium text-destructive">{errors.phoneNumber}</p>
               )}
@@ -396,32 +392,35 @@ function CheckoutPage() {
 
             <div className="space-y-2">
               <Label htmlFor="deliveryAddress">{t("address")}</Label>
-              <Textarea
-                id="deliveryAddress"
-                name="deliveryAddress"
-                rows={3}
-                autoComplete="street-address"
-                value={deliveryAddress}
-                onChange={(e) => setDeliveryAddress(e.target.value)}
-                placeholder="Neighborhood, street, building and nearest landmark"
-                aria-invalid={Boolean(errors.deliveryAddress)}
-              />
+              <div className="relative">
+                <MapPin className="pointer-events-none absolute start-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                <Textarea
+                  id="deliveryAddress"
+                  name="deliveryAddress"
+                  rows={3}
+                  autoComplete="street-address"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder={t("addressPlaceholder")}
+                  aria-invalid={Boolean(errors.deliveryAddress)}
+                  className="ps-10"
+                />
+              </div>
               {errors.deliveryAddress && (
                 <p className="text-xs font-medium text-destructive">{errors.deliveryAddress}</p>
               )}
             </div>
 
-            <div className="rounded-md border border-border bg-surface p-4">
+            <div className="rounded-2xl border border-border bg-surface p-4">
               <p className="text-sm font-semibold text-foreground">{t("paymentMethod")}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("cashOnDelivery")}. {t("payWhenArrives")}
               </p>
             </div>
 
-            <p className="text-xs text-muted-foreground">{t("customerDetailsSaved")}</p>
             {minimumOrderIqd > 0 && (
               <p className="text-sm text-muted-foreground">
-                {t("minimumOrder")}: {formatIqd(minimumOrderIqd, locale)}.
+                {t("minimumOrder")}: {formatIqd(minimumOrderIqd, locale)} {t("currencyIqd")}.
               </p>
             )}
             {minimumOrderError && (
@@ -430,24 +429,34 @@ function CheckoutPage() {
               </p>
             )}
 
-            <Button type="submit" size="lg" className="w-full" disabled={isCheckingCatalog}>
-              {isCheckingCatalog ? "Checking products..." : `${t("prepareOrder")} · ${formatIqd(subtotalIqd, locale)}`}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isCheckingCatalog}
+              className="h-12 w-full rounded-full bg-brand-deep font-bold text-white hover:bg-brand-deep/90"
+            >
+              {isCheckingCatalog
+                ? t("checkingProducts")
+                : `${t("prepareOrder")} · ${formatIqd(subtotalIqd, locale)} ${t("currencyIqd")}`}
             </Button>
           </form>
 
-          <aside className="rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-5 lg:self-start">
-            <h2 className="text-lg font-bold text-foreground">{t("orderSummary")}</h2>
+          <aside className="rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7 lg:col-span-5 lg:self-start">
+            <h2 className="text-lg font-extrabold text-foreground">{t("orderSummary")}</h2>
             <ul className="mt-4 divide-y divide-border text-sm">
               {items.map(({ product, quantity }) => (
                 <li key={product.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-foreground">{product.name}</p>
+                    <p className="truncate font-medium text-foreground">
+                      {localizeProductName(product.id, product.name, locale)}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {quantity} × {formatIqd(product.priceIqd, locale)}
+                      {quantity} × {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} (
+                      {localizeUnit(product.unit, locale)})
                     </p>
                   </div>
                   <span className="shrink-0 font-semibold tabular-nums text-foreground">
-                    {formatIqd(product.priceIqd * quantity, locale)}
+                    {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
                   </span>
                 </li>
               ))}
@@ -456,13 +465,16 @@ function CheckoutPage() {
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>{t("deliveryFee")}</span>
                 <span className="text-end text-xs">
-                  {deliveryFeeIqd === null ? "To be confirmed" : formatIqd(deliveryFeeIqd, locale)}
+                  {deliveryFeeIqd === null
+                    ? t("toBeConfirmed")
+                    : `${formatIqd(deliveryFeeIqd, locale)} ${t("currencyIqd")}`}
                 </span>
               </div>
               <div className="flex items-center justify-between text-base font-bold text-foreground">
                 <span>{deliveryFeeIqd === null ? t("subtotal") : t("total")}</span>
                 <span className="tabular-nums">
-                  {formatIqd(calculateOrderTotal(subtotalIqd, deliveryFeeIqd), locale)}
+                  {formatIqd(calculateOrderTotal(subtotalIqd, deliveryFeeIqd), locale)}{" "}
+                  {t("currencyIqd")}
                 </span>
               </div>
             </div>

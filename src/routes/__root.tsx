@@ -157,13 +157,13 @@ function RootComponent() {
           <FavoritesProvider>
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
-              <main className="flex-1 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-0">
+              <main className="flex-1">
                 <Outlet />
               </main>
               <SiteFooter />
             </div>
             <CartDrawer />
-            <Toaster position="bottom-right" />
+            <Toaster position="top-center" />
           </FavoritesProvider>
         </CartProvider>
       </I18nProvider>

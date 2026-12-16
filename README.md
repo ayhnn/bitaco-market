@@ -1,68 +1,68 @@
 # Bitaco Market
 
-A mobile-first grocery and household shopping website for Bitaco Market in Duhok, Iraq. Prices are shown in Iraqi dinars (IQD). Customers prepare orders in the site and submit them through WhatsApp; payment is cash on delivery.
+A mobile-first grocery and household shopping website for Bitaco Market in Duhok, Iraq. Prices are displayed in Iraqi dinars (IQD) with English, Kurdish, and Arabic localization (including RTL layout support). Customers browse the catalog, save favorites, build a persistent cart, and send cash-on-delivery orders through WhatsApp.
 
-## Current features
+## Core features
 
-- Responsive storefront with product search and category filtering.
-- Product details and a persistent shopping cart.
-- Cash-on-delivery checkout with a four-digit order reference.
-- WhatsApp click-to-chat message containing customer details, items, subtotal, and delivery fee.
-- Copy-order-details fallback when WhatsApp is unavailable.
-- Supabase-backed catalog, store settings, and protected administrator functions.
-- Protected administration page at `/admin` for products, categories, store settings, and image uploads.
+- **Multilingual storefront (`en`, `ku`, `ar`)**: Full UI, category, product, unit, and WhatsApp order message translation with automatic RTL support.
+- **Catalog & search**: 20 seeded grocery products across 5 categories, discount pricing, stock limits, and typo-tolerant Latin/Kurdish/Arabic search.
+- **Shopping cart & checkout**: Persistent browser cart, live server-side price/stock/availability verification before checkout, 4-digit order reference, WhatsApp click-to-chat, and clipboard copy fallback.
+- **Cloudflare backend**: Cloudflare Workers (`src/server.ts`), Cloudflare D1 (`DB`), and Cloudflare R2 (`BUCKET`), with automatic local Node.js SQLite and filesystem storage in development.
+- **Protected admin panel (`/admin`)**: Signed HMAC-SHA256 admin sessions, product/category CRUD, bulk ZIP catalog import, 800 × 800 WebP photo processing, social promo poster export, and store/delivery settings.
 
-Opening WhatsApp does not submit an order by itself. The customer must press **Send** in WhatsApp.
+Opening WhatsApp prepares the message; the customer presses **Send** inside WhatsApp to place the order.
 
 ## Stack
 
-- React, TypeScript, TanStack Start, and Vite.
-- Cloudflare Vite plugin and Wrangler for Cloudflare Workers.
-- Supabase for authentication, catalog data, settings, and product-image storage.
+- React 19, TypeScript, TanStack Start, TanStack Router, and TanStack Query
+- Vite and Tailwind CSS v4
+- Cloudflare Workers, D1, and R2 (with Node.js `node:sqlite` + `.data/r2` local fallback)
 
 ## Local development
 
-Requires Bun and a supported Node.js version.
+Requires Node.js 22+ (or Bun) and dependencies installed:
 
 ```sh
-bun install
-bun run dev
+npm install
+npm run dev
 ```
 
 Run checks:
 
 ```sh
-bun run test
-bun run build
-bun run preview
+npm test
+npm run lint
+npm run build
 ```
 
-Deploy only after Supabase credentials and the Cloudflare environment are configured and the site has been reviewed:
+## Cloudflare setup & remaining configuration
 
-```sh
-bun run deploy
-```
+Before deploying to Cloudflare Workers, complete the following one-time setup:
 
-## Environment variables
+1. **Create the D1 database and update `wrangler.jsonc`**:
+   ```sh
+   npx wrangler d1 create bitaco-market-db
+   ```
+   Replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.jsonc` with the generated `database_id`.
 
-Copy `.env.example` to `.env` for local development and fill in the values.
+2. **Apply the D1 migration** (creates schema and seeds the 5 categories and 20 products):
+   ```sh
+   npx wrangler d1 migrations apply bitaco-market-db --remote
+   ```
 
-- `VITE_SUPABASE_URL`: public Supabase project URL used by the browser build.
-- `VITE_SUPABASE_PUBLISHABLE_KEY`: public Supabase publishable/anon key used by the browser build.
-- `SUPABASE_URL`: server-side Supabase project URL.
-- `SUPABASE_PUBLISHABLE_KEY`: server-side publishable key for authenticated requests.
-- `SUPABASE_SERVICE_ROLE_KEY`: server-only service-role key for private image operations. Never prefix this with `VITE_`.
-- `ADMIN_EMAILS`: comma-separated allowlist for initial administrator access.
+3. **Create the R2 bucket**:
+   ```sh
+   npx wrangler r2 bucket create bitaco-market-images
+   ```
 
-Set browser `VITE_*` values as build variables and server values as Worker secrets/vars. Never commit real secrets or an actual `.env` file.
+4. **Configure Worker secrets and variables**:
+   - `ADMIN_PASSWORD`: Administrator sign-in password (if omitted, `/admin` renders a one-time first-run setup form that stores a PBKDF2-hashed password in D1).
+   - `ADMIN_SESSION_SECRET`: Random secret (at least 16 characters) for signing admin session tokens.
+   - `ADMIN_EMAILS`: Optional comma-separated allowlist of authorized admin emails.
+   - `PREVIEW_READ_ONLY` / `VITE_PREVIEW_READ_ONLY`: Optional `"true"` flag for read-only preview deployments.
 
-The database must be active and have the SQL migration in `drizzle/migrations/0000_create_bitaco_ordering_catalog.sql` applied before the live catalog, administrator login, and product storage can work.
-Create the public Supabase Storage bucket named `product-images`; administrators can upload JPEG, PNG, WebP, or AVIF images up to 5 MB from `/admin`.
-
-## Cloudflare Preview mode
-
-Non-production branch previews use a read-only admin mode. Admin access still requires an authenticated Supabase user with the existing admin role. Product, category, and store-setting mutations are blocked server-side in Preview. Product/category photos uploaded while testing are stored under the `preview/` prefix in the `product-images` bucket and are not attached to saved catalog records.
+   Never prefix `ADMIN_PASSWORD` or `ADMIN_SESSION_SECRET` with `VITE_` or commit real `.env` files.
 
 ## Order contact
 
-The WhatsApp fallback number is defined in `src/data/products.ts`. The value saved in the Supabase `store_settings` record takes precedence when configured.
+The fallback store WhatsApp number in `src/data/products.ts` is overridden by the `store_settings` record saved from `/admin` in D1.

@@ -9,6 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatIqd, maxProductQuantity, resolveProductImage } from "@/data/products";
+import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/lib/cart";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 
@@ -73,13 +74,12 @@ export function CartDrawer() {
                 const displayUnit = localizeUnit(product.unit, locale);
                 return (
                   <li key={product.id} className="flex items-center gap-3.5 py-4">
-                    <img
+                    <ProductImage
                       src={resolveProductImage(product.image)}
                       alt={displayName}
                       width={160}
                       height={160}
                       loading="lazy"
-                      referrerPolicy="no-referrer"
                       className="h-20 w-20 shrink-0 rounded-xl bg-surface object-cover"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
@@ -89,14 +89,14 @@ export function CartDrawer() {
                             {displayName}
                           </p>
                           <p className="mt-0.5 text-sm font-extrabold tabular-nums text-foreground">
-                            {formatIqd(product.priceIqd * quantity, locale)}
+                            {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeItem(product.id)}
                           aria-label={`${t("removeItem")} ${displayName}`}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-destructive"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-destructive"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -108,7 +108,7 @@ export function CartDrawer() {
                             type="button"
                             onClick={() => updateQuantity(product.id, quantity - 1)}
                             aria-label={`${t("decreaseQuantity")}: ${displayName}`}
-                            className="flex h-7 w-7 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white"
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
@@ -120,7 +120,7 @@ export function CartDrawer() {
                             onClick={() => updateQuantity(product.id, quantity + 1)}
                             disabled={quantity >= maxProductQuantity(product)}
                             aria-label={`${t("increaseQuantity")}: ${displayName}`}
-                            className="flex h-7 w-7 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white disabled:opacity-40"
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white disabled:opacity-40"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
@@ -138,7 +138,9 @@ export function CartDrawer() {
             <div className="border-t border-border/70 bg-surface/70 px-5 py-4">
               <div className="flex items-center justify-between text-base font-extrabold text-foreground">
                 <span>{t("subtotal")}</span>
-                <span className="tabular-nums">{formatIqd(subtotalIqd, locale)}</span>
+                <span className="tabular-nums">
+                  {formatIqd(subtotalIqd, locale)} {t("currencyIqd")}
+                </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t("deliveryToConfirm")} · {t("cashOnDelivery")}
