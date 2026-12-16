@@ -1,12 +1,38 @@
-export interface NormalizedProductImage {
-  blob: Blob;
-  contentType: "image/webp" | "image/jpeg";
-  extension: "webp" | "jpg";
+export type NormalizedImage =
+  | { blob: Blob; contentType: "image/webp"; extension: "webp" }
+  | { blob: Blob; contentType: "image/jpeg"; extension: "jpg" };
+export type NormalizedProductImage = Extract<NormalizedImage, { contentType: "image/webp" }>;
+
+export interface VisibleImageBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ProductImageLayoutOptions {
+  scale?: number;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+export interface ProductImageProcessingOptions extends ProductImageLayoutOptions {
+  removeBackground?: boolean;
+}
+
+interface ProductImageLayout {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 const CANVAS_SIZE = 800;
 const CONTENT_SIZE = 672;
+const MIN_CONTENT_MARGIN = 24;
 const MAX_SOURCE_SIZE = 1600;
+const MIN_PRODUCT_SCALE = 0.75;
+const MAX_PRODUCT_SCALE = 1.1;
 
 function loadImage(objectUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -26,19 +52,97 @@ function canvasToBlob(
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-/**
- * Creates a consistent square product image without cropping the original item.
- * The product is fitted inside a white canvas with safe margins and exported
- * in a compressed format supported by the current browser.
- */
-export async function normalizeProductImage(source: Blob): Promise<NormalizedProductImage> {
-  return normalizeImage(source, true);
+export async function normalizeProductImage(
+  source: Blob,
+  options: ProductImageProcessingOptions = {},
+): Promise<NormalizedProductImage> {
+  const processed = await processImage(source, options.removeBackground ?? true, true, options);
+  if (processed.contentType !== "image/webp") {
+    throw new Error("This browser cannot export WebP product photos. Try a newer browser.");
+  }
+  return processed;
 }
 
 export async function normalizeImage(
   source: Blob,
   removeBackground = false,
-): Promise<NormalizedProductImage> {
+): Promise<NormalizedImage> {
+  return processImage(source, removeBackground, false, {}, false);
+}
+
+export function findVisibleBounds(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  paddingRatio = 0.1,
+): VisibleImageBounds | null {
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (pixels[(y * width + x) * 4 + 3]! <= 16) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < left || bottom < top) return null;
+
+  const contentWidth = right - left + 1;
+  const contentHeight = bottom - top + 1;
+  const padX = Math.round(contentWidth * paddingRatio);
+  const padY = Math.round(contentHeight * paddingRatio);
+  const x = Math.max(0, left - padX);
+  const y = Math.max(0, top - padY);
+  const rightEdge = Math.min(width, right + padX + 1);
+  const bottomEdge = Math.min(height, bottom + padY + 1);
+  return { x, y, width: rightEdge - x, height: bottomEdge - y };
+}
+
+export function calculateProductImageLayout(
+  bounds: VisibleImageBounds,
+  options: ProductImageLayoutOptions = {},
+): ProductImageLayout {
+  const requestedScale = Math.min(
+    MAX_PRODUCT_SCALE,
+    Math.max(MIN_PRODUCT_SCALE, options.scale ?? 1),
+  );
+  const width = Math.max(1, bounds.width);
+  const height = Math.max(1, bounds.height);
+  const scale = Math.min(
+    (CONTENT_SIZE * requestedScale) / width,
+    (CONTENT_SIZE * requestedScale) / height,
+    (CANVAS_SIZE - MIN_CONTENT_MARGIN * 2) / width,
+    (CANVAS_SIZE - MIN_CONTENT_MARGIN * 2) / height,
+  );
+  const drawWidth = Math.max(1, Math.round(width * scale));
+  const drawHeight = Math.max(1, Math.round(height * scale));
+  const centerX = (CANVAS_SIZE - drawWidth) / 2;
+  const centerY = (CANVAS_SIZE - drawHeight) / 2;
+  const shiftX = Math.max(0, centerX - MIN_CONTENT_MARGIN);
+  const shiftY = Math.max(0, centerY - MIN_CONTENT_MARGIN);
+  const offsetX = Math.min(100, Math.max(-100, options.offsetX ?? 0)) / 100;
+  const offsetY = Math.min(100, Math.max(-100, options.offsetY ?? 0)) / 100;
+
+  return {
+    x: Math.round(centerX + shiftX * offsetX),
+    y: Math.round(centerY + shiftY * offsetY),
+    width: drawWidth,
+    height: drawHeight,
+  };
+}
+
+async function processImage(
+  source: Blob,
+  removeBackground: boolean,
+  cropToVisible: boolean,
+  layoutOptions: ProductImageLayoutOptions = {},
+  requireWebp = true,
+): Promise<NormalizedImage> {
   if (typeof document === "undefined" || typeof URL === "undefined") {
     throw new Error("Photo processing is available in the browser only.");
   }
@@ -58,15 +162,34 @@ export async function normalizeImage(
     const sourceCanvas = document.createElement("canvas");
     sourceCanvas.width = Math.max(1, Math.round(width * sourceScale));
     sourceCanvas.height = Math.max(1, Math.round(height * sourceScale));
-    const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: removeBackground });
+    const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
     if (!sourceContext) {
       throw new Error("This browser could not prepare the product photo.");
     }
     sourceContext.drawImage(image, 0, 0, sourceCanvas.width, sourceCanvas.height);
-    if (removeBackground) removeEdgeBackground(sourceCanvas, sourceContext);
-    const sourceBounds = removeBackground
-      ? findVisibleBounds(sourceCanvas)
+
+    const initialPixels = sourceContext.getImageData(
+      0,
+      0,
+      sourceCanvas.width,
+      sourceCanvas.height,
+    ).data;
+    let hasTransparency = false;
+    for (let index = 3; index < initialPixels.length; index += 4) {
+      if (initialPixels[index]! < 250) {
+        hasTransparency = true;
+        break;
+      }
+    }
+    if (removeBackground && !hasTransparency) removeEdgeBackground(sourceCanvas, sourceContext);
+
+    const pixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height).data;
+    const visibleBounds = cropToVisible
+      ? findVisibleBounds(pixels, sourceCanvas.width, sourceCanvas.height)
       : { x: 0, y: 0, width: sourceCanvas.width, height: sourceCanvas.height };
+    if (!visibleBounds) {
+      throw new Error("No visible product was found in the selected image.");
+    }
 
     const canvas = document.createElement("canvas");
     canvas.width = CANVAS_SIZE;
@@ -81,30 +204,23 @@ export async function normalizeImage(
     context.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
+    if (!cropToVisible) {
+      context.shadowColor = "rgba(22, 32, 24, 0.12)";
+      context.shadowBlur = 18;
+      context.shadowOffsetY = 8;
+    }
 
-    const scale = Math.min(
-      1.5,
-      CONTENT_SIZE / sourceBounds.width,
-      CONTENT_SIZE / sourceBounds.height,
-    );
-    const drawWidth = Math.round(sourceBounds.width * scale);
-    const drawHeight = Math.round(sourceBounds.height * scale);
-    const x = Math.round((CANVAS_SIZE - drawWidth) / 2);
-    const y = Math.round((CANVAS_SIZE - drawHeight) / 2);
-
-    context.shadowColor = "rgba(22, 32, 24, 0.12)";
-    context.shadowBlur = 18;
-    context.shadowOffsetY = 8;
+    const layout = calculateProductImageLayout(visibleBounds, layoutOptions);
     context.drawImage(
       sourceCanvas,
-      sourceBounds.x,
-      sourceBounds.y,
-      sourceBounds.width,
-      sourceBounds.height,
-      x,
-      y,
-      drawWidth,
-      drawHeight,
+      visibleBounds.x,
+      visibleBounds.y,
+      visibleBounds.width,
+      visibleBounds.height,
+      layout.x,
+      layout.y,
+      layout.width,
+      layout.height,
     );
 
     const webp = await canvasToBlob(canvas, "image/webp", 0.9);
@@ -112,51 +228,17 @@ export async function normalizeImage(
       return { blob: webp, contentType: "image/webp", extension: "webp" };
     }
 
-    const jpeg = await canvasToBlob(canvas, "image/jpeg", 0.9);
-    if (jpeg?.type === "image/jpeg") {
-      return { blob: jpeg, contentType: "image/jpeg", extension: "jpg" };
+    if (!requireWebp) {
+      const jpeg = await canvasToBlob(canvas, "image/jpeg", 0.9);
+      if (jpeg?.type === "image/jpeg") {
+        return { blob: jpeg, contentType: "image/jpeg", extension: "jpg" };
+      }
     }
 
-    throw new Error("This browser cannot export the product photo. Try a newer browser.");
+    throw new Error("This browser cannot export WebP product photos. Try a newer browser.");
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
-}
-
-function findVisibleBounds(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) {
-    return { x: 0, y: 0, width: canvas.width, height: canvas.height };
-  }
-  const { width, height } = canvas;
-  const pixels = context.getImageData(0, 0, width, height).data;
-  let left = width;
-  let top = height;
-  let right = -1;
-  let bottom = -1;
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (pixels[(y * width + x) * 4 + 3]! <= 16) continue;
-      left = Math.min(left, x);
-      top = Math.min(top, y);
-      right = Math.max(right, x);
-      bottom = Math.max(bottom, y);
-    }
-  }
-  if (right < left || bottom < top) {
-    return { x: 0, y: 0, width, height };
-  }
-
-  const contentWidth = right - left + 1;
-  const contentHeight = bottom - top + 1;
-  const padX = Math.round(contentWidth * 0.1);
-  const padY = Math.round(contentHeight * 0.1);
-  const x = Math.max(0, left - padX);
-  const y = Math.max(0, top - padY);
-  const rightEdge = Math.min(width, right + padX + 1);
-  const bottomEdge = Math.min(height, bottom + padY + 1);
-  return { x, y, width: rightEdge - x, height: bottomEdge - y };
 }
 
 function removeEdgeBackground(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
