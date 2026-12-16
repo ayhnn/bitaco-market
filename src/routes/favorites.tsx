@@ -57,19 +57,14 @@ function FavoritesPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
             ))}
           </div>
         )}
       </div>
-      <ProductDetailDialog
-        product={selectedProduct}
-        relatedProducts={data.products}
-        onSelectProduct={setSelectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
+      <ProductDetailDialog product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }

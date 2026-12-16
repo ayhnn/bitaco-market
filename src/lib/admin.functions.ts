@@ -1,7 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import type { Category, Product, StoreSettings } from "@/data/products";
+import type {
+  Category,
+  HeroAccentColor,
+  HeroOverlayStrength,
+  HeroSlide,
+  HeroTextAlign,
+  Product,
+  PromoAccentColor,
+  PromoOffer,
+  StoreSettings,
+} from "@/data/products";
 import { SEED_SETTINGS } from "@/lib/catalog-seed";
 import {
   claimInitialAdminCredentials,
@@ -59,6 +69,36 @@ export const productInputSchema = z
     },
   );
 
+export const productDiscountInputSchema = z
+  .object({
+    id: slugSchema,
+    priceIqd: z.number().int().min(0).max(100_000_000),
+    originalPriceIqd: z.number().int().min(0).max(100_000_000).nullable(),
+  })
+  .refine((item) => item.originalPriceIqd === null || item.originalPriceIqd >= item.priceIqd, {
+    message: "Original price must be at least the sale price.",
+    path: ["originalPriceIqd"],
+  });
+
+export const bulkDiscountInputSchema = z.object({
+  scope: z.enum(["all", "category", "non-discounted"]),
+  categoryId: slugSchema.optional(),
+  discountPercent: z.number().int().min(1).max(90),
+  roundStepIqd: z.enum(["1", "50", "250"]).default("250"),
+});
+
+export const clearBulkDiscountsInputSchema = z.object({
+  scope: z.enum(["all", "category"]),
+  categoryId: slugSchema.optional(),
+  restoreOriginalPrice: z.boolean().default(true),
+});
+
+export const quickUpdateProductFlagsSchema = z.object({
+  id: slugSchema,
+  available: z.boolean().optional(),
+  featured: z.boolean().optional(),
+});
+
 export const categoryInputSchema = z.object({
   id: slugSchema,
   name: z.string().trim().min(2).max(80),
@@ -83,6 +123,55 @@ export const settingsInputSchema = z.object({
   storePhone: z.string().trim().max(40),
   storeAddress: z.string().trim().max(300),
   openingHours: z.string().trim().max(300),
+});
+
+const ctaHrefSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .refine(
+    (value) => value.startsWith("/") || value.startsWith("https://") || value.startsWith("http://"),
+    "Use an internal path starting with / or an https:// URL.",
+  );
+
+const optionalIsoTimestampSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .nullable()
+  .refine((value) => value === null || value === "" || Number.isFinite(Date.parse(value)), {
+    message: "Enter a valid date and time.",
+  })
+  .transform((value) => (value === "" ? null : value));
+
+export const heroSlideInputSchema = z.object({
+  id: slugSchema,
+  badgeText: z.string().trim().max(60),
+  titleTop: z.string().trim().min(2).max(80),
+  titleAccent: z.string().trim().max(80),
+  subtitle: z.string().trim().max(180),
+  ctaLabel: z.string().trim().min(1).max(40),
+  ctaHref: ctaHrefSchema,
+  image: imageSchema,
+  accentColor: z.enum(["lime", "amber", "emerald", "white"]),
+  overlayStrength: z.enum(["light", "medium", "dark"]),
+  textAlign: z.enum(["start", "center"]),
+  sortOrder: z.number().int().min(0).max(100_000),
+  isActive: z.boolean(),
+  startsAt: optionalIsoTimestampSchema,
+  endsAt: optionalIsoTimestampSchema,
+});
+
+export const promoOfferInputSchema = z.object({
+  id: slugSchema,
+  eyebrow: z.string().trim().max(60),
+  productId: slugSchema,
+  customTitle: z.string().trim().max(80),
+  ctaLabel: z.string().trim().max(40),
+  accentColor: z.enum(["lime", "amber", "emerald"]),
+  sortOrder: z.number().int().min(0).max(100_000),
+  isActive: z.boolean(),
 });
 
 interface D1CategoryRow {
@@ -118,6 +207,35 @@ interface D1SettingsRow {
   store_phone: string;
   store_address: string;
   opening_hours: string;
+}
+
+interface D1HeroSlideRow {
+  id: string;
+  badge_text: string;
+  title_top: string;
+  title_accent: string;
+  subtitle: string;
+  cta_label: string;
+  cta_href: string;
+  image: string;
+  accent_color: string;
+  overlay_strength: string;
+  text_align: string;
+  sort_order: number;
+  is_active: number;
+  starts_at: string | null;
+  ends_at: string | null;
+}
+
+interface D1PromoOfferRow {
+  id: string;
+  eyebrow: string;
+  product_id: string;
+  custom_title: string;
+  cta_label: string;
+  accent_color: string;
+  sort_order: number;
+  is_active: number;
 }
 
 async function getSessionFromRequest(): Promise<AdminSessionPayload | null> {
@@ -161,6 +279,52 @@ function mapProduct(row: D1ProductRow, categoryName: string): Product {
   };
 }
 
+function mapHeroSlide(row: D1HeroSlideRow): HeroSlide {
+  const accentColor: HeroAccentColor =
+    row.accent_color === "amber" || row.accent_color === "emerald" || row.accent_color === "white"
+      ? row.accent_color
+      : "lime";
+  const overlayStrength: HeroOverlayStrength =
+    row.overlay_strength === "light" || row.overlay_strength === "dark"
+      ? row.overlay_strength
+      : "medium";
+  const textAlign: HeroTextAlign = row.text_align === "center" ? "center" : "start";
+
+  return {
+    id: row.id,
+    badgeText: row.badge_text,
+    titleTop: row.title_top,
+    titleAccent: row.title_accent,
+    subtitle: row.subtitle,
+    ctaLabel: row.cta_label,
+    ctaHref: row.cta_href,
+    image: row.image,
+    accentColor,
+    overlayStrength,
+    textAlign,
+    sortOrder: Number(row.sort_order),
+    isActive: Boolean(row.is_active),
+    startsAt: row.starts_at ?? null,
+    endsAt: row.ends_at ?? null,
+  };
+}
+
+function mapPromoOffer(row: D1PromoOfferRow): PromoOffer {
+  const accentColor: PromoAccentColor =
+    row.accent_color === "amber" || row.accent_color === "emerald" ? row.accent_color : "lime";
+
+  return {
+    id: row.id,
+    eyebrow: row.eyebrow,
+    productId: row.product_id,
+    customTitle: row.custom_title,
+    ctaLabel: row.cta_label,
+    accentColor,
+    sortOrder: Number(row.sort_order),
+    isActive: Boolean(row.is_active),
+  };
+}
+
 export const getAdminSetup = createServerFn({ method: "GET" }).handler(async () => {
   return getAdminSetupStatus();
 });
@@ -201,12 +365,14 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
       email: "",
       categories: [] as Category[],
       products: [] as Product[],
+      heroSlides: [] as HeroSlide[],
+      promoOffers: [] as PromoOffer[],
       settings: null as StoreSettings | null,
     };
   }
 
   const db = await getD1();
-  const [categoriesRes, productsRes, settingsRow] = await Promise.all([
+  const [categoriesRes, productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
     db
       .prepare(
         "SELECT id, name, description, image, sort_order, is_active FROM categories ORDER BY sort_order ASC, name ASC LIMIT 100",
@@ -218,6 +384,16 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
       )
       .all<D1ProductRow>(),
     db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
+    db
+      .prepare(
+        "SELECT id, badge_text, title_top, title_accent, subtitle, cta_label, cta_href, image, accent_color, overlay_strength, text_align, sort_order, is_active, starts_at, ends_at FROM hero_slides ORDER BY sort_order ASC, id ASC LIMIT 20",
+      )
+      .all<D1HeroSlideRow>(),
+    db
+      .prepare(
+        "SELECT id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active FROM promo_offers ORDER BY sort_order ASC, id ASC LIMIT 20",
+      )
+      .all<D1PromoOfferRow>(),
   ]);
 
   const categories: Category[] = categoriesRes.results.map((row) => ({
@@ -232,6 +408,8 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
   const products = productsRes.results.map((row) =>
     mapProduct(row, categoryNames.get(row.category_id) ?? ""),
   );
+  const heroSlides = heroRes.results.map(mapHeroSlide);
+  const promoOffers = promoRes.results.map(mapPromoOffer);
 
   const settings: StoreSettings = settingsRow
     ? {
@@ -249,7 +427,15 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
       }
     : SEED_SETTINGS;
 
-  return { isAdmin: true, email: session.email, categories, products, settings };
+  return {
+    isAdmin: true,
+    email: session.email,
+    categories,
+    products,
+    heroSlides,
+    promoOffers,
+    settings,
+  };
 });
 
 export const saveProduct = createServerFn({ method: "POST" })
@@ -503,4 +689,311 @@ export const changeAdminPassword = createServerFn({ method: "POST" })
       data.newPassword,
     );
     return { token };
+  });
+
+export const saveHeroSlide = createServerFn({ method: "POST" })
+  .inputValidator((input) => heroSlideInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    try {
+      await db
+        .prepare(
+          `INSERT INTO hero_slides (
+            id, badge_text, title_top, title_accent, subtitle, cta_label, cta_href,
+            image, accent_color, overlay_strength, text_align, sort_order, is_active, starts_at, ends_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(id) DO UPDATE SET
+            badge_text = excluded.badge_text,
+            title_top = excluded.title_top,
+            title_accent = excluded.title_accent,
+            subtitle = excluded.subtitle,
+            cta_label = excluded.cta_label,
+            cta_href = excluded.cta_href,
+            image = excluded.image,
+            accent_color = excluded.accent_color,
+            overlay_strength = excluded.overlay_strength,
+            text_align = excluded.text_align,
+            sort_order = excluded.sort_order,
+            is_active = excluded.is_active,
+            starts_at = excluded.starts_at,
+            ends_at = excluded.ends_at,
+            updated_at = datetime('now')`,
+        )
+        .bind(
+          data.id,
+          data.badgeText,
+          data.titleTop,
+          data.titleAccent,
+          data.subtitle,
+          data.ctaLabel,
+          data.ctaHref,
+          data.image || "local:hero-basket.jpg",
+          data.accentColor,
+          data.overlayStrength,
+          data.textAlign,
+          data.sortOrder,
+          data.isActive ? 1 : 0,
+          data.startsAt,
+          data.endsAt,
+        )
+        .run();
+    } catch (error) {
+      console.error("Hero slide save failed", error);
+      throw new Error("The hero banner slide could not be saved.");
+    }
+    return { ok: true };
+  });
+
+export const deleteHeroSlide = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: slugSchema }).parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    await db.prepare("DELETE FROM hero_slides WHERE id = ?").bind(data.id).run();
+    return { ok: true };
+  });
+
+export const reorderHeroSlides = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        orderedIds: z.array(slugSchema).min(1).max(20),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const statements = data.orderedIds.map((id, index) =>
+      db
+        .prepare("UPDATE hero_slides SET sort_order = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind((index + 1) * 10, id),
+    );
+    await db.batch(statements);
+    return { ok: true };
+  });
+
+export const savePromoOffer = createServerFn({ method: "POST" })
+  .inputValidator((input) => promoOfferInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const product = await db
+      .prepare("SELECT id FROM products WHERE id = ?")
+      .bind(data.productId)
+      .first<{ id: string }>();
+    if (!product) {
+      throw new Error("Choose an existing product for this promo card.");
+    }
+
+    try {
+      await db
+        .prepare(
+          `INSERT INTO promo_offers (
+            id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(id) DO UPDATE SET
+            eyebrow = excluded.eyebrow,
+            product_id = excluded.product_id,
+            custom_title = excluded.custom_title,
+            cta_label = excluded.cta_label,
+            accent_color = excluded.accent_color,
+            sort_order = excluded.sort_order,
+            is_active = excluded.is_active,
+            updated_at = datetime('now')`,
+        )
+        .bind(
+          data.id,
+          data.eyebrow,
+          data.productId,
+          data.customTitle,
+          data.ctaLabel,
+          data.accentColor,
+          data.sortOrder,
+          data.isActive ? 1 : 0,
+        )
+        .run();
+    } catch (error) {
+      console.error("Promo offer save failed", error);
+      throw new Error("The promo banner could not be saved.");
+    }
+    return { ok: true };
+  });
+
+export const deletePromoOffer = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: slugSchema }).parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    await db.prepare("DELETE FROM promo_offers WHERE id = ?").bind(data.id).run();
+    return { ok: true };
+  });
+
+export const reorderPromoOffers = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        orderedIds: z.array(slugSchema).min(1).max(20),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const statements = data.orderedIds.map((id, index) =>
+      db
+        .prepare(
+          "UPDATE promo_offers SET sort_order = ?, updated_at = datetime('now') WHERE id = ?",
+        )
+        .bind((index + 1) * 10, id),
+    );
+    await db.batch(statements);
+    return { ok: true };
+  });
+
+export const quickUpdateProductFlags = createServerFn({ method: "POST" })
+  .inputValidator((input) => quickUpdateProductFlagsSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const existing = await db
+      .prepare("SELECT available, featured FROM products WHERE id = ?")
+      .bind(data.id)
+      .first<{ available: number; featured: number }>();
+    if (!existing) {
+      throw new Error("Product not found.");
+    }
+    const nextAvailable = data.available ?? Boolean(existing.available);
+    const nextFeatured = data.featured ?? Boolean(existing.featured);
+
+    await db
+      .prepare(
+        "UPDATE products SET available = ?, featured = ?, updated_at = datetime('now') WHERE id = ?",
+      )
+      .bind(nextAvailable ? 1 : 0, nextFeatured ? 1 : 0, data.id)
+      .run();
+    return { ok: true };
+  });
+
+export const updateProductDiscount = createServerFn({ method: "POST" })
+  .inputValidator((input) => productDiscountInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const normalizedOriginal =
+      data.originalPriceIqd !== null && data.originalPriceIqd > data.priceIqd
+        ? data.originalPriceIqd
+        : null;
+    await db
+      .prepare(
+        "UPDATE products SET price_iqd = ?, original_price_iqd = ?, updated_at = datetime('now') WHERE id = ?",
+      )
+      .bind(data.priceIqd, normalizedOriginal, data.id)
+      .run();
+    return { ok: true };
+  });
+
+export const applyBulkDiscount = createServerFn({ method: "POST" })
+  .inputValidator((input) => bulkDiscountInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+
+    let rows: Array<{ id: string; price_iqd: number; original_price_iqd: number | null }> = [];
+    if (data.scope === "category") {
+      if (!data.categoryId) {
+        throw new Error("Choose a category for this discount campaign.");
+      }
+      const res = await db
+        .prepare("SELECT id, price_iqd, original_price_iqd FROM products WHERE category_id = ?")
+        .bind(data.categoryId)
+        .all<{ id: string; price_iqd: number; original_price_iqd: number | null }>();
+      rows = res.results;
+    } else if (data.scope === "non-discounted") {
+      const res = await db
+        .prepare(
+          "SELECT id, price_iqd, original_price_iqd FROM products WHERE original_price_iqd IS NULL OR original_price_iqd <= price_iqd",
+        )
+        .all<{ id: string; price_iqd: number; original_price_iqd: number | null }>();
+      rows = res.results;
+    } else {
+      const res = await db
+        .prepare("SELECT id, price_iqd, original_price_iqd FROM products")
+        .all<{ id: string; price_iqd: number; original_price_iqd: number | null }>();
+      rows = res.results;
+    }
+
+    if (rows.length === 0) {
+      return { updatedCount: 0 };
+    }
+
+    const step = Number(data.roundStepIqd);
+    const statements = rows
+      .map((row) => {
+        const basePrice = Math.max(
+          Number(row.price_iqd),
+          row.original_price_iqd !== null ? Number(row.original_price_iqd) : 0,
+        );
+        if (basePrice <= 0) return null;
+        const rawDiscounted = (basePrice * (100 - data.discountPercent)) / 100;
+        let salePrice =
+          step > 1 ? Math.round(rawDiscounted / step) * step : Math.round(rawDiscounted);
+        if (salePrice >= basePrice) {
+          salePrice = Math.max(0, Math.floor(rawDiscounted));
+        }
+        return db
+          .prepare(
+            "UPDATE products SET price_iqd = ?, original_price_iqd = ?, updated_at = datetime('now') WHERE id = ?",
+          )
+          .bind(salePrice, salePrice < basePrice ? basePrice : null, row.id);
+      })
+      .filter((stmt): stmt is NonNullable<typeof stmt> => stmt !== null);
+
+    if (statements.length > 0) {
+      await db.batch(statements);
+    }
+    return { updatedCount: statements.length };
+  });
+
+export const clearBulkDiscounts = createServerFn({ method: "POST" })
+  .inputValidator((input) => clearBulkDiscountsInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+
+    if (data.scope === "category") {
+      if (!data.categoryId) {
+        throw new Error("Choose a category to clear discounts from.");
+      }
+      if (data.restoreOriginalPrice) {
+        await db
+          .prepare(
+            "UPDATE products SET price_iqd = COALESCE(original_price_iqd, price_iqd), original_price_iqd = NULL, updated_at = datetime('now') WHERE category_id = ? AND original_price_iqd IS NOT NULL",
+          )
+          .bind(data.categoryId)
+          .run();
+      } else {
+        await db
+          .prepare(
+            "UPDATE products SET original_price_iqd = NULL, updated_at = datetime('now') WHERE category_id = ? AND original_price_iqd IS NOT NULL",
+          )
+          .bind(data.categoryId)
+          .run();
+      }
+    } else if (data.restoreOriginalPrice) {
+      await db
+        .prepare(
+          "UPDATE products SET price_iqd = COALESCE(original_price_iqd, price_iqd), original_price_iqd = NULL, updated_at = datetime('now') WHERE original_price_iqd IS NOT NULL",
+        )
+        .run();
+    } else {
+      await db
+        .prepare(
+          "UPDATE products SET original_price_iqd = NULL, updated_at = datetime('now') WHERE original_price_iqd IS NOT NULL",
+        )
+        .run();
+    }
+
+    return { ok: true };
   });

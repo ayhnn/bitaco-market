@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ChevronDown,
   Heart,
   Home,
   LayoutGrid,
@@ -10,6 +11,7 @@ import {
   Search,
   Send,
   ShoppingCart,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,12 +33,12 @@ function BrandMark({ darkSurface = true }: { darkSurface?: boolean }) {
       className="flex shrink-0 items-center gap-2 whitespace-nowrap"
       aria-label={t("market")}
     >
-      <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-lime-400/15 text-lime-400">
-        <ShoppingCart className="h-5 w-5" strokeWidth={2.3} />
-        <Leaf className="absolute -end-0.5 -top-0.5 h-3.5 w-3.5 fill-lime-400 text-lime-400" />
+      <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-lime-400/15 text-lime-400 sm:h-9 sm:w-9">
+        <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.3} />
+        <Leaf className="absolute -end-0.5 -top-0.5 h-3 w-3 fill-lime-400 text-lime-400 sm:h-3.5 sm:w-3.5" />
       </span>
       <span
-        className={`font-display text-lg font-extrabold tracking-tight ${
+        className={`font-display text-base font-extrabold tracking-tight sm:text-lg ${
           darkSurface ? "text-white" : "text-foreground"
         }`}
       >
@@ -73,29 +75,41 @@ export function SiteHeader() {
     <form
       role="search"
       onSubmit={submitSearch}
-      className={`relative ${
+      className={
         mobile
           ? "mx-auto w-full max-w-2xl px-4 pb-2.5 md:hidden"
           : "hidden w-full max-w-sm flex-1 md:block lg:max-w-md"
-      }`}
+      }
     >
-      <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder={t("search")}
-        aria-label={t("search")}
-        className="h-10 rounded-full border-0 bg-white ps-10 pe-4 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400"
-      />
+      <div className="relative w-full">
+        <Search className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("search")}
+          aria-label={t("search")}
+          className="h-10 w-full appearance-none rounded-full border-0 bg-white ps-10 pe-10 text-sm text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-lime-400 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+        />
+        {query.trim().length > 0 && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label={t("clearSearch")}
+            className="absolute end-1.5 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
     </form>
   );
 
   return (
     <>
       <header className="botanical-banner sticky top-0 z-40 border-b border-white/10 text-white shadow-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-[4.25rem] lg:gap-6">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="mx-auto flex h-13 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 md:h-[4.25rem] lg:gap-6">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <div className="lg:hidden">
               <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger asChild>
@@ -104,7 +118,7 @@ export function SiteHeader() {
                     variant="ghost"
                     size="icon"
                     aria-label={t("menu")}
-                    className="h-10 w-10 shrink-0 text-white hover:bg-white/10 hover:text-lime-300"
+                    className="-ms-1.5 h-9 w-9 shrink-0 rounded-full text-white hover:bg-white/10 hover:text-lime-300"
                   >
                     <Menu className="h-5 w-5" />
                   </Button>
@@ -206,28 +220,34 @@ export function SiteHeader() {
             </Link>
           </nav>
 
-          <div className="flex flex-1 items-center justify-end gap-2.5 sm:gap-3">
+          <div className="flex flex-1 items-center justify-end gap-2 sm:gap-3">
             {searchForm()}
 
             <label className="sr-only" htmlFor="site-language">
               {t("language")}
             </label>
-            <select
-              id="site-language"
-              value={locale}
-              onChange={(event) => setLocale(event.target.value as Locale)}
-              className="h-9 shrink-0 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
-            >
-              <option value="en" className="bg-white text-foreground">
-                EN
-              </option>
-              <option value="ku" className="bg-white text-foreground">
-                کوردی
-              </option>
-              <option value="ar" className="bg-white text-foreground">
-                العربية
-              </option>
-            </select>
+            <div className="relative shrink-0">
+              <select
+                id="site-language"
+                value={locale}
+                onChange={(event) => setLocale(event.target.value as Locale)}
+                className="h-8 cursor-pointer appearance-none rounded-full border border-white/20 bg-white/10 ps-3 pe-7 text-xs font-bold text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 sm:h-9"
+              >
+                <option value="en" className="bg-white text-foreground">
+                  EN
+                </option>
+                <option value="ku" className="bg-white text-foreground">
+                  کوردی
+                </option>
+                <option value="ar" className="bg-white text-foreground">
+                  العربية
+                </option>
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/80"
+              />
+            </div>
 
             <button
               type="button"
@@ -247,42 +267,42 @@ export function SiteHeader() {
 
       <nav
         aria-label={t("mobileNavigation")}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-white/95 px-3 pt-1.5 shadow-[0_-8px_24px_rgba(12,45,19,0.10)] backdrop-blur-xl lg:hidden"
-        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-white/95 px-2 pt-1.5 shadow-[0_-8px_24px_rgba(12,45,19,0.10)] backdrop-blur-xl lg:hidden"
+        style={{ paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))" }}
       >
-        <div dir="ltr" className="mx-auto flex max-w-lg items-center justify-between gap-2">
-          <div dir={direction} className="grid flex-1 grid-cols-3 items-center gap-1">
-            <Link to="/" activeOptions={{ exact: true }} className="mobile-nav-link">
-              <Home className="h-5 w-5 shrink-0" />
-              <span className="truncate">{t("home")}</span>
-            </Link>
+        <div dir={direction} className="mx-auto grid max-w-lg grid-cols-4 items-center gap-1">
+          <Link to="/" activeOptions={{ exact: true }} className="mobile-nav-link">
+            <Home className="h-5 w-5 shrink-0" />
+            <span className="truncate">{t("home")}</span>
+          </Link>
+          <Link
+            to="/shop"
+            search={{ category: undefined, q: undefined }}
+            className="mobile-nav-link"
+          >
+            <LayoutGrid className="h-5 w-5 shrink-0" />
+            <span className="truncate">{t("categories")}</span>
+          </Link>
+          <Link to="/favorites" className="mobile-nav-link">
+            <Heart className="h-5 w-5 shrink-0" />
+            <span className="truncate">{t("favoritesPage")}</span>
+          </Link>
+
+          <div className="flex items-center justify-center">
             <Link
-              to="/shop"
-              search={{ category: undefined, q: undefined }}
-              className="mobile-nav-link"
+              to="/cart"
+              aria-label={`${t("cart")} (${itemCount})`}
+              className="relative flex h-10 w-12 items-center justify-center rounded-full bg-primary text-white shadow-md transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <LayoutGrid className="h-5 w-5 shrink-0" />
-              <span className="truncate">{t("categories")}</span>
-            </Link>
-            <Link to="/favorites" className="mobile-nav-link">
-              <Heart className="h-5 w-5 shrink-0" />
-              <span className="truncate">{t("favoritesPage")}</span>
+              <ShoppingCart className="h-4 w-4" />
+              <span className="sr-only">{t("cart")}</span>
+              {itemCount > 0 && (
+                <span className="absolute -end-1.5 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-lime-400 px-1 text-[10px] font-extrabold tabular-nums text-green-950 ring-2 ring-white">
+                  {itemCount}
+                </span>
+              )}
             </Link>
           </div>
-
-          <Link
-            to="/cart"
-            aria-label={`${t("cart")} (${itemCount})`}
-            className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-lg ring-4 ring-white transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ShoppingCart className="h-5 w-5" />
-            <span className="sr-only">{t("cart")}</span>
-            {itemCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-lime-400 px-1 text-[10px] font-extrabold tabular-nums text-green-950 shadow-sm">
-                {itemCount}
-              </span>
-            )}
-          </Link>
         </div>
       </nav>
     </>

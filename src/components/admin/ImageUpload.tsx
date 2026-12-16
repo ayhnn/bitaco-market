@@ -6,12 +6,16 @@ import { Slider } from "@/components/ui/slider";
 import { resolveProductImage } from "@/data/products";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import { uploadAdminImage } from "@/lib/admin-session";
-import { normalizeImage, normalizeProductImage } from "@/lib/image-processing";
+import {
+  normalizeBannerImage,
+  normalizeImage,
+  normalizeProductImage,
+} from "@/lib/image-processing";
 
 interface ImageUploadProps {
   value: string;
   onChange: (value: string) => void;
-  folder: "products" | "categories";
+  folder: "products" | "categories" | "banners";
   label: string;
   disabled?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
@@ -138,10 +142,11 @@ export function ImageUpload({
     setUploading(true);
 
     try {
-      const processed = await normalizeImage(file);
+      const processed =
+        folder === "banners" ? await normalizeBannerImage(file) : await normalizeImage(file);
       const uploaded = await uploadAdminImage({
         blob: processed.blob,
-        folder: "categories",
+        folder,
         extension: processed.extension,
       });
       onChange(uploaded.key);
@@ -202,8 +207,18 @@ export function ImageUpload({
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{label}</p>
-      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
-        <div className="relative aspect-square overflow-hidden rounded-lg border border-border bg-surface">
+      <div
+        className={
+          folder === "banners"
+            ? "grid gap-3 sm:grid-cols-[200px_minmax(0,1fr)]"
+            : "grid grid-cols-[104px_minmax(0,1fr)] gap-3"
+        }
+      >
+        <div
+          className={`relative overflow-hidden rounded-lg border border-border bg-surface ${
+            folder === "banners" ? "aspect-[5/2] w-full" : "aspect-square"
+          }`}
+        >
           {preview ? (
             <img
               src={preview}
@@ -264,7 +279,11 @@ export function ImageUpload({
             {ta("chooseFromPhone")}
           </Button>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {folder === "products" ? ta("productUploadHint") : ta("categoryUploadHint")}
+            {folder === "products"
+              ? ta("productUploadHint")
+              : folder === "banners"
+                ? ta("bannerUploadHint")
+                : ta("categoryUploadHint")}
           </p>
           {folder === "products" && (
             <label className="flex min-h-10 items-center gap-2 text-xs font-medium text-foreground">

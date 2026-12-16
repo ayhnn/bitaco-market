@@ -114,11 +114,13 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     const folder =
       folderInput === "categories"
         ? "categories"
-        : folderInput === "products/studio"
-          ? "products/studio"
-          : folderInput === "products/imported"
-            ? "products/imported"
-            : "products";
+        : folderInput === "banners"
+          ? "banners"
+          : folderInput === "products/studio"
+            ? "products/studio"
+            : folderInput === "products/imported"
+              ? "products/imported"
+              : "products";
 
     const safeBaseName =
       customNameInput && /^[a-z0-9-]+$/i.test(customNameInput)

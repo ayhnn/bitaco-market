@@ -1,3 +1,4 @@
+import heroBasketImg from "@/assets/images/hero_basket_green_1797437956636.jpg";
 import heroMarketImg from "@/assets/hero-market.jpg";
 import tomatoesImg from "@/assets/prod-tomatoes.jpg";
 import pomegranatesImg from "@/assets/prod-pomegranates.jpg";
@@ -56,13 +57,52 @@ export interface StoreSettings {
   openingHours: string;
 }
 
+export type HeroAccentColor = "lime" | "amber" | "emerald" | "white";
+export type HeroOverlayStrength = "light" | "medium" | "dark";
+export type HeroTextAlign = "start" | "center";
+
+export interface HeroSlide {
+  id: string;
+  badgeText: string;
+  titleTop: string;
+  titleAccent: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image: string;
+  accentColor: HeroAccentColor;
+  overlayStrength: HeroOverlayStrength;
+  textAlign: HeroTextAlign;
+  sortOrder: number;
+  isActive: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
+export type PromoAccentColor = "lime" | "amber" | "emerald";
+
+export interface PromoOffer {
+  id: string;
+  eyebrow: string;
+  productId: string;
+  customTitle: string;
+  ctaLabel: string;
+  accentColor: PromoAccentColor;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 export interface StorefrontData {
   products: Product[];
   categories: Category[];
   settings: StoreSettings;
+  heroSlides?: HeroSlide[];
+  promoOffers?: PromoOffer[];
 }
 
 const LOCAL_IMAGES: Record<string, string> = {
+  "hero-basket.jpg": heroBasketImg,
+  "hero-market.jpg": heroMarketImg,
   "prod-tomatoes.jpg": tomatoesImg,
   "prod-pomegranates.jpg": pomegranatesImg,
   "prod-cucumbers.jpg": cucumbersImg,

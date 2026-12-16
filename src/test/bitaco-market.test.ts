@@ -5,7 +5,20 @@ import {
   resolveProductImage,
   type Product,
 } from "@/data/products";
-import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/lib/catalog-seed";
+import {
+  SEED_CATEGORIES,
+  SEED_HERO_SLIDES,
+  SEED_PRODUCTS,
+  SEED_PROMO_OFFERS,
+} from "@/lib/catalog-seed";
+import {
+  bulkDiscountInputSchema,
+  clearBulkDiscountsInputSchema,
+  heroSlideInputSchema,
+  productDiscountInputSchema,
+  promoOfferInputSchema,
+  quickUpdateProductFlagsSchema,
+} from "@/lib/admin.functions";
 import { calculateSubtotal, generateOrderCode, calculateOrderTotal } from "@/lib/cart";
 import { checkoutSchema } from "@/lib/checkout-schema";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
@@ -255,5 +268,143 @@ describe("Bitaco Market storefront rules", () => {
     expect(formatAdminMessage("en", "productsCount", { count: 20 })).toBe("20 products");
     expect(formatAdminMessage("ku", "productsCount", { count: 20 })).toBe("20 بەرهەم");
     expect(formatAdminMessage("ar", "productsCount", { count: 20 })).toBe("20 منتجًا");
+  });
+
+  it("seeds 3 hero carousel slides in D1 and validates hero slide admin payloads", async () => {
+    expect(SEED_HERO_SLIDES.length).toBe(3);
+    expect(resolveProductImage("local:hero-basket.jpg")).toBeTruthy();
+    expect(resolveProductImage("local:hero-market.jpg")).toBeTruthy();
+
+    const db = await getD1();
+    const countRow = await db
+      .prepare("SELECT COUNT(*) as total FROM hero_slides WHERE is_active = 1")
+      .first<{ total: number }>();
+    expect(Number(countRow?.total)).toBe(3);
+
+    const validSlide = heroSlideInputSchema.safeParse({
+      id: "weekend-produce-offer",
+      badgeText: "Weekend Special",
+      titleTop: "Fresh Duhok",
+      titleAccent: "Harvest Box",
+      subtitle: "Delivered cold across Duhok.",
+      ctaLabel: "Shop Produce",
+      ctaHref: "/shop?category=fresh-produce",
+      image: "local:hero-basket.jpg",
+      accentColor: "lime",
+      overlayStrength: "medium",
+      textAlign: "start",
+      sortOrder: 10,
+      isActive: true,
+      startsAt: null,
+      endsAt: "",
+    });
+    expect(validSlide.success).toBe(true);
+    if (validSlide.success) {
+      expect(validSlide.data.endsAt).toBeNull();
+    }
+
+    const invalidHref = heroSlideInputSchema.safeParse({
+      id: "bad-link",
+      badgeText: "",
+      titleTop: "Invalid Banner",
+      titleAccent: "",
+      subtitle: "",
+      ctaLabel: "Go",
+      ctaHref: "javascript:alert(1)",
+      image: "local:hero-basket.jpg",
+      accentColor: "lime",
+      overlayStrength: "medium",
+      textAlign: "start",
+      sortOrder: 20,
+      isActive: true,
+      startsAt: null,
+      endsAt: null,
+    });
+    expect(invalidHref.success).toBe(false);
+  });
+
+  it("seeds 2 homepage promo offer cards in D1 and validates promo card admin payloads", async () => {
+    expect(SEED_PROMO_OFFERS.length).toBe(2);
+
+    const db = await getD1();
+    const countRow = await db
+      .prepare("SELECT COUNT(*) as total FROM promo_offers WHERE is_active = 1")
+      .first<{ total: number }>();
+    expect(Number(countRow?.total)).toBe(2);
+
+    const validOffer = promoOfferInputSchema.safeParse({
+      id: "fresh-picks-tomatoes",
+      eyebrow: "Weekend Offer",
+      productId: "duhok-mountain-tomatoes",
+      customTitle: "",
+      ctaLabel: "Shop now",
+      accentColor: "amber",
+      sortOrder: 10,
+      isActive: true,
+    });
+    expect(validOffer.success).toBe(true);
+
+    const invalidOffer = promoOfferInputSchema.safeParse({
+      id: "Invalid ID!",
+      eyebrow: "Fresh picks",
+      productId: "duhok-mountain-tomatoes",
+      customTitle: "",
+      ctaLabel: "Shop now",
+      accentColor: "lime",
+      sortOrder: 10,
+      isActive: true,
+    });
+    expect(invalidOffer.success).toBe(false);
+  });
+
+  it("validates single-product discounts, bulk campaigns, and quick flag updates", () => {
+    expect(
+      productDiscountInputSchema.safeParse({
+        id: "duhok-mountain-tomatoes",
+        priceIqd: 1200,
+        originalPriceIqd: 1500,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      productDiscountInputSchema.safeParse({
+        id: "duhok-mountain-tomatoes",
+        priceIqd: 2000,
+        originalPriceIqd: 1500,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      bulkDiscountInputSchema.safeParse({
+        scope: "category",
+        categoryId: "fresh-produce",
+        discountPercent: 20,
+        roundStepIqd: "250",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      bulkDiscountInputSchema.safeParse({
+        scope: "all",
+        discountPercent: 95,
+        roundStepIqd: "250",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      clearBulkDiscountsInputSchema.safeParse({
+        scope: "category",
+        categoryId: "fresh-produce",
+        restoreOriginalPrice: true,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      quickUpdateProductFlagsSchema.safeParse({
+        id: "duhok-mountain-tomatoes",
+        featured: true,
+        available: false,
+      }).success,
+    ).toBe(true);
   });
 });

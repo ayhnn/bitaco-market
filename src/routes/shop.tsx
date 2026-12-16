@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { z } from "zod";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
@@ -87,43 +87,49 @@ function ShopPage() {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute start-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t("search")}
                 aria-label={t("search")}
-                className="h-11 ps-9 pe-9"
+                className="h-10 appearance-none ps-10 pe-10 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label={t("clearSearch")}
-                  className="absolute end-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+                  className="absolute end-1.5 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
 
-            <select
-              value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as SortOption)}
-              aria-label={t("sortLabel")}
-              className="h-11 rounded-md border border-input bg-white px-3 text-sm font-medium text-foreground shadow-xs outline-none focus:border-primary"
-            >
-              <option value="featured" className="bg-white text-foreground">
-                {t("sortFeatured")}
-              </option>
-              <option value="price-asc" className="bg-white text-foreground">
-                {t("sortPriceLow")}
-              </option>
-              <option value="price-desc" className="bg-white text-foreground">
-                {t("sortPriceHigh")}
-              </option>
-            </select>
+            <div className="relative shrink-0">
+              <select
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as SortOption)}
+                aria-label={t("sortLabel")}
+                className="h-10 w-full cursor-pointer appearance-none rounded-md border border-input bg-white ps-3 pe-8 text-sm font-medium text-foreground shadow-xs outline-none focus:border-primary"
+              >
+                <option value="featured" className="bg-white text-foreground">
+                  {t("sortFeatured")}
+                </option>
+                <option value="price-asc" className="bg-white text-foreground">
+                  {t("sortPriceLow")}
+                </option>
+                <option value="price-desc" className="bg-white text-foreground">
+                  {t("sortPriceHigh")}
+                </option>
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+            </div>
           </div>
         </div>
 
@@ -176,7 +182,7 @@ function ShopPage() {
             </Button>
           </div>
         ) : (
-          <div className="mt-5 grid grid-cols-2 gap-3.5 min-[540px]:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
             ))}
@@ -184,12 +190,7 @@ function ShopPage() {
         )}
       </div>
 
-      <ProductDetailDialog
-        product={selectedProduct}
-        relatedProducts={data.products}
-        onSelectProduct={setSelectedProduct}
-        onClose={() => setSelectedProduct(null)}
-      />
+      <ProductDetailDialog product={selectedProduct} onClose={() => setSelectedProduct(null)} />
     </div>
   );
 }

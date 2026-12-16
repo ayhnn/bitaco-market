@@ -1,10 +1,31 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound, LogOut, Plus, Save, Search, Sparkles, Store, Trash2, X } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Image,
+  KeyRound,
+  LayoutGrid,
+  LogOut,
+  Package,
+  Percent,
+  Plus,
+  Save,
+  Search,
+  Settings,
+  Sparkles,
+  Star,
+  Store,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
+import { DiscountManager } from "@/components/admin/DiscountManager";
+import { HeroBannerManager } from "@/components/admin/HeroBannerManager";
 import { ImageUpload } from "@/components/admin/ImageUpload";
+import { PromoOfferManager } from "@/components/admin/PromoOfferManager";
 import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
 import { ProductImage } from "@/components/ProductImage";
 import {
@@ -23,6 +44,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   formatIqd,
+  getDiscountPercentage,
   resolveProductImage,
   type Category,
   type Product,
@@ -36,6 +58,7 @@ import {
   deleteR2ImageObjects,
   getAdminData,
   getAdminSetup,
+  quickUpdateProductFlags,
   saveCategory,
   saveProduct,
   saveSettings,
@@ -57,7 +80,8 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type Section = "products" | "categories" | "settings";
+type Section = "products" | "discounts" | "categories" | "banners" | "settings";
+type ProductStatusFilter = "all" | "discounted" | "featured" | "low-stock" | "unavailable";
 type AdminData = Awaited<ReturnType<typeof getAdminData>>;
 type ProductDraft = Pick<
   Product,
@@ -127,6 +151,7 @@ function AdminPage() {
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings | null>(null);
   const [productQuery, setProductQuery] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("");
+  const [productStatusFilter, setProductStatusFilter] = useState<ProductStatusFilter>("all");
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -232,6 +257,28 @@ function AdminPage() {
       await refreshAdminData();
       setProductDraft(null);
       toast.success(ta("productSaved"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleQuickToggleProductFlag = async (
+    product: Product,
+    field: "available" | "featured",
+  ) => {
+    if (busy || previewReadOnly) return;
+    setBusy(true);
+    try {
+      await quickUpdateProductFlags({
+        data: {
+          id: product.id,
+          [field]: !product[field],
+        },
+      });
+      await refreshAdminData();
+      toast.success(ta("quickUpdated"));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -459,9 +506,29 @@ function AdminPage() {
 
   const categories = adminData.categories;
   const products = adminData.products;
+  const discountedProductCount = products.filter(
+    (product) => getDiscountPercentage(product) !== null,
+  ).length;
+  const lowStockProductCount = products.filter(
+    (product) =>
+      !product.available || (product.stockQuantity !== null && product.stockQuantity <= 5),
+  ).length;
   const normalizedProductQuery = productQuery.trim().toLowerCase();
   const filteredProducts = products.filter((product) => {
     if (productCategoryFilter && product.categoryId !== productCategoryFilter) return false;
+    if (productStatusFilter === "discounted" && getDiscountPercentage(product) === null) {
+      return false;
+    }
+    if (productStatusFilter === "featured" && !product.featured) return false;
+    if (
+      productStatusFilter === "low-stock" &&
+      !(product.available && product.stockQuantity !== null && product.stockQuantity <= 5)
+    ) {
+      return false;
+    }
+    if (productStatusFilter === "unavailable" && product.available && product.stockQuantity !== 0) {
+      return false;
+    }
     if (!normalizedProductQuery) return true;
     return (
       product.name.toLowerCase().includes(normalizedProductQuery) ||
@@ -469,30 +536,62 @@ function AdminPage() {
       product.id.toLowerCase().includes(normalizedProductQuery)
     );
   });
-  const availableProductCount = products.filter((product) => product.available).length;
-  const featuredProductCount = products.filter((product) => product.featured).length;
+
+  const navItems: Array<{ id: Section; label: string; icon: typeof Package; badge?: number }> = [
+    { id: "products", label: ta("tabProducts"), icon: Package },
+    {
+      id: "discounts",
+      label: ta("tabDiscounts"),
+      icon: Percent,
+      badge: discountedProductCount,
+    },
+    { id: "categories", label: ta("tabCategories"), icon: LayoutGrid },
+    { id: "banners", label: ta("tabBanners"), icon: Image },
+    { id: "settings", label: ta("tabSettings"), icon: Settings },
+  ];
+
+  const draftDiscountPercent =
+    productDraft &&
+    productDraft.originalPriceIqd !== null &&
+    productDraft.originalPriceIqd > productDraft.priceIqd
+      ? Math.max(
+          1,
+          Math.round(
+            ((productDraft.originalPriceIqd - productDraft.priceIqd) /
+              productDraft.originalPriceIqd) *
+              100,
+          ),
+        )
+      : null;
 
   return (
-    <main className="bg-surface px-4 py-8 sm:py-12">
+    <main className="bg-surface px-3 py-6 sm:px-4 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
               {ta("brand")}
             </p>
-            <h1 className="mt-1 text-3xl font-bold text-foreground">{ta("title")}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">{ta("title")}</h1>
+            <p className="mt-1 truncate text-xs text-muted-foreground sm:text-sm">
               {ta("signedInAs", { email: adminData.email })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline">
+            <Button asChild size="sm" variant="outline" className="h-9">
               <Link to="/">
                 <Store className="h-4 w-4" />
                 {ta("viewStore")}
               </Link>
             </Button>
-            <Button type="button" variant="outline" onClick={handleLogout} disabled={busy}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleLogout}
+              disabled={busy}
+              className="h-9"
+            >
               <LogOut className="h-4 w-4" />
               {ta("signOut")}
             </Button>
@@ -508,53 +607,93 @@ function AdminPage() {
           </div>
         )}
 
-        <nav aria-label={ta("sectionsLabel")} className="mt-6 flex flex-wrap gap-2">
-          {(["products", "categories", "settings"] as const).map((item) => (
-            <Button
-              key={item}
-              type="button"
-              size="sm"
-              variant={section === item ? "default" : "outline"}
-              onClick={() => {
-                setSection(item);
-                setProductDraft(null);
-                setCategoryDraft(null);
-              }}
-            >
-              {item === "products"
-                ? ta("tabProducts")
-                : item === "categories"
-                  ? ta("tabCategories")
-                  : ta("tabSettings")}
-            </Button>
-          ))}
+        <nav
+          aria-label={ta("sectionsLabel")}
+          className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <Button
+                key={item.id}
+                type="button"
+                size="sm"
+                variant={active ? "default" : "outline"}
+                onClick={() => {
+                  setSection(item.id);
+                  setProductDraft(null);
+                  setCategoryDraft(null);
+                }}
+                className="h-9 shrink-0 gap-1.5 whitespace-nowrap"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{item.label}</span>
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      active ? "bg-white/20 text-white" : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </Button>
+            );
+          })}
         </nav>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-xl border border-border bg-card p-4">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => {
+              setSection("products");
+              setProductStatusFilter("all");
+            }}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
             <p className="text-xs text-muted-foreground">{ta("statProducts")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
               {products.length}
             </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">{ta("statAvailable")}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-              {availableProductCount}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("discounts")}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-xs text-muted-foreground">{ta("statDiscounted")}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-primary">
+              {discountedProductCount}
             </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">{ta("statFeatured")}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-              {featuredProductCount}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSection("products");
+              setProductStatusFilter("low-stock");
+            }}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-xs text-muted-foreground">{ta("statLowStock")}</p>
+            <p
+              className={`mt-1 text-2xl font-bold tabular-nums ${
+                lowStockProductCount > 0 ? "text-amber-700" : "text-foreground"
+              }`}
+            >
+              {lowStockProductCount}
             </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection("categories")}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
             <p className="text-xs text-muted-foreground">{ta("statCategories")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
               {categories.length}
             </p>
-          </div>
+          </button>
         </div>
 
         {section === "products" && (
@@ -673,78 +812,175 @@ function AdminPage() {
                   </select>
                 </div>
 
-                <div className="mt-4 divide-y divide-border">
-                  {filteredProducts.map((product) => (
-                    <div key={product.id} className="flex items-center gap-3 py-3">
-                      <ProductImage
-                        src={product.image ? resolveProductImage(product.image) : ""}
-                        alt={product.name}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 shrink-0 rounded-md border border-border/60 object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                          {product.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} ·{" "}
-                          {product.originalPriceIqd &&
-                            product.originalPriceIqd > product.priceIqd && (
-                              <del className="me-1">
-                                {formatIqd(product.originalPriceIqd, locale)} {t("currencyIqd")}{" "}
-                                ·{" "}
-                              </del>
-                            )}
-                          {product.available ? ta("available") : ta("unavailable")} ·{" "}
-                          {product.stockQuantity === null
-                            ? ta("stockUnlimited")
-                            : ta("stockCount", { count: product.stockQuantity })}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setProductIsNew(false);
-                          setProductIdManual(true);
-                          setProductDraft({
-                            id: product.id,
-                            categoryId: product.categoryId,
-                            name: product.name,
-                            unit: product.unit,
-                            priceIqd: product.priceIqd,
-                            originalPriceIqd: product.originalPriceIqd ?? null,
-                            description: product.description,
-                            image: product.image,
-                            available: product.available,
-                            stockQuantity: product.stockQuantity,
-                            featured: product.featured,
-                            sortOrder: product.sortOrder,
-                          });
-                        }}
-                      >
-                        {ta("edit")}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        aria-label={ta("deleteTargetLabel", { name: product.name })}
-                        onClick={() =>
-                          setPendingDelete({
-                            type: "product",
-                            id: product.id,
-                            name: product.name,
-                          })
-                        }
-                        disabled={busy || previewReadOnly}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
+                <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {(
+                    [
+                      { id: "all", label: ta("filterAll") },
+                      { id: "discounted", label: ta("filterDiscounted") },
+                      { id: "featured", label: ta("filterFeatured") },
+                      { id: "low-stock", label: ta("filterLowStock") },
+                      { id: "unavailable", label: ta("filterUnavailable") },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setProductStatusFilter(chip.id)}
+                      className={`h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        productStatusFilter === chip.id
+                          ? "border-primary bg-primary text-white"
+                          : "border-border bg-surface text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
                   ))}
+                </div>
+
+                <div className="mt-3 divide-y divide-border">
+                  {filteredProducts.map((product) => {
+                    const discountPct = getDiscountPercentage(product);
+                    const isLowStock =
+                      product.stockQuantity !== null &&
+                      product.stockQuantity > 0 &&
+                      product.stockQuantity <= 5;
+                    const isOutOfStock = !product.available || product.stockQuantity === 0;
+                    return (
+                      <div
+                        key={product.id}
+                        className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <ProductImage
+                            src={product.image ? resolveProductImage(product.image) : ""}
+                            alt={product.name}
+                            width={48}
+                            height={48}
+                            className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-sm font-semibold text-foreground">
+                                {product.name}
+                              </p>
+                              {discountPct !== null && (
+                                <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  -{discountPct}%
+                                </span>
+                              )}
+                              {product.featured && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                  {ta("featuredBadge")}
+                                </span>
+                              )}
+                              {isOutOfStock ? (
+                                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
+                                  {ta("outOfStockBadge")}
+                                </span>
+                              ) : isLowStock ? (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                                  {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
+                              {product.originalPriceIqd &&
+                                product.originalPriceIqd > product.priceIqd && (
+                                  <del className="ms-1.5">
+                                    {formatIqd(product.originalPriceIqd, locale)} {t("currencyIqd")}
+                                  </del>
+                                )}{" "}
+                              ·{" "}
+                              {product.stockQuantity === null
+                                ? ta("stockUnlimited")
+                                : ta("stockCount", { count: product.stockQuantity })}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1 ps-14 sm:ps-0">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={ta("toggleFeaturedLabel", { name: product.name })}
+                            aria-pressed={product.featured}
+                            disabled={busy || previewReadOnly}
+                            onClick={() => void handleQuickToggleProductFlag(product, "featured")}
+                            className="h-9 w-9"
+                          >
+                            <Star
+                              className={`h-4 w-4 ${
+                                product.featured
+                                  ? "fill-amber-400 text-amber-500"
+                                  : "text-muted-foreground"
+                              }`}
+                            />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={ta("toggleAvailableLabel", { name: product.name })}
+                            aria-pressed={product.available}
+                            disabled={busy || previewReadOnly}
+                            onClick={() => void handleQuickToggleProductFlag(product, "available")}
+                            className="h-9 w-9"
+                          >
+                            {product.available ? (
+                              <Eye className="h-4 w-4 text-primary" />
+                            ) : (
+                              <EyeOff className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setProductIsNew(false);
+                              setProductIdManual(true);
+                              setProductDraft({
+                                id: product.id,
+                                categoryId: product.categoryId,
+                                name: product.name,
+                                unit: product.unit,
+                                priceIqd: product.priceIqd,
+                                originalPriceIqd: product.originalPriceIqd ?? null,
+                                description: product.description,
+                                image: product.image,
+                                available: product.available,
+                                stockQuantity: product.stockQuantity,
+                                featured: product.featured,
+                                sortOrder: product.sortOrder,
+                              });
+                            }}
+                            className="h-9"
+                          >
+                            {ta("edit")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={ta("deleteTargetLabel", { name: product.name })}
+                            onClick={() =>
+                              setPendingDelete({
+                                type: "product",
+                                id: product.id,
+                                name: product.name,
+                              })
+                            }
+                            disabled={busy || previewReadOnly}
+                            className="h-9 w-9"
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
                   {filteredProducts.length === 0 && (
                     <p className="py-8 text-center text-sm text-muted-foreground">
                       {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
@@ -854,8 +1090,15 @@ function AdminPage() {
                         />
                       </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="product-original-price">{ta("originalPrice")}</Label>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="product-original-price">{ta("originalPrice")}</Label>
+                        {draftDiscountPercent !== null && (
+                          <span className="rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">
+                            -{draftDiscountPercent}%
+                          </span>
+                        )}
+                      </div>
                       <Input
                         id="product-original-price"
                         type="number"
@@ -875,6 +1118,62 @@ function AdminPage() {
                           )
                         }
                       />
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] text-muted-foreground">
+                          {ta("quickDiscountPresets")}:
+                        </span>
+                        {[10, 15, 20, 30].map((pct) => (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() =>
+                              setProductDraft((draft) => {
+                                if (!draft) return draft;
+                                const basePrice = Math.max(
+                                  draft.priceIqd,
+                                  draft.originalPriceIqd ?? draft.priceIqd,
+                                );
+                                if (basePrice <= 0) return draft;
+                                const nextSale = Math.max(
+                                  0,
+                                  Math.round((basePrice * (100 - pct)) / 100 / 50) * 50,
+                                );
+                                return {
+                                  ...draft,
+                                  originalPriceIqd: basePrice,
+                                  priceIqd:
+                                    nextSale < basePrice ? nextSale : Math.max(0, basePrice - 50),
+                                };
+                              })
+                            }
+                            className="h-7 rounded-full border border-border bg-surface px-2.5 text-[11px] font-bold text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                          >
+                            -{pct}%
+                          </button>
+                        ))}
+                        {productDraft.originalPriceIqd !== null && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProductDraft((draft) =>
+                                draft
+                                  ? {
+                                      ...draft,
+                                      priceIqd: Math.max(
+                                        draft.priceIqd,
+                                        draft.originalPriceIqd ?? draft.priceIqd,
+                                      ),
+                                      originalPriceIqd: null,
+                                    }
+                                  : draft,
+                              )
+                            }
+                            className="h-7 rounded-full border border-destructive/30 px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                          >
+                            {ta("clearDiscount")}
+                          </button>
+                        )}
+                      </div>
                       <p className="text-xs text-muted-foreground">{ta("originalPriceHint")}</p>
                     </div>
                     <div className="space-y-1">
@@ -982,6 +1281,16 @@ function AdminPage() {
               </div>
             </section>
           </div>
+        )}
+
+        {section === "discounts" && (
+          <DiscountManager
+            products={products}
+            categories={categories}
+            disabled={busy || imageUploading}
+            previewReadOnly={previewReadOnly}
+            onRefresh={refreshAdminData}
+          />
         )}
 
         {section === "categories" && (
@@ -1198,6 +1507,25 @@ function AdminPage() {
               )}
             </div>
           </section>
+        )}
+
+        {section === "banners" && (
+          <div>
+            <HeroBannerManager
+              slides={adminData.heroSlides}
+              categories={categories}
+              disabled={busy || imageUploading}
+              previewReadOnly={previewReadOnly}
+              onRefresh={refreshAdminData}
+            />
+            <PromoOfferManager
+              offers={adminData.promoOffers}
+              products={products}
+              disabled={busy || imageUploading}
+              previewReadOnly={previewReadOnly}
+              onRefresh={refreshAdminData}
+            />
+          </div>
         )}
 
         {section === "settings" && settingsDraft && (

@@ -86,6 +86,58 @@ export async function normalizeImage(
   return processImage(source, removeBackground, false, {}, false);
 }
 
+export async function normalizeBannerImage(source: Blob): Promise<NormalizedImage> {
+  if (typeof document === "undefined" || typeof URL === "undefined") {
+    throw new Error("Photo processing is available in the browser only.");
+  }
+
+  const targetWidth = 1600;
+  const targetHeight = 640;
+  const objectUrl = URL.createObjectURL(source);
+
+  try {
+    const image = await loadImage(objectUrl);
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+
+    if (!width || !height) {
+      throw new Error("The selected image has invalid dimensions.");
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw new Error("This browser could not prepare the banner image.");
+    }
+
+    const scale = Math.max(targetWidth / width, targetHeight / height);
+    const drawWidth = Math.round(width * scale);
+    const drawHeight = Math.round(height * scale);
+    const dx = Math.round((targetWidth - drawWidth) / 2);
+    const dy = Math.round((targetHeight - drawHeight) / 2);
+
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, dx, dy, drawWidth, drawHeight);
+
+    const webp = await encodeCanvasToWebp(canvas);
+    if (webp?.type === "image/webp") {
+      return { blob: webp, contentType: "image/webp", extension: "webp" };
+    }
+
+    const jpeg = await canvasToBlob(canvas, "image/jpeg", 0.9);
+    if (jpeg?.type === "image/jpeg") {
+      return { blob: jpeg, contentType: "image/jpeg", extension: "jpg" };
+    }
+
+    throw new Error("This browser cannot export WebP or JPEG banner images.");
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function findVisibleBounds(
   pixels: Uint8ClampedArray,
   width: number,

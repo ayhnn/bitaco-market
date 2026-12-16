@@ -1,7 +1,24 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Category, Product, StoreSettings, StorefrontData } from "@/data/products";
-import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_SETTINGS } from "@/lib/catalog-seed";
+import type {
+  Category,
+  HeroAccentColor,
+  HeroOverlayStrength,
+  HeroSlide,
+  HeroTextAlign,
+  Product,
+  PromoAccentColor,
+  PromoOffer,
+  StoreSettings,
+  StorefrontData,
+} from "@/data/products";
+import {
+  SEED_CATEGORIES,
+  SEED_HERO_SLIDES,
+  SEED_PRODUCTS,
+  SEED_PROMO_OFFERS,
+  SEED_SETTINGS,
+} from "@/lib/catalog-seed";
 import { getD1 } from "@/lib/cloudflare.server";
 import { signImagePaths } from "@/lib/images.server";
 
@@ -38,6 +55,35 @@ interface D1SettingsRow {
   store_phone: string;
   store_address: string;
   opening_hours: string;
+}
+
+interface D1HeroSlideRow {
+  id: string;
+  badge_text: string;
+  title_top: string;
+  title_accent: string;
+  subtitle: string;
+  cta_label: string;
+  cta_href: string;
+  image: string;
+  accent_color: string;
+  overlay_strength: string;
+  text_align: string;
+  sort_order: number;
+  is_active: number;
+  starts_at: string | null;
+  ends_at: string | null;
+}
+
+interface D1PromoOfferRow {
+  id: string;
+  eyebrow: string;
+  product_id: string;
+  custom_title: string;
+  cta_label: string;
+  accent_color: string;
+  sort_order: number;
+  is_active: number;
 }
 
 function mapCategory(row: D1CategoryRow): Category {
@@ -92,11 +138,70 @@ function mapSettings(row: D1SettingsRow | null): StoreSettings {
   };
 }
 
+function mapHeroSlide(row: D1HeroSlideRow): HeroSlide {
+  const accentColor: HeroAccentColor =
+    row.accent_color === "amber" || row.accent_color === "emerald" || row.accent_color === "white"
+      ? row.accent_color
+      : "lime";
+  const overlayStrength: HeroOverlayStrength =
+    row.overlay_strength === "light" || row.overlay_strength === "dark"
+      ? row.overlay_strength
+      : "medium";
+  const textAlign: HeroTextAlign = row.text_align === "center" ? "center" : "start";
+
+  return {
+    id: row.id,
+    badgeText: row.badge_text,
+    titleTop: row.title_top,
+    titleAccent: row.title_accent,
+    subtitle: row.subtitle,
+    ctaLabel: row.cta_label,
+    ctaHref: row.cta_href,
+    image: row.image,
+    accentColor,
+    overlayStrength,
+    textAlign,
+    sortOrder: Number(row.sort_order),
+    isActive: Boolean(row.is_active),
+    startsAt: row.starts_at ?? null,
+    endsAt: row.ends_at ?? null,
+  };
+}
+
+function mapPromoOffer(row: D1PromoOfferRow): PromoOffer {
+  const accentColor: PromoAccentColor =
+    row.accent_color === "amber" || row.accent_color === "emerald" ? row.accent_color : "lime";
+
+  return {
+    id: row.id,
+    eyebrow: row.eyebrow,
+    productId: row.product_id,
+    customTitle: row.custom_title,
+    ctaLabel: row.cta_label,
+    accentColor,
+    sortOrder: Number(row.sort_order),
+    isActive: Boolean(row.is_active),
+  };
+}
+
+function isHeroSlideScheduledNow(slide: HeroSlide, nowMs: number): boolean {
+  if (!slide.isActive) return false;
+  if (slide.startsAt) {
+    const startMs = Date.parse(slide.startsAt);
+    if (Number.isFinite(startMs) && nowMs < startMs) return false;
+  }
+  if (slide.endsAt) {
+    const endMs = Date.parse(slide.endsAt);
+    if (Number.isFinite(endMs) && nowMs > endMs) return false;
+  }
+  return true;
+}
+
 export const getStorefrontData = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontData> => {
     try {
       const db = await getD1();
-      const [categoriesRes, productsRes, settingsRow] = await Promise.all([
+      const [categoriesRes, productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
         db
           .prepare(
             "SELECT id, name, description, image, sort_order, is_active FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC LIMIT 100",
@@ -108,6 +213,16 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
           )
           .all<D1ProductRow>(),
         db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
+        db
+          .prepare(
+            "SELECT id, badge_text, title_top, title_accent, subtitle, cta_label, cta_href, image, accent_color, overlay_strength, text_align, sort_order, is_active, starts_at, ends_at FROM hero_slides WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 20",
+          )
+          .all<D1HeroSlideRow>(),
+        db
+          .prepare(
+            "SELECT id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active FROM promo_offers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 12",
+          )
+          .all<D1PromoOfferRow>(),
       ]);
 
       const categories = await signImagePaths(categoriesRes.results.map(mapCategory));
@@ -115,14 +230,21 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
       const products = await signImagePaths(
         productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
       );
+      const nowMs = Date.now();
+      const heroSlides = await signImagePaths(
+        heroRes.results.map(mapHeroSlide).filter((slide) => isHeroSlideScheduledNow(slide, nowMs)),
+      );
+      const promoOffers = promoRes.results.map(mapPromoOffer);
 
-      return { categories, products, settings: mapSettings(settingsRow) };
+      return { categories, products, settings: mapSettings(settingsRow), heroSlides, promoOffers };
     } catch (error) {
       console.warn("[Cloudflare D1] Storefront fetch failed — serving built-in catalog", error);
       return {
         categories: SEED_CATEGORIES,
         products: SEED_PRODUCTS,
         settings: SEED_SETTINGS,
+        heroSlides: SEED_HERO_SLIDES,
+        promoOffers: SEED_PROMO_OFFERS,
       };
     }
   },

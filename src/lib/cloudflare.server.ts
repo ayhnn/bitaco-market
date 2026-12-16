@@ -1,4 +1,10 @@
-import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_SETTINGS } from "@/lib/catalog-seed";
+import {
+  SEED_CATEGORIES,
+  SEED_HERO_SLIDES,
+  SEED_PRODUCTS,
+  SEED_PROMO_OFFERS,
+  SEED_SETTINGS,
+} from "@/lib/catalog-seed";
 
 export interface D1Meta {
   changes?: number;
@@ -391,6 +397,39 @@ const SCHEMA_STATEMENTS = [
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  `CREATE TABLE IF NOT EXISTS hero_slides (
+    id TEXT PRIMARY KEY,
+    badge_text TEXT NOT NULL DEFAULT '',
+    title_top TEXT NOT NULL,
+    title_accent TEXT NOT NULL DEFAULT '',
+    subtitle TEXT NOT NULL DEFAULT '',
+    cta_label TEXT NOT NULL DEFAULT 'Shop now',
+    cta_href TEXT NOT NULL DEFAULT '/shop',
+    image TEXT NOT NULL DEFAULT 'local:hero-basket.jpg',
+    accent_color TEXT NOT NULL DEFAULT 'lime',
+    overlay_strength TEXT NOT NULL DEFAULT 'medium',
+    text_align TEXT NOT NULL DEFAULT 'start',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    starts_at TEXT,
+    ends_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS hero_slides_order_idx ON hero_slides (sort_order, id)`,
+  `CREATE TABLE IF NOT EXISTS promo_offers (
+    id TEXT PRIMARY KEY,
+    eyebrow TEXT NOT NULL DEFAULT '',
+    product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    custom_title TEXT NOT NULL DEFAULT '',
+    cta_label TEXT NOT NULL DEFAULT '',
+    accent_color TEXT NOT NULL DEFAULT 'lime',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS promo_offers_order_idx ON promo_offers (sort_order, id)`,
 ];
 
 async function ensureD1Initialized(db: D1Database): Promise<void> {
@@ -486,6 +525,69 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         SEED_SETTINGS.openingHours,
       )
       .run();
+  }
+
+  const heroSlideCount = await db
+    .prepare("SELECT COUNT(*) as total FROM hero_slides")
+    .first<{ total: number }>();
+
+  if (!heroSlideCount || Number(heroSlideCount.total) === 0) {
+    const heroSeedStatements: D1PreparedStatement[] = SEED_HERO_SLIDES.map((slide) =>
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO hero_slides (
+            id, badge_text, title_top, title_accent, subtitle, cta_label, cta_href,
+            image, accent_color, overlay_strength, text_align, sort_order, is_active, starts_at, ends_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          slide.id,
+          slide.badgeText,
+          slide.titleTop,
+          slide.titleAccent,
+          slide.subtitle,
+          slide.ctaLabel,
+          slide.ctaHref,
+          slide.image,
+          slide.accentColor,
+          slide.overlayStrength,
+          slide.textAlign,
+          slide.sortOrder,
+          slide.isActive ? 1 : 0,
+          slide.startsAt,
+          slide.endsAt,
+        ),
+    );
+    await db.batch(heroSeedStatements);
+  }
+
+  const promoOfferCount = await db
+    .prepare("SELECT COUNT(*) as total FROM promo_offers")
+    .first<{ total: number }>();
+
+  if (!promoOfferCount || Number(promoOfferCount.total) === 0) {
+    const promoSeedStatements: D1PreparedStatement[] = SEED_PROMO_OFFERS.map((offer) =>
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO promo_offers (
+            id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active
+          )
+          SELECT ?, ?, p.id, ?, ?, ?, ?, ?
+          FROM products p
+          WHERE p.id = ?`,
+        )
+        .bind(
+          offer.id,
+          offer.eyebrow,
+          offer.customTitle,
+          offer.ctaLabel,
+          offer.accentColor,
+          offer.sortOrder,
+          offer.isActive ? 1 : 0,
+          offer.productId,
+        ),
+    );
+    await db.batch(promoSeedStatements);
   }
 
   initializedDatabases.add(db);

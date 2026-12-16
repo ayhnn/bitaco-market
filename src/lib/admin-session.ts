@@ -10,7 +10,7 @@ export function setAdminToken(token: string | null): void {
 
 export async function uploadAdminImage(options: {
   blob: Blob;
-  folder: "products" | "categories" | "products/studio" | "products/imported";
+  folder: "products" | "categories" | "banners" | "products/studio" | "products/imported";
   filename?: string;
   extension?: string;
 }): Promise<{ key: string; url: string }> {
