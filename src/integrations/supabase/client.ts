@@ -46,25 +46,78 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
-function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL = import.meta.env['VITE_SUPABASE_URL'] || process.env['SUPABASE_URL'];
-  const SUPABASE_PUBLISHABLE_KEY = import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] || process.env['SUPABASE_PUBLISHABLE_KEY'];
+function getSupabaseClientConfig(): { url: string; key: string } | null {
+  const envUrl =
+    import.meta.env["VITE_SUPABASE_URL"] ||
+    (typeof process !== "undefined" ? process.env["SUPABASE_URL"] : undefined);
+  const envKey =
+    import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
+    (typeof process !== "undefined" ? process.env["SUPABASE_PUBLISHABLE_KEY"] : undefined);
 
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    const missing = [
-      ...(!SUPABASE_URL ? ['SUPABASE_URL'] : []),
-      ...(!SUPABASE_PUBLISHABLE_KEY ? ['SUPABASE_PUBLISHABLE_KEY'] : []),
-    ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(', ')}. Configure Supabase environment variables for this deployment.`;
-    console.error(`[Supabase] ${message}`);
-    throw new Error(message);
+  if (!envUrl || !envKey) return null;
+  return { url: envUrl, key: envKey };
+}
+
+export function isSupabaseConfigured(): boolean {
+  return getSupabaseClientConfig() !== null;
+}
+
+function createMockSupabaseClient(): ReturnType<typeof createClient<Database>> {
+  const notConfiguredError = new Error(
+    "Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to enable admin and storage features.",
+  );
+  const emptyQueryResult = Promise.resolve({ data: null, error: notConfiguredError });
+  const queryBuilder: Record<string, unknown> = {
+    select: () => queryBuilder,
+    insert: () => emptyQueryResult,
+    update: () => queryBuilder,
+    upsert: () => emptyQueryResult,
+    delete: () => queryBuilder,
+    eq: () => queryBuilder,
+    in: () => queryBuilder,
+    order: () => queryBuilder,
+    range: () => Promise.resolve({ data: [], error: notConfiguredError }),
+    limit: () => Promise.resolve({ data: [], error: notConfiguredError }),
+    single: () => emptyQueryResult,
+    then: (resolve: (val: { data: never[]; error: Error }) => unknown) =>
+      Promise.resolve({ data: [], error: notConfiguredError }).then(resolve),
+  };
+
+  return {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      getUser: async () => ({ data: { user: null }, error: null }),
+      signInWithPassword: async () => ({
+        data: { user: null, session: null },
+        error: notConfiguredError,
+      }),
+      signOut: async () => ({ error: null }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+    },
+    storage: {
+      from: () => ({
+        getPublicUrl: (path: string) => ({ data: { publicUrl: path } }),
+        upload: async () => ({ data: null, error: notConfiguredError }),
+        download: async () => ({ data: null, error: notConfiguredError }),
+        remove: async () => ({ data: null, error: null }),
+      }),
+    },
+    from: () => queryBuilder,
+    rpc: async () => ({ data: false, error: notConfiguredError }),
+  } as unknown as ReturnType<typeof createClient<Database>>;
+}
+
+function createSupabaseClient() {
+  const config = getSupabaseClientConfig();
+  if (!config) {
+    return createMockSupabaseClient();
   }
 
-  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const client = createClient<Database>(config.url, config.key, {
     global: {
-      fetch: createSupabaseFetch(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY),
+      fetch: createSupabaseFetch(config.url, config.key),
     },
     auth: {
       storage: browserAuthStorage(),

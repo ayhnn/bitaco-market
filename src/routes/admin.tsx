@@ -22,7 +22,7 @@ import {
   saveProduct,
   saveSettings,
 } from "@/lib/admin.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { BulkProductImport } from "@/components/admin/BulkProductImport";
 import { normalizeProductImage } from "@/lib/image-processing";
@@ -120,23 +120,30 @@ function AdminPage() {
 
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(async ({ data, error }) => {
-      if (!active) return;
-      if (error) {
-        setAuthError(error.message);
-        setLoading(false);
-        return;
-      }
-      if (data.session?.user.email) {
-        setEmail(data.session.user.email);
-        try {
-          await refreshAdminData();
-        } catch (loadError) {
-          if (active) setAuthError(messageOf(loadError));
+    Promise.resolve()
+      .then(() => supabase.auth.getSession())
+      .then(async ({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setAuthError(error.message);
+          setLoading(false);
+          return;
         }
-      }
-      if (active) setLoading(false);
-    });
+        if (data.session?.user.email) {
+          setEmail(data.session.user.email);
+          try {
+            await refreshAdminData();
+          } catch (loadError) {
+            if (active) setAuthError(messageOf(loadError));
+          }
+        }
+        if (active) setLoading(false);
+      })
+      .catch((sessionError) => {
+        if (!active) return;
+        setAuthError(messageOf(sessionError));
+        setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -368,6 +375,16 @@ function AdminPage() {
             Sign in with the administrator account to manage products, categories, and delivery
             settings.
           </p>
+          {!isSupabaseConfigured() && (
+            <p
+              role="status"
+              className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
+            >
+              Supabase credentials are not configured for this preview. Storefront browsing works
+              with the built-in catalog; set <code>VITE_SUPABASE_URL</code> and{" "}
+              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to enable admin sign-in.
+            </p>
+          )}
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="admin-email">Email</Label>
