@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { calculateProductImageLayout, findVisibleBounds } from "@/lib/image-processing";
+import { describe, expect, it, vi } from "vitest";
+import {
+  calculateProductImageLayout,
+  encodeCanvasToWebp,
+  findVisibleBounds,
+} from "@/lib/image-processing";
+
+vi.mock("@jsquash/webp", () => ({
+  encode: async () => {
+    const data = new Uint8Array(12);
+    data.set([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]);
+    return data.buffer;
+  },
+}));
 
 function pixelsWithVisibleRectangle(
   width: number,
@@ -16,6 +28,26 @@ function pixelsWithVisibleRectangle(
 }
 
 describe("product image processing geometry", () => {
+  it("can encode a WebP when the browser canvas encoder is unavailable", async () => {
+    const canvas = {
+      width: 1,
+      height: 1,
+      toBlob: (callback: BlobCallback) => callback(new Blob(["fallback"], { type: "image/png" })),
+      getContext: () => ({
+        getImageData: () => ({
+          width: 1,
+          height: 1,
+          data: new Uint8ClampedArray([255, 255, 255, 255]),
+        }),
+      }),
+    } as unknown as HTMLCanvasElement;
+
+    const webp = await encodeCanvasToWebp(canvas);
+
+    expect(webp.type).toBe("image/webp");
+    expect(webp.size).toBe(12);
+  });
+
   it("finds transparent image bounds and preserves a safety pad", () => {
     const bounds = findVisibleBounds(
       pixelsWithVisibleRectangle(20, 16, { x: 5, y: 4, width: 10, height: 8 }),

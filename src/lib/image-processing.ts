@@ -52,6 +52,22 @@ function canvasToBlob(
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+export async function encodeCanvasToWebp(canvas: HTMLCanvasElement): Promise<Blob> {
+  const nativeWebp = await canvasToBlob(canvas, "image/webp", 0.9);
+  if (nativeWebp?.type === "image/webp") return nativeWebp;
+
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) {
+    throw new Error("This browser could not prepare the product photo for WebP export.");
+  }
+
+  const { encode } = await import("@jsquash/webp");
+  const encoded = await encode(context.getImageData(0, 0, canvas.width, canvas.height), {
+    quality: 90,
+  });
+  return new Blob([encoded], { type: "image/webp" });
+}
+
 export async function normalizeProductImage(
   source: Blob,
   options: ProductImageProcessingOptions = {},
@@ -223,7 +239,7 @@ async function processImage(
       layout.height,
     );
 
-    const webp = await canvasToBlob(canvas, "image/webp", 0.9);
+    const webp = await encodeCanvasToWebp(canvas);
     if (webp?.type === "image/webp") {
       return { blob: webp, contentType: "image/webp", extension: "webp" };
     }
