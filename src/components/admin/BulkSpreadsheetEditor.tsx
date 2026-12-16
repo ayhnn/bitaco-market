@@ -145,7 +145,7 @@ export function BulkSpreadsheetEditor({
   const isBusy = disabled || saving;
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="mt-4 min-w-0 space-y-3">
       <div className="flex flex-col gap-3 rounded-xl border border-primary/20 bg-secondary/40 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
@@ -194,11 +194,13 @@ export function BulkSpreadsheetEditor({
       {products.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{ta("noMatchingProducts")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-white">
-          <table className="w-full min-w-[720px] border-collapse text-start text-sm">
+        <div className="w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border border-border bg-white [-webkit-overflow-scrolling:touch]">
+          <table className="w-full min-w-[680px] border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
-                <th className="px-3 py-2.5 text-start">{ta("productName")}</th>
+                <th className="sticky start-0 z-10 bg-muted/95 px-3 py-2.5 text-start shadow-[1px_0_0_0_rgba(0,0,0,0.06)] backdrop-blur-xs">
+                  {ta("productName")}
+                </th>
                 <th className="w-28 px-2 py-2.5 text-start">{ta("priceIqd")}</th>
                 <th className="w-28 px-2 py-2.5 text-start">{ta("spreadsheetOriginalPrice")}</th>
                 <th className="w-24 px-2 py-2.5 text-start">{ta("spreadsheetStock")}</th>
@@ -229,8 +231,12 @@ export function BulkSpreadsheetEditor({
                           : "hover:bg-muted/20"
                     }`}
                   >
-                    <td className="px-3 py-2">
-                      <div className="flex min-w-[180px] items-center gap-2.5">
+                    <td
+                      className={`sticky start-0 z-10 px-3 py-2 shadow-[1px_0_0_0_rgba(0,0,0,0.06)] ${
+                        invalidOriginal ? "bg-rose-50" : dirty ? "bg-amber-50" : "bg-white"
+                      }`}
+                    >
+                      <div className="flex min-w-[155px] max-w-[190px] items-center gap-2">
                         <ProductImage
                           src={product.image ? resolveProductImage(product.image) : ""}
                           alt={product.name}

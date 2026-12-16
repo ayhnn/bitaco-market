@@ -171,19 +171,26 @@ function AdminPage() {
   const productEditorRef = useRef<HTMLDivElement>(null);
   const categoryEditorRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!productDraft || typeof window === "undefined") return;
-    if (window.matchMedia("(max-width: 1023px)").matches) {
-      productEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-    }
-  }, [productDraft]);
+  const [productEditorOpenCount, setProductEditorOpenCount] = useState(0);
+  const [categoryEditorOpenCount, setCategoryEditorOpenCount] = useState(0);
 
   useEffect(() => {
-    if (!categoryDraft || typeof window === "undefined") return;
+    if (productEditorOpenCount === 0 || typeof window === "undefined") return;
     if (window.matchMedia("(max-width: 1023px)").matches) {
-      categoryEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      requestAnimationFrame(() => {
+        productEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      });
     }
-  }, [categoryDraft]);
+  }, [productEditorOpenCount]);
+
+  useEffect(() => {
+    if (categoryEditorOpenCount === 0 || typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        categoryEditorRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [categoryEditorOpenCount]);
 
   const [setupMode, setSetupMode] = useState<"env" | "claimed" | "unclaimed">("env");
 
@@ -640,8 +647,8 @@ function AdminPage() {
       : null;
 
   return (
-    <main className="bg-surface px-3 py-6 sm:px-4 sm:py-10">
-      <div className="mx-auto max-w-6xl">
+    <main className="min-w-0 bg-surface px-3 py-6 sm:px-4 sm:py-10">
+      <div className="mx-auto min-w-0 max-w-6xl">
         <header className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -853,11 +860,11 @@ function AdminPage() {
             <section
               className={
                 productViewMode === "spreadsheet"
-                  ? "grid gap-6"
-                  : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]"
+                  ? "grid min-w-0 gap-6"
+                  : "grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]"
               }
             >
-              <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+              <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
@@ -921,6 +928,7 @@ function AdminPage() {
                           sortOrder: products.length * 10,
                           variants: [],
                         });
+                        setProductEditorOpenCount((c) => c + 1);
                       }}
                       disabled={busy || imageUploading || categories.length === 0}
                     >
@@ -1112,6 +1120,7 @@ function AdminPage() {
                                   sortOrder: product.sortOrder,
                                   variants: product.variants ? [...product.variants] : [],
                                 });
+                                setProductEditorOpenCount((c) => c + 1);
                               }}
                               className="h-9"
                             >
@@ -1649,6 +1658,7 @@ function AdminPage() {
                       sortOrder: categories.length * 10,
                       isActive: true,
                     });
+                    setCategoryEditorOpenCount((c) => c + 1);
                   }}
                 >
                   <Plus className="h-4 w-4" />
@@ -1681,6 +1691,7 @@ function AdminPage() {
                         setCategoryIsNew(false);
                         setCategoryIdManual(true);
                         setCategoryDraft({ ...category });
+                        setCategoryEditorOpenCount((c) => c + 1);
                       }}
                     >
                       {ta("edit")}

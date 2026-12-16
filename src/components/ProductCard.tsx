@@ -150,23 +150,23 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           </div>
 
           {!orderable ? (
-            <span className="text-[9px] font-semibold text-muted-foreground sm:text-[10px]">
+            <span className="text-[10px] font-semibold text-muted-foreground sm:text-xs">
               {t("unavailable")}
             </span>
           ) : cartQuantity > 0 ? (
             <div
-              className="inline-flex h-7 shrink-0 items-center rounded-full bg-primary text-white shadow-xs sm:h-8"
+              className="inline-flex h-8 shrink-0 items-center rounded-full bg-primary text-white shadow-xs sm:h-8.5"
               aria-label={`${displayName} ${t("quantity")}: ${cartQuantity}`}
             >
               <button
                 type="button"
                 onClick={() => updateQuantity(cartKey, cartQuantity - 1)}
                 aria-label={`${t("decreaseQuantity")}: ${displayName}`}
-                className="flex h-7 w-6 items-center justify-center rounded-s-full transition-colors hover:bg-black/15 sm:h-8 sm:w-7"
+                className="flex h-8 w-6.5 items-center justify-center rounded-s-full transition-colors hover:bg-black/15 sm:h-8.5 sm:w-7"
               >
                 <Minus className="h-3 w-3" />
               </button>
-              <span className="min-w-4 text-center text-[11px] font-extrabold tabular-nums sm:min-w-5 sm:text-xs">
+              <span className="min-w-4.5 text-center text-[11px] font-extrabold tabular-nums sm:min-w-5 sm:text-xs">
                 {cartQuantity}
               </span>
               <button
@@ -174,7 +174,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
                 onClick={() => updateQuantity(cartKey, cartQuantity + 1)}
                 disabled={cartQuantity >= maxQty}
                 aria-label={`${t("increaseQuantity")}: ${displayName}`}
-                className="flex h-7 w-6 items-center justify-center rounded-e-full transition-colors hover:bg-black/15 disabled:opacity-40 sm:h-8 sm:w-7"
+                className="flex h-8 w-6.5 items-center justify-center rounded-e-full transition-colors hover:bg-black/15 disabled:opacity-40 sm:h-8.5 sm:w-7"
               >
                 <Plus className="h-3 w-3" />
               </button>
@@ -183,10 +183,10 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             <button
               type="button"
               onClick={handleQuickAdd}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8 sm:w-8"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-secondary text-primary shadow-2xs transition-all hover:scale-105 hover:border-primary hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8.5 sm:w-8.5"
               aria-label={`${t("addItemToCart")}: ${displayName}`}
             >
-              <ShoppingCart className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           )}
         </div>

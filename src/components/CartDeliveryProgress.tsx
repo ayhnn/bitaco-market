@@ -64,11 +64,13 @@ export function CartDeliveryProgress({
   }
 
   return (
-    <div className={compact ? "space-y-2" : "space-y-2.5"}>
+    <div className={compact ? "space-y-1.5" : "space-y-2.5"}>
       {deliveryClosed && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
+          className={`flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 text-xs text-amber-950 ${
+            compact ? "px-3 py-2" : "px-3.5 py-2.5"
+          }`}
         >
           <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div className="min-w-0">
@@ -82,7 +84,7 @@ export function CartDeliveryProgress({
 
       {activeTarget > 0 && label && (
         <div
-          className={`rounded-2xl border px-3.5 py-2.5 ${
+          className={`rounded-2xl border ${compact ? "px-3 py-2" : "px-3.5 py-2.5"} ${
             reached
               ? "border-emerald-200 bg-emerald-50/80 text-emerald-950"
               : "border-primary/20 bg-secondary/60 text-foreground"
@@ -91,9 +93,9 @@ export function CartDeliveryProgress({
           <div className="flex items-center justify-between gap-2 text-xs font-semibold">
             <span className="flex items-center gap-1.5">
               {reached ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               ) : (
-                <Truck className="h-4 w-4 shrink-0 text-primary" />
+                <Truck className="h-3.5 w-3.5 shrink-0 text-primary" />
               )}
               <span>{label}</span>
             </span>
@@ -101,7 +103,9 @@ export function CartDeliveryProgress({
               {progressPct}%
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-black/5">
+          <div
+            className={`${compact ? "mt-1.5 h-1.5" : "mt-2 h-2"} w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-black/5`}
+          >
             <div
               className={`h-full rounded-full transition-all duration-300 ${
                 reached ? "bg-emerald-500" : "bg-primary"

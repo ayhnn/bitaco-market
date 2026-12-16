@@ -214,31 +214,31 @@ function CheckoutPage() {
   const deliveryStatusBanner = (
     <div
       role="status"
-      className={`mt-5 flex items-start gap-3 rounded-2xl border p-4 shadow-2xs ${
+      className={`mt-2.5 flex items-center gap-2.5 rounded-2xl border px-3 py-2 shadow-2xs ${
         deliveryOpen
           ? "border-emerald-200 bg-emerald-50 text-emerald-950"
           : "border-amber-300 bg-amber-50 text-amber-950"
       }`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
           deliveryOpen ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"
         }`}
       >
-        {deliveryOpen ? <Truck className="h-4.5 w-4.5" /> : <PauseCircle className="h-4.5 w-4.5" />}
+        {deliveryOpen ? <Truck className="h-3.5 w-3.5" /> : <PauseCircle className="h-3.5 w-3.5" />}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`inline-block h-2 w-2 rounded-full ${
+            className={`inline-block h-1.5 w-1.5 rounded-full ${
               deliveryOpen ? "bg-emerald-600 animate-pulse" : "bg-amber-600"
             }`}
           />
-          <p className="text-sm font-extrabold">
+          <p className="text-xs font-extrabold sm:text-sm">
             {deliveryOpen ? t("deliveryOpenNow") : t("deliveryClosedNow")}
           </p>
         </div>
-        <p className="mt-1 text-xs leading-relaxed opacity-90">
+        <p className="truncate text-[11px] leading-snug opacity-90">
           {deliveryOpen
             ? t("deliveryOpenSub").replace(
                 "{window}",
@@ -263,97 +263,30 @@ function CheckoutPage() {
         : `${formatIqd(confirmedOrder.totalIqd, locale)} ${t("currencyIqd")}`;
 
     return (
-      <div className="bg-background py-8 sm:py-12">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6">
-          <div className="rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7">
-            <div className="flex items-center gap-3 text-primary">
-              <CheckCircle2 className="h-7 w-7 shrink-0" />
-              <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">
+      <div className="bg-background py-3 sm:py-8">
+        <div className="mx-auto max-w-2xl px-3.5 sm:px-6">
+          <div className="rounded-2xl border border-border/70 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6">
+            <div className="flex items-center gap-2.5 text-primary">
+              <CheckCircle2 className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
+              <h1 className="text-lg font-extrabold text-foreground sm:text-2xl">
                 {t("orderPrepared")}
               </h1>
             </div>
 
-            <div className="mt-6 rounded-2xl border border-primary/25 bg-secondary p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                {t("orderReference")}
-              </p>
-              <p className="mt-1 font-display text-4xl font-bold tracking-widest tabular-nums text-foreground">
-                #{confirmedOrder.code}
-              </p>
-              <p className="mt-2 text-sm text-foreground/85">{t("submittedNotice")}</p>
-            </div>
-
-            <div className="mt-6 space-y-4 border-t border-border pt-6 text-sm">
-              <h2 className="font-semibold text-foreground">{t("orderSummary")}</h2>
-              <ul className="divide-y divide-border">
-                {confirmedOrder.items.map((item) => {
-                  const { product, quantity } = item;
-                  return (
-                    <li
-                      key={getCartLineKey(item)}
-                      className="flex items-center justify-between gap-3 py-2.5"
-                    >
-                      <span className="min-w-0 text-foreground">
-                        {quantity} × {localizeProductName(product.id, product.name, locale)}{" "}
-                        <span className="text-muted-foreground">
-                          ({localizeUnit(product.unit, locale)})
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums text-foreground">
-                        {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <dl className="space-y-2 border-t border-border pt-3">
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">{t("subtotal")}</dt>
-                  <dd className="font-medium tabular-nums">
-                    {formatIqd(confirmedOrder.subtotalIqd, locale)} {t("currencyIqd")}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">{t("deliveryFee")}</dt>
-                  <dd className="text-end font-medium">{deliveryFeeLabel}</dd>
-                </div>
-                <div className="flex items-center justify-between text-base font-bold">
-                  <dt>{t("total")}</dt>
-                  <dd className="tabular-nums">{totalLabel}</dd>
-                </div>
-              </dl>
-
-              <dl className="grid gap-2 rounded-2xl bg-surface p-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t("customer")}</dt>
-                  <dd className="font-medium text-foreground">
-                    {confirmedOrder.customer.customerName}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-foreground">{t("phone")}</dt>
-                  <dd className="font-medium text-foreground">
-                    {confirmedOrder.customer.phoneNumber}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-xs text-muted-foreground">{t("address")}</dt>
-                  <dd className="font-medium text-foreground">
-                    {confirmedOrder.customer.deliveryAddress}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
-              <h2 className="text-sm font-semibold text-foreground">{t("sendOrderTitle")}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <div className="mt-3 rounded-2xl border border-primary/25 bg-secondary/75 p-3.5">
+              <h2 className="text-xs font-bold text-foreground sm:text-sm">
+                {t("sendOrderTitle")}
+              </h2>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
                 {t("sendOrderNotice")}
               </p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 {whatsappUrl ? (
-                  <Button asChild className="w-full rounded-full sm:w-auto">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="h-11 w-full rounded-full bg-brand-deep font-bold text-white hover:bg-brand-deep/90 sm:w-auto sm:px-6"
+                  >
                     <a
                       href={whatsappUrl}
                       target="_blank"
@@ -369,22 +302,103 @@ function CheckoutPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   onClick={copyOrderDetails}
-                  className="rounded-full"
+                  className="h-10 rounded-full"
                 >
-                  <Copy className="h-4 w-4" /> {t("copyOrder")}
+                  <Copy className="h-3.5 w-3.5" /> {t("copyOrder")}
                 </Button>
               </div>
               {whatsappOpened && (
-                <p className="mt-3 text-xs font-medium text-primary">{t("whatsappOpenedNotice")}</p>
+                <p className="mt-2 text-xs font-semibold text-primary">
+                  {t("whatsappOpenedNotice")}
+                </p>
               )}
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-3.5 space-y-3 border-t border-border pt-3.5 text-xs sm:text-sm">
+              <h2 className="font-semibold text-foreground">{t("orderSummary")}</h2>
+              <ul className="divide-y divide-border">
+                {confirmedOrder.items.map((item) => {
+                  const { product, quantity } = item;
+                  return (
+                    <li
+                      key={getCartLineKey(item)}
+                      className="flex items-center justify-between gap-3 py-2"
+                    >
+                      <span className="min-w-0 text-foreground">
+                        {quantity} × {localizeProductName(product.id, product.name, locale)}{" "}
+                        <span className="text-muted-foreground">
+                          ({localizeUnit(product.unit, locale)})
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-medium tabular-nums text-foreground">
+                        {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <dl className="space-y-1.5 border-t border-border pt-2.5">
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted-foreground">{t("subtotal")}</dt>
+                  <dd className="font-medium tabular-nums">
+                    {formatIqd(confirmedOrder.subtotalIqd, locale)} {t("currencyIqd")}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted-foreground">{t("deliveryFee")}</dt>
+                  <dd className="text-end font-medium">{deliveryFeeLabel}</dd>
+                </div>
+                <div className="flex items-center justify-between text-sm font-bold sm:text-base">
+                  <dt>{t("total")}</dt>
+                  <dd className="tabular-nums">{totalLabel}</dd>
+                </div>
+              </dl>
+
+              <dl className="grid gap-1.5 rounded-xl bg-surface p-3 text-xs sm:grid-cols-2 sm:text-sm">
+                <div>
+                  <dt className="text-[11px] text-muted-foreground">{t("customer")}</dt>
+                  <dd className="font-medium text-foreground">
+                    {confirmedOrder.customer.customerName}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-muted-foreground">{t("phone")}</dt>
+                  <dd className="font-medium text-foreground">
+                    {confirmedOrder.customer.phoneNumber}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[11px] text-muted-foreground">{t("address")}</dt>
+                  <dd className="font-medium text-foreground">
+                    {confirmedOrder.customer.deliveryAddress}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="mt-3.5 flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-secondary/50 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                  {t("orderReference")}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-foreground/80">
+                  {t("submittedNotice")}
+                </p>
+              </div>
+              <p className="shrink-0 font-display text-2xl font-extrabold tracking-widest tabular-nums text-foreground">
+                #{confirmedOrder.code}
+              </p>
+            </div>
+
+            <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
               <Button
                 type="button"
                 variant="outline"
-                className="rounded-full"
+                size="sm"
+                className="h-9 rounded-full"
                 onClick={() => {
                   clearCart();
                   setConfirmedOrder(null);
@@ -392,7 +406,7 @@ function CheckoutPage() {
               >
                 {t("clearCart")}
               </Button>
-              <Button asChild className="rounded-full sm:ms-auto">
+              <Button asChild size="sm" variant="ghost" className="h-9 rounded-full sm:ms-auto">
                 <Link to="/shop" search={{ category: undefined, q: undefined }}>
                   {t("continueShopping")}
                 </Link>
@@ -406,14 +420,16 @@ function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="bg-background py-16">
+      <div className="bg-background py-14">
         <div className="mx-auto max-w-lg px-4 text-center sm:px-6">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-primary">
-            <ShoppingBag className="h-6 w-6" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary">
+            <ShoppingBag className="h-5 w-5" />
           </div>
-          <h1 className="mt-4 text-2xl font-extrabold text-foreground">{t("emptyCart")}</h1>
+          <h1 className="mt-4 text-xl font-extrabold text-foreground sm:text-2xl">
+            {t("emptyCart")}
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">{t("addItemsBeforeCheckout")}</p>
-          <Button asChild className="mt-6 rounded-full px-6">
+          <Button asChild className="mt-5 rounded-full px-6">
             <Link to="/shop" search={{ category: undefined, q: undefined }}>
               {t("browse")}
             </Link>
@@ -424,127 +440,128 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="bg-background py-8 sm:py-12">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <h1 className="text-3xl font-extrabold text-foreground sm:text-4xl">
-          {t("checkoutTitle")}
-        </h1>
-        <p className="mt-2 text-muted-foreground">{t("noOnlinePayment")}</p>
+    <div className="bg-background py-3.5 sm:py-8">
+      <div className="mx-auto max-w-5xl px-3.5 sm:px-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="text-xl font-extrabold text-foreground sm:text-3xl">
+            {t("checkoutTitle")}
+          </h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">{t("noOnlinePayment")}</p>
+        </div>
 
         {deliveryStatusBanner}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        <div className="mt-3.5 grid gap-4 sm:mt-5 sm:gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-5 rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7 lg:col-span-7"
+            className="space-y-3 rounded-2xl border border-border/70 bg-white p-3.5 shadow-sm sm:rounded-3xl sm:p-6 lg:col-span-7"
           >
-            <div className="flex items-start gap-2.5 rounded-2xl bg-secondary p-3.5 text-xs text-secondary-foreground">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p>{t("confirmWhatsapp")}</p>
-            </div>
-
             {hasSavedProfile && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-surface px-3.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-surface px-3 py-1.5 text-xs">
                 <span className="font-semibold text-primary">{t("savedDetailsApplied")}</span>
                 <button
                   type="button"
                   onClick={handleClearSavedDetails}
-                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold text-muted-foreground transition-colors hover:bg-white hover:text-destructive"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-muted-foreground transition-colors hover:bg-white hover:text-destructive"
                 >
-                  <Eraser className="h-3.5 w-3.5" />
+                  <Eraser className="h-3 w-3" />
                   {t("clearSavedDetails")}
                 </button>
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="customerName">{t("fullName")}</Label>
-              <div className="relative">
-                <UserRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="customerName"
-                  name="customerName"
-                  autoComplete="name"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder={t("fullNamePlaceholder")}
-                  aria-invalid={Boolean(errors.customerName)}
-                  className="ps-10"
-                />
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="customerName" className="text-xs sm:text-sm">
+                  {t("fullName")}
+                </Label>
+                <div className="relative">
+                  <UserRound className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="customerName"
+                    name="customerName"
+                    autoComplete="name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder={t("fullNamePlaceholder")}
+                    aria-invalid={Boolean(errors.customerName)}
+                    className="h-9 ps-9 text-sm sm:h-10"
+                  />
+                </div>
+                {errors.customerName && (
+                  <p className="text-[11px] font-medium text-destructive">{errors.customerName}</p>
+                )}
               </div>
-              {errors.customerName && (
-                <p className="text-xs font-medium text-destructive">{errors.customerName}</p>
-              )}
+
+              <div className="space-y-1">
+                <Label htmlFor="phoneNumber" className="text-xs sm:text-sm">
+                  {t("phone")}
+                </Label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="phoneNumber"
+                    name="phoneNumber"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder={t("phonePlaceholder")}
+                    aria-invalid={Boolean(errors.phoneNumber)}
+                    className="h-9 ps-9 text-sm sm:h-10"
+                  />
+                </div>
+                {errors.phoneNumber && (
+                  <p className="text-[11px] font-medium text-destructive">{errors.phoneNumber}</p>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="phoneNumber">{t("phone")}</Label>
+            <div className="space-y-1">
+              <Label htmlFor="deliveryAddress" className="text-xs sm:text-sm">
+                {t("address")}
+              </Label>
               <div className="relative">
-                <Phone className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="phoneNumber"
-                  name="phoneNumber"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder={t("phonePlaceholder")}
-                  aria-invalid={Boolean(errors.phoneNumber)}
-                  className="ps-10"
-                />
-              </div>
-              {errors.phoneNumber && (
-                <p className="text-xs font-medium text-destructive">{errors.phoneNumber}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="deliveryAddress">{t("address")}</Label>
-              <div className="relative">
-                <MapPin className="pointer-events-none absolute start-3.5 top-3 h-4 w-4 text-muted-foreground" />
+                <MapPin className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Textarea
                   id="deliveryAddress"
                   name="deliveryAddress"
-                  rows={3}
+                  rows={2}
                   autoComplete="street-address"
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder={t("addressPlaceholder")}
                   aria-invalid={Boolean(errors.deliveryAddress)}
-                  className="ps-10"
+                  className="min-h-15 ps-9 text-sm"
                 />
               </div>
               {errors.deliveryAddress && (
-                <p className="text-xs font-medium text-destructive">{errors.deliveryAddress}</p>
+                <p className="text-[11px] font-medium text-destructive">{errors.deliveryAddress}</p>
               )}
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
-              <input
-                type="checkbox"
-                checked={rememberDetails}
-                onChange={(e) => setRememberDetails(e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-primary"
-              />
-              <span>{t("rememberDeliveryDetails")}</span>
-            </label>
-
-            <div className="rounded-2xl border border-border bg-surface p-4">
-              <p className="text-sm font-semibold text-foreground">{t("paymentMethod")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t("cashOnDelivery")}. {t("payWhenArrives")}
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  checked={rememberDetails}
+                  onChange={(e) => setRememberDetails(e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-primary"
+                />
+                <span>{t("rememberDeliveryDetails")}</span>
+              </label>
+              <span className="font-medium text-muted-foreground">{t("cashOnDelivery")}</span>
             </div>
 
             {minimumOrderIqd > 0 && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t("minimumOrder")}: {formatIqd(minimumOrderIqd, locale)} {t("currencyIqd")}.
               </p>
             )}
             {minimumOrderError && (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <p role="alert" className="text-xs font-medium text-destructive">
                 {minimumOrderError}
               </p>
             )}
@@ -553,29 +570,36 @@ function CheckoutPage() {
               type="submit"
               size="lg"
               disabled={isCheckingCatalog}
-              className="h-12 w-full rounded-full bg-brand-deep font-bold text-white hover:bg-brand-deep/90"
+              className="h-11 w-full rounded-full bg-brand-deep text-sm font-bold text-white hover:bg-brand-deep/90 sm:h-12"
             >
               {isCheckingCatalog
                 ? t("checkingProducts")
                 : `${t("prepareOrder")} · ${formatIqd(subtotalIqd, locale)} ${t("currencyIqd")}`}
             </Button>
+
+            <div className="flex items-start gap-2 rounded-xl bg-secondary/70 px-3 py-2 text-[11px] leading-snug text-secondary-foreground">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+              <p>{t("confirmWhatsapp")}</p>
+            </div>
           </form>
 
-          <aside className="rounded-3xl border border-border/70 bg-white p-5 shadow-sm sm:p-7 lg:col-span-5 lg:self-start">
-            <h2 className="text-lg font-extrabold text-foreground">{t("orderSummary")}</h2>
-            <ul className="mt-4 divide-y divide-border text-sm">
+          <aside className="rounded-2xl border border-border/70 bg-white p-3.5 shadow-sm sm:rounded-3xl sm:p-6 lg:col-span-5 lg:self-start">
+            <h2 className="text-base font-extrabold text-foreground sm:text-lg">
+              {t("orderSummary")}
+            </h2>
+            <ul className="mt-3 divide-y divide-border text-xs sm:text-sm">
               {items.map((item) => {
                 const { product, quantity } = item;
                 return (
                   <li
                     key={getCartLineKey(item)}
-                    className="flex items-center justify-between gap-3 py-3"
+                    className="flex items-center justify-between gap-3 py-2"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground">
                         {localizeProductName(product.id, product.name, locale)}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground">
                         {quantity} × {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} (
                         {localizeUnit(product.unit, locale)})
                       </p>
@@ -587,7 +611,7 @@ function CheckoutPage() {
                 );
               })}
             </ul>
-            <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+            <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs sm:text-sm">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>{t("deliveryFee")}</span>
                 <span className="text-end text-xs font-semibold text-foreground">
@@ -598,7 +622,7 @@ function CheckoutPage() {
                       : `${formatIqd(deliveryFeeIqd, locale)} ${t("currencyIqd")}`}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-base font-bold text-foreground">
+              <div className="flex items-center justify-between text-sm font-bold text-foreground sm:text-base">
                 <span>{deliveryFeeIqd === null ? t("subtotal") : t("total")}</span>
                 <span className="tabular-nums">
                   {formatIqd(calculateOrderTotal(subtotalIqd, deliveryFeeIqd), locale)}{" "}
