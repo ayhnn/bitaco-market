@@ -8,6 +8,21 @@ import {
   type ReactNode,
 } from "react";
 import { DEMO_PRODUCT_TRANSLATIONS, DEMO_UNIT_TRANSLATIONS } from "@/data/demo-products";
+import {
+  CHIPS_SNACKS_CATEGORY_TRANSLATIONS,
+  CHOCOLATE_BARS_CATEGORY_TRANSLATIONS,
+  PDF_PRODUCT_TRANSLATIONS,
+  PDF_UNIT_TRANSLATIONS,
+  SNACKS_SWEETS_CATEGORY_TRANSLATIONS,
+} from "@/data/pdf-products";
+import { PDF2_PRODUCT_TRANSLATIONS, PDF2_UNIT_TRANSLATIONS } from "@/data/pdf2-products";
+import {
+  PRODUCE_CATEGORY_TRANSLATIONS,
+  PRODUCE_PRODUCT_TRANSLATIONS,
+  PRODUCE_UNIT_TRANSLATIONS,
+} from "@/data/produce-products";
+import { EXPANDED_CATEGORY_TRANSLATIONS } from "@/data/expanded-categories";
+import { LEZZOO_CATEGORY_TRANSLATIONS } from "@/data/lezzoo-products";
 
 export type Locale = "en" | "ku" | "ar";
 
@@ -238,6 +253,7 @@ const translations = {
     offlineDescription: "Showing cached products. Reconnect to send orders via WhatsApp.",
     backOnline: "Back online",
     close: "Close",
+    showMoreProducts: "Show more products",
   },
   ku: {
     market: "بازاڕی بیتاکۆ",
@@ -465,6 +481,7 @@ const translations = {
       "بەرهەمە پاشەکەوتکراوەکان پیشان دەدرێن. بۆ ناردنی داواکاری بە واتساپ پەیوەست ببەرەوە.",
     backOnline: "پەیوەندی گەڕایەوە",
     close: "داخستن",
+    showMoreProducts: "بینینی بەرهەمی زیاتر",
   },
   ar: {
     market: "سوق بيتاكو",
@@ -688,6 +705,7 @@ const translations = {
     offlineDescription: "يتم عرض المنتجات المخزنة مؤقتًا. أعد الاتصال لإرسال الطلبات عبر واتساب.",
     backOnline: "تمت استعادة الاتصال",
     close: "إغلاق",
+    showMoreProducts: "عرض المزيد من المنتجات",
   },
 } as const;
 
@@ -704,26 +722,50 @@ const CATEGORY_TEXT: Record<
   },
   "pantry-grains": {
     ku: {
-      name: "خۆراکی وشک و دانەوێڵە",
-      description: "برنجی بەسمەتی، زەیتی زەیتوون و پێداویستی ڕۆژانە",
+      name: "برنج، پاستا و دانەوێڵە",
+      description: "برنجی بەسمەتی، نیسک، نۆک، مەعکەرۆنی و ئاردی بێگەرد",
     },
-    ar: { name: "المؤونة والحبوب", description: "أرز بسمتي، زيت زيتون ومواد غذائية أساسية" },
+    ar: {
+      name: "الأرز والمعكرونة والحبوب",
+      description: "أرز بسمتي، عدس، حمص، معكرونة ونودلز وأساسيات الطبخ",
+    },
   },
   "dairy-bakery": {
     ku: {
-      name: "شیرەمەنی و نانەواخانە",
-      description: "ماستاو، هێلکەی تازە، پەنیر و سەموونی گەرمی بەیانیان",
+      name: "شیرەمەنی، پەنیر و هێلکە",
+      description: "لەبنە، هێلکەی تازە، پەنیر، ماست، شیر و کەرە",
     },
-    ar: { name: "الألبان والمخبوزات", description: "لبنة طازجة، بيض، جبنة وخبز الصمون الدافئ" },
+    ar: {
+      name: "الألبان والأجبان والبيض",
+      description: "لبنة، بيض طازج، أجبان متنوعة، زبادي، حليب وزبدة",
+    },
   },
   beverages: {
-    ku: { name: "خواردنەوەکان", description: "چای ڕەشی سیلانی و قاوە بە هێل" },
-    ar: { name: "المشروبات", description: "شاي أسود سيلاني وقهوة عربية بالهيل" },
+    ku: {
+      name: "خواردنەوە گازی و شەربەتەکان",
+      description: "خواردنەوە گازی سارد، شەربەتی میوە و مەڵتی فرێش",
+    },
+    ar: {
+      name: "المشروبات الغازية والعصائر",
+      description: "مشروبات غازية باردة، عصائر طبيعية ومشروبات منعشة",
+    },
   },
   household: {
-    ku: { name: "پێداویستی ماڵ", description: "پاککەرەوەی چێشتخانە و پێداویستی ڕۆژانەی ماڵ" },
-    ar: { name: "مستلزمات المنزل", description: "منظفات المطبخ واحتياجات المنزل اليومية" },
+    ku: {
+      name: "پاککەرەوە و جلشۆرین",
+      description: "شامپۆی جلشۆرین، سابوونی قاپشۆرین، قاسیر و پاککەرەوەکان",
+    },
+    ar: {
+      name: "المنظفات والغسيل",
+      description: "منظفات الغسيل، سائل الجلي، مبيضات ومنظفات الأسطح",
+    },
   },
+  "chips-snacks": CHIPS_SNACKS_CATEGORY_TRANSLATIONS,
+  "chocolate-bars": CHOCOLATE_BARS_CATEGORY_TRANSLATIONS,
+  "snacks-sweets": SNACKS_SWEETS_CATEGORY_TRANSLATIONS,
+  ...PRODUCE_CATEGORY_TRANSLATIONS,
+  ...EXPANDED_CATEGORY_TRANSLATIONS,
+  ...LEZZOO_CATEGORY_TRANSLATIONS,
 };
 
 const PRODUCT_TEXT: Record<
@@ -774,22 +816,42 @@ const PRODUCT_TEXT: Record<
   },
   "long-grain-basmati-rice": {
     ku: {
-      name: "برنجی بەسمەتی دەنک درێژ",
+      name: "برنجی بەسمەتی دەنک درێژ (٥ کگم)",
       description: "برنجی بۆنداری دەنک درێژ کە بە خۆشی و جوانی دەکوڵێت.",
     },
     ar: {
-      name: "أرز بسمتي حبة طويلة",
+      name: "أرز بسمتي حبة طويلة (5 كغم)",
       description: "حبات أرز بسمتي عطرية طويلة تنضج خفيفة ومتماسكة.",
+    },
+  },
+  "long-grain-basmati-rice-1kg": {
+    ku: {
+      name: "برنجی بەسمەتی دەنک درێژ (١ کگم)",
+      description: "پاکەتی ١ کگم برنجی بەسمەتی بۆندار بۆ خواردنی ڕۆژانەی خێزان.",
+    },
+    ar: {
+      name: "أرز بسمتي حبة طويلة (1 كغم)",
+      description: "عبوة 1 كغم من أرز البسمتي العطري للوجبات اليومية.",
     },
   },
   "cold-pressed-olive-oil": {
     ku: {
-      name: "زەیتی زەیتوونی سروشتی",
+      name: "زەیتی زەیتوونی سروشتی (١ لیتر)",
       description: "زەیتی زەیتوونی ئەسڵی بۆ زەڵاتە و چێشتلێنانی ڕۆژانە.",
     },
     ar: {
-      name: "زيت زيتون بكر ممتاز",
+      name: "زيت زيتون بكر ممتاز (1 لتر)",
       description: "زيت زيتون معصور على البارد للسلطات والطبخ اليومي.",
+    },
+  },
+  "cold-pressed-olive-oil-500ml": {
+    ku: {
+      name: "زەیتی زەیتوونی سروشتی (٥٠٠ مل)",
+      description: "شووشەی ٥٠٠ مل زەیتی زەیتوونی ئەسڵی بۆ زەڵاتە و خواردنی ڕۆژانە.",
+    },
+    ar: {
+      name: "زيت زيتون بكر ممتاز (500 مل)",
+      description: "زجاجة 500 مل من زيت الزيتون البكر للسلطات والطبخ.",
     },
   },
   "red-split-lentils": {
@@ -805,12 +867,22 @@ const PRODUCT_TEXT: Record<
   },
   "mountain-wildflower-honey": {
     ku: {
-      name: "هەنگوینی چیای سروشتی",
+      name: "هەنگوینی چیای سروشتی (٣٤٠ گم)",
       description: "هەنگوینی سروشتی زێڕینی گوڵە کێوییەکانی کوێستان.",
     },
     ar: {
-      name: "عسل أزهار الجبل الطبيعي",
+      name: "عسل أزهار الجبل الطبيعي (340 غ)",
       description: "عسل طبيعي نقي محصود من مراعي الجبال الشمالية.",
+    },
+  },
+  "mountain-wildflower-honey-700g": {
+    ku: {
+      name: "هەنگوینی چیای سروشتی (٧٠٠ گم)",
+      description: "قووتوی گەورەی ٧٠٠ گم هەنگوینی سروشتی گوڵە کێوییەکانی کوێستان.",
+    },
+    ar: {
+      name: "عسل أزهار الجبل الطبيعي (700 غ)",
+      description: "عبوة عائلية 700 غرام من عسل أزهار الجبال النقي.",
     },
   },
   "thick-natural-labneh": {
@@ -895,6 +967,9 @@ const PRODUCT_TEXT: Record<
     },
   },
   ...DEMO_PRODUCT_TRANSLATIONS,
+  ...PDF_PRODUCT_TRANSLATIONS,
+  ...PDF2_PRODUCT_TRANSLATIONS,
+  ...PRODUCE_PRODUCT_TRANSLATIONS,
 };
 
 const UNIT_TEXT: Record<string, Partial<Record<Locale, string>>> = {
@@ -914,6 +989,9 @@ const UNIT_TEXT: Record<string, Partial<Record<Locale, string>>> = {
   "6 rolls": { ku: "٦ ڕۆڵ", ar: "6 لفات" },
   "1 pcs": { ku: "١ دانە", ar: "1 قطعة" },
   ...DEMO_UNIT_TRANSLATIONS,
+  ...PDF_UNIT_TRANSLATIONS,
+  ...PDF2_UNIT_TRANSLATIONS,
+  ...PRODUCE_UNIT_TRANSLATIONS,
 };
 
 export function localizeCategoryName(id: string, fallback: string, locale: Locale): string {
@@ -936,9 +1014,53 @@ export function localizeProductDescription(id: string, fallback: string, locale:
   return PRODUCT_TEXT[id]?.[locale]?.description ?? fallback;
 }
 
+const KURDISH_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+
+function toKurdishDigits(value: string): string {
+  return value.replace(/\d/g, (digit) => KURDISH_DIGITS[Number(digit)] ?? digit);
+}
+
+const DYNAMIC_UNIT_LABELS: Record<string, { ku: string; arSingular: string; arPlural: string }> = {
+  kg: { ku: "کگم", arSingular: "كغم", arPlural: "كغم" },
+  g: { ku: "گم", arSingular: "غ", arPlural: "غ" },
+  mg: { ku: "مگم", arSingular: "ملغ", arPlural: "ملغ" },
+  ml: { ku: "مل", arSingular: "مل", arPlural: "مل" },
+  l: { ku: "لیتر", arSingular: "لتر", arPlural: "لتر" },
+  pcs: { ku: "دانە", arSingular: "قطعة", arPlural: "قطع" },
+  pack: { ku: "پاکەت", arSingular: "عبوة", arPlural: "عبوات" },
+  rolls: { ku: "ڕۆڵ", arSingular: "لفة", arPlural: "لفات" },
+  cm: { ku: "سم", arSingular: "سم", arPlural: "سم" },
+  m: { ku: "م", arSingular: "م", arPlural: "م" },
+};
+
+function localizeSingleUnitToken(token: string, locale: Locale): string {
+  const exact = UNIT_TEXT[token]?.[locale];
+  if (exact) return exact;
+  const match = /^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/.exec(token.trim());
+  if (!match) return token;
+  const amount = match[1]!;
+  const suffix = match[2]!.toLowerCase();
+  const labels = DYNAMIC_UNIT_LABELS[suffix];
+  if (!labels) return token;
+  if (locale === "ku") {
+    return `${toKurdishDigits(amount)} ${labels.ku}`;
+  }
+  const numericAmount = Number(amount);
+  const arLabel = numericAmount >= 3 && numericAmount <= 10 ? labels.arPlural : labels.arSingular;
+  return `${amount} ${arLabel}`;
+}
+
 export function localizeUnit(unit: string, locale: Locale): string {
   if (locale === "en") return unit;
-  return UNIT_TEXT[unit]?.[locale] ?? unit;
+  const exact = UNIT_TEXT[unit]?.[locale];
+  if (exact) return exact;
+  if (unit.includes("·")) {
+    return unit
+      .split("·")
+      .map((part) => localizeSingleUnitToken(part.trim(), locale))
+      .join(" · ");
+  }
+  return localizeSingleUnitToken(unit, locale);
 }
 
 interface I18nContextValue {

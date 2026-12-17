@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Copy,
   Eye,
   EyeOff,
   Image,
@@ -32,6 +33,7 @@ import { HeroBannerManager } from "@/components/admin/HeroBannerManager";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import { PromoOfferManager } from "@/components/admin/PromoOfferManager";
 import { PromoPosterGenerator } from "@/components/admin/PromoPosterGenerator";
+import { R2ImageSync } from "@/components/admin/R2ImageSync";
 import { R2MediaCleaner } from "@/components/admin/R2MediaCleaner";
 import { ProductImage } from "@/components/ProductImage";
 import {
@@ -59,6 +61,7 @@ import {
 } from "@/data/products";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import {
+  bulkManageProducts,
   changeAdminPassword,
   deleteCategory,
   deleteProduct,
@@ -152,7 +155,14 @@ export function AdminConsole() {
   const [productQuery, setProductQuery] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("");
   const [productStatusFilter, setProductStatusFilter] = useState<ProductStatusFilter>("all");
+  const [adminVisibleCount, setAdminVisibleCount] = useState(80);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [bulkTargetCategoryId, setBulkTargetCategoryId] = useState("");
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+
+  useEffect(() => {
+    setAdminVisibleCount(80);
+  }, [productQuery, productCategoryFilter, productStatusFilter]);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -191,8 +201,26 @@ export function AdminConsole() {
     }
     setAdminData(result);
     setSettingsDraft(result.settings);
+    setBulkTargetCategoryId((prev) =>
+      prev && result.categories.some((c) => c.id === prev)
+        ? prev
+        : (result.categories[0]?.id ?? ""),
+    );
+    setSelectedProductIds((prev) => {
+      const valid = new Set(result.products.map((p) => p.id));
+      const next = prev.filter((id) => valid.has(id));
+      return next.length === prev.length ? prev : next;
+    });
     await queryClient.invalidateQueries({ queryKey: ["storefront"] });
   }, [queryClient, ta]);
+
+  const categoryProductCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of adminData?.products ?? []) {
+      counts.set(item.categoryId, (counts.get(item.categoryId) ?? 0) + 1);
+    }
+    return counts;
+  }, [adminData?.products]);
 
   useEffect(() => {
     let active = true;
@@ -314,6 +342,30 @@ export function AdminConsole() {
       });
       await refreshAdminData();
       toast.success(ta("quickUpdated"));
+    } catch (error) {
+      toast.error(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBulkAction = async (
+    action: "set-category" | "set-available" | "set-hidden" | "set-featured" | "clear-featured",
+  ) => {
+    if (busy || previewReadOnly || selectedProductIds.length === 0) return;
+    const ids = selectedProductIds.slice(0, 200);
+    setBusy(true);
+    try {
+      const res = await bulkManageProducts({
+        data: {
+          ids,
+          action,
+          categoryId: action === "set-category" ? bulkTargetCategoryId : undefined,
+        },
+      });
+      setSelectedProductIds([]);
+      await refreshAdminData();
+      toast.success(ta("bulkManageUpdated", { count: res.updatedCount }));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -859,7 +911,12 @@ export function AdminConsole() {
                   <div>
                     <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
                     <p className="text-xs text-muted-foreground">
-                      {ta("productsCount", { count: products.length })}
+                      {filteredProducts.length !== products.length
+                        ? ta("productsFilteredCount", {
+                            shown: filteredProducts.length,
+                            total: products.length,
+                          })
+                        : ta("productsCount", { count: products.length })}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -946,10 +1003,12 @@ export function AdminConsole() {
                     aria-label={ta("filterByCategory")}
                     className="h-10 rounded-md border border-input bg-white px-3 text-sm text-foreground"
                   >
-                    <option value="">{ta("allCategoriesFilter")}</option>
+                    <option value="">
+                      {ta("allCategoriesFilter")} ({products.length})
+                    </option>
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
-                        {category.name}
+                        {category.name} ({categoryProductCounts.get(category.id) ?? 0})
                       </option>
                     ))}
                   </select>
@@ -980,28 +1039,149 @@ export function AdminConsole() {
                   ))}
                 </div>
 
+                {productViewMode === "list" && filteredProducts.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-surface/70 px-3 py-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs"
+                      onClick={() => {
+                        const visibleIds = filteredProducts
+                          .slice(0, adminVisibleCount)
+                          .slice(0, 200)
+                          .map((item) => item.id);
+                        setSelectedProductIds(visibleIds);
+                      }}
+                    >
+                      {ta("bulkSelectVisible", {
+                        count: Math.min(200, Math.min(adminVisibleCount, filteredProducts.length)),
+                      })}
+                    </Button>
+                    {selectedProductIds.length > 0 && (
+                      <>
+                        <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
+                          {ta("bulkSelectedCount", { count: selectedProductIds.length })}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <select
+                            aria-label={ta("bulkMoveCategory")}
+                            value={bulkTargetCategoryId}
+                            onChange={(event) => setBulkTargetCategoryId(event.target.value)}
+                            className="h-8 rounded-md border border-input bg-white px-2 text-xs text-foreground"
+                          >
+                            {categories.map((category) => (
+                              <option key={category.id} value={category.id}>
+                                {category.name}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || previewReadOnly || !bulkTargetCategoryId}
+                            onClick={() => void handleBulkAction("set-category")}
+                            className="h-8 text-xs"
+                          >
+                            {ta("bulkMoveApply")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || previewReadOnly}
+                            onClick={() => void handleBulkAction("set-available")}
+                            className="h-8 text-xs"
+                          >
+                            {ta("bulkSetAvailable")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || previewReadOnly}
+                            onClick={() => void handleBulkAction("set-hidden")}
+                            className="h-8 text-xs"
+                          >
+                            {ta("bulkSetHidden")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || previewReadOnly}
+                            onClick={() => void handleBulkAction("set-featured")}
+                            className="h-8 text-xs"
+                          >
+                            {ta("bulkSetFeatured")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy || previewReadOnly}
+                            onClick={() => void handleBulkAction("clear-featured")}
+                            className="h-8 text-xs"
+                          >
+                            {ta("bulkClearFeatured")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setSelectedProductIds([])}
+                            className="h-8 text-xs"
+                          >
+                            {ta("bulkClearSelection")}
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
                 {productViewMode === "spreadsheet" ? (
                   <BulkSpreadsheetEditor
                     products={filteredProducts}
+                    categories={categories}
                     disabled={busy || imageUploading}
                     previewReadOnly={previewReadOnly}
                     onRefresh={refreshAdminData}
                   />
                 ) : (
                   <div className="mt-3 divide-y divide-border">
-                    {filteredProducts.map((product) => {
+                    {filteredProducts.slice(0, adminVisibleCount).map((product) => {
                       const discountPct = getDiscountPercentage(product);
                       const isLowStock =
                         product.stockQuantity !== null &&
                         product.stockQuantity > 0 &&
                         product.stockQuantity <= 5;
                       const isOutOfStock = !product.available || product.stockQuantity === 0;
+                      const isSelected = selectedProductIds.includes(product.id);
                       return (
                         <div
                           key={product.id}
                           className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              aria-label={ta("selectProductLabel", { name: product.name })}
+                              onChange={(event) => {
+                                const checked = event.target.checked;
+                                setSelectedProductIds((prev) => {
+                                  if (checked) {
+                                    if (prev.includes(product.id) || prev.length >= 200)
+                                      return prev;
+                                    return [...prev, product.id];
+                                  }
+                                  return prev.filter((id) => id !== product.id);
+                                });
+                              }}
+                              className="h-4 w-4 shrink-0 accent-primary"
+                            />
                             <ProductImage
                               src={product.image ? resolveProductImage(product.image) : ""}
                               alt={product.name}
@@ -1043,7 +1223,7 @@ export function AdminConsole() {
                                       {t("currencyIqd")}
                                     </del>
                                   )}{" "}
-                                ·{" "}
+                                · {product.unit} ·{" "}
                                 {product.stockQuantity === null
                                   ? ta("stockUnlimited")
                                   : ta("stockCount", { count: product.stockQuantity })}
@@ -1087,6 +1267,37 @@ export function AdminConsole() {
                               ) : (
                                 <EyeOff className="h-4 w-4 text-muted-foreground" />
                               )}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              title={ta("duplicateProduct")}
+                              aria-label={`${ta("duplicateProduct")}: ${product.name}`}
+                              onClick={() => {
+                                setProductIsNew(true);
+                                setProductIdManual(false);
+                                setProductDraft({
+                                  id: slugify(`${product.id}-copy`),
+                                  categoryId: product.categoryId,
+                                  name: `${product.name} (Copy)`,
+                                  unit: product.unit,
+                                  priceIqd: product.priceIqd,
+                                  originalPriceIqd: product.originalPriceIqd ?? null,
+                                  description: product.description,
+                                  image: product.image,
+                                  available: product.available,
+                                  stockQuantity: product.stockQuantity,
+                                  featured: false,
+                                  sortOrder: product.sortOrder + 1,
+                                  variants: [],
+                                });
+                                setProductEditorOpenCount((c) => c + 1);
+                              }}
+                              disabled={busy}
+                              className="h-9 w-9"
+                            >
+                              <Copy className="h-4 w-4 text-muted-foreground" />
                             </Button>
                             <Button
                               type="button"
@@ -1141,6 +1352,18 @@ export function AdminConsole() {
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
                       </p>
+                    )}
+                    {adminVisibleCount < filteredProducts.length && (
+                      <div className="flex justify-center pt-4">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setAdminVisibleCount((c) => c + 80)}
+                        >
+                          {t("showMoreProducts")} ({filteredProducts.length - adminVisibleCount})
+                        </Button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -1670,9 +1893,26 @@ export function AdminConsole() {
                         {category.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {category.isActive ? ta("active") : ta("hidden")} · {category.id}
+                        {ta("categoryProductsCount", {
+                          count: categoryProductCounts.get(category.id) ?? 0,
+                        })}{" "}
+                        · {category.isActive ? ta("active") : ta("hidden")} · {category.id}
                       </p>
                     </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setSection("products");
+                        setProductCategoryFilter(category.id);
+                        setProductStatusFilter("all");
+                        setProductQuery("");
+                        setSelectedProductIds([]);
+                      }}
+                    >
+                      {ta("viewCategoryProducts")}
+                    </Button>
                     <Button
                       type="button"
                       size="sm"
@@ -2037,6 +2277,12 @@ export function AdminConsole() {
                 </div>
               </form>
             </section>
+
+            <R2ImageSync
+              disabled={busy || imageUploading}
+              previewReadOnly={previewReadOnly}
+              onSynced={refreshAdminData}
+            />
 
             <R2MediaCleaner disabled={busy || imageUploading} previewReadOnly={previewReadOnly} />
 

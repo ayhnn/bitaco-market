@@ -4,18 +4,25 @@ import { toast } from "sonner";
 import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getDiscountPercentage, resolveProductImage, type Product } from "@/data/products";
+import {
+  getDiscountPercentage,
+  resolveProductImage,
+  type Category,
+  type Product,
+} from "@/data/products";
 import { bulkQuickUpdateProducts } from "@/lib/admin.functions";
 import { useAdminI18n } from "@/lib/admin-i18n";
 
 interface BulkSpreadsheetEditorProps {
   products: Product[];
+  categories: Category[];
   disabled?: boolean;
   previewReadOnly?: boolean;
   onRefresh: () => Promise<void>;
 }
 
 interface SpreadsheetRowDraft {
+  categoryId: string;
   priceIqd: number;
   originalPriceIqd: number | null;
   stockQuantity: number | null;
@@ -26,6 +33,7 @@ interface SpreadsheetRowDraft {
 
 function toRowDraft(product: Product): SpreadsheetRowDraft {
   return {
+    categoryId: product.categoryId,
     priceIqd: product.priceIqd,
     originalPriceIqd: product.originalPriceIqd ?? null,
     stockQuantity: product.stockQuantity ?? null,
@@ -38,6 +46,7 @@ function toRowDraft(product: Product): SpreadsheetRowDraft {
 function isRowDirty(product: Product, draft: SpreadsheetRowDraft): boolean {
   const origOriginal = product.originalPriceIqd ?? null;
   return (
+    draft.categoryId !== product.categoryId ||
     draft.priceIqd !== product.priceIqd ||
     draft.originalPriceIqd !== origOriginal ||
     draft.stockQuantity !== (product.stockQuantity ?? null) ||
@@ -47,8 +56,11 @@ function isRowDirty(product: Product, draft: SpreadsheetRowDraft): boolean {
   );
 }
 
+const PAGE_SIZE = 80;
+
 export function BulkSpreadsheetEditor({
   products,
+  categories,
   disabled = false,
   previewReadOnly = false,
   onRefresh,
@@ -56,6 +68,7 @@ export function BulkSpreadsheetEditor({
   const { ta } = useAdminI18n();
   const [drafts, setDrafts] = useState<Record<string, SpreadsheetRowDraft>>({});
   const [saving, setSaving] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Drop stale drafts whose product was deleted or unchanged after refresh
   useEffect(() => {
@@ -74,6 +87,10 @@ export function BulkSpreadsheetEditor({
       return changed ? next : prev;
     });
   }, [products]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [products.length]);
 
   const dirtyRows = useMemo(() => {
     return products
@@ -121,6 +138,7 @@ export function BulkSpreadsheetEditor({
     try {
       const items = dirtyRows.map(({ product, draft }) => ({
         id: product.id,
+        categoryId: draft.categoryId,
         priceIqd: Math.max(0, Math.round(draft.priceIqd)),
         originalPriceIqd:
           draft.originalPriceIqd === null ? null : Math.max(0, Math.round(draft.originalPriceIqd)),
@@ -143,6 +161,7 @@ export function BulkSpreadsheetEditor({
   };
 
   const isBusy = disabled || saving;
+  const visibleProducts = products.slice(0, visibleCount);
 
   return (
     <div className="mt-4 min-w-0 space-y-3">
@@ -157,6 +176,14 @@ export function BulkSpreadsheetEditor({
               {dirtyRows.length > 0 && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
                   {ta("spreadsheetDirtyCount", { count: dirtyRows.length })}
+                </span>
+              )}
+              {products.length > 0 && (
+                <span className="text-[11px] text-muted-foreground">
+                  {ta("spreadsheetShowingRows", {
+                    shown: visibleProducts.length,
+                    total: products.length,
+                  })}
                 </span>
               )}
             </div>
@@ -194,181 +221,216 @@ export function BulkSpreadsheetEditor({
       {products.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{ta("noMatchingProducts")}</p>
       ) : (
-        <div className="w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border border-border bg-white [-webkit-overflow-scrolling:touch]">
-          <table className="w-full min-w-[680px] border-collapse text-start text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
-                <th className="sticky start-0 z-10 bg-muted/95 px-3 py-2.5 text-start shadow-[1px_0_0_0_rgba(0,0,0,0.06)] backdrop-blur-xs">
-                  {ta("productName")}
-                </th>
-                <th className="w-28 px-2 py-2.5 text-start">{ta("priceIqd")}</th>
-                <th className="w-28 px-2 py-2.5 text-start">{ta("spreadsheetOriginalPrice")}</th>
-                <th className="w-24 px-2 py-2.5 text-start">{ta("spreadsheetStock")}</th>
-                <th className="w-20 px-2 py-2.5 text-start">{ta("spreadsheetSortOrder")}</th>
-                <th className="w-20 px-2 py-2.5 text-center">{ta("available")}</th>
-                <th className="w-20 px-2 py-2.5 text-center">{ta("featuredBadge")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {products.map((product) => {
-                const draft = drafts[product.id] ?? toRowDraft(product);
-                const dirty = isRowDirty(product, draft);
-                const invalidOriginal =
-                  draft.originalPriceIqd !== null && draft.originalPriceIqd < draft.priceIqd;
-                const discountPct = getDiscountPercentage({
-                  priceIqd: draft.priceIqd,
-                  originalPriceIqd: draft.originalPriceIqd,
-                });
+        <>
+          <div className="w-full max-w-full overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border border-border bg-white [-webkit-overflow-scrolling:touch]">
+            <table className="w-full min-w-[820px] border-collapse text-start text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+                  <th className="sticky start-0 z-10 bg-muted/95 px-3 py-2.5 text-start shadow-[1px_0_0_0_rgba(0,0,0,0.06)] backdrop-blur-xs">
+                    {ta("productName")}
+                  </th>
+                  <th className="w-44 px-2 py-2.5 text-start">{ta("category")}</th>
+                  <th className="w-28 px-2 py-2.5 text-start">{ta("priceIqd")}</th>
+                  <th className="w-28 px-2 py-2.5 text-start">{ta("spreadsheetOriginalPrice")}</th>
+                  <th className="w-24 px-2 py-2.5 text-start">{ta("spreadsheetStock")}</th>
+                  <th className="w-20 px-2 py-2.5 text-start">{ta("spreadsheetSortOrder")}</th>
+                  <th className="w-20 px-2 py-2.5 text-center">{ta("available")}</th>
+                  <th className="w-20 px-2 py-2.5 text-center">{ta("featuredBadge")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {visibleProducts.map((product) => {
+                  const draft = drafts[product.id] ?? toRowDraft(product);
+                  const dirty = isRowDirty(product, draft);
+                  const invalidOriginal =
+                    draft.originalPriceIqd !== null && draft.originalPriceIqd < draft.priceIqd;
+                  const discountPct = getDiscountPercentage({
+                    priceIqd: draft.priceIqd,
+                    originalPriceIqd: draft.originalPriceIqd,
+                  });
 
-                return (
-                  <tr
-                    key={product.id}
-                    className={`transition-colors ${
-                      invalidOriginal
-                        ? "bg-rose-50/70"
-                        : dirty
-                          ? "bg-amber-50/60"
-                          : "hover:bg-muted/20"
-                    }`}
-                  >
-                    <td
-                      className={`sticky start-0 z-10 px-3 py-2 shadow-[1px_0_0_0_rgba(0,0,0,0.06)] ${
-                        invalidOriginal ? "bg-rose-50" : dirty ? "bg-amber-50" : "bg-white"
+                  return (
+                    <tr
+                      key={product.id}
+                      className={`transition-colors ${
+                        invalidOriginal
+                          ? "bg-rose-50/70"
+                          : dirty
+                            ? "bg-amber-50/60"
+                            : "hover:bg-muted/20"
                       }`}
                     >
-                      <div className="flex min-w-[155px] max-w-[190px] items-center gap-2">
-                        <ProductImage
-                          src={product.image ? resolveProductImage(product.image) : ""}
-                          alt={product.name}
-                          width={36}
-                          height={36}
-                          className="h-9 w-9 shrink-0 rounded-md border border-border/60 object-cover"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="truncate text-xs font-semibold text-foreground">
-                              {product.name}
-                            </p>
-                            {discountPct !== null && (
-                              <span className="shrink-0 rounded bg-primary px-1 py-0.5 text-[10px] font-bold text-white">
-                                -{discountPct}%
-                              </span>
-                            )}
-                          </div>
-                          <p className="truncate text-[11px] text-muted-foreground">
-                            {product.category} · {product.unit}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-2 py-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        step={50}
-                        dir="ltr"
-                        aria-label={`${product.name} — ${ta("priceIqd")}`}
-                        value={draft.priceIqd}
-                        onChange={(event) => {
-                          const parsed = Number(event.target.value);
-                          updateRow(product, {
-                            priceIqd: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
-                          });
-                        }}
-                        className="h-8 px-2 text-xs tabular-nums"
-                      />
-                    </td>
-                    <td className="px-2 py-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        step={50}
-                        dir="ltr"
-                        placeholder="—"
-                        aria-label={`${product.name} — ${ta("spreadsheetOriginalPrice")}`}
-                        value={draft.originalPriceIqd ?? ""}
-                        onChange={(event) => {
-                          const raw = event.target.value.trim();
-                          if (raw === "") {
-                            updateRow(product, { originalPriceIqd: null });
-                            return;
-                          }
-                          const parsed = Number(raw);
-                          updateRow(product, {
-                            originalPriceIqd: Number.isFinite(parsed) ? Math.max(0, parsed) : null,
-                          });
-                        }}
-                        className={`h-8 px-2 text-xs tabular-nums ${
-                          invalidOriginal ? "border-destructive ring-1 ring-destructive" : ""
+                      <td
+                        className={`sticky start-0 z-10 px-3 py-2 shadow-[1px_0_0_0_rgba(0,0,0,0.06)] ${
+                          invalidOriginal ? "bg-rose-50" : dirty ? "bg-amber-50" : "bg-white"
                         }`}
-                      />
-                    </td>
-                    <td className="px-2 py-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        step={1}
-                        dir="ltr"
-                        placeholder="∞"
-                        aria-label={`${product.name} — ${ta("spreadsheetStock")}`}
-                        value={draft.stockQuantity ?? ""}
-                        onChange={(event) => {
-                          const raw = event.target.value.trim();
-                          if (raw === "") {
-                            updateRow(product, { stockQuantity: null });
-                            return;
+                      >
+                        <div className="flex min-w-[155px] max-w-[190px] items-center gap-2">
+                          <ProductImage
+                            src={product.image ? resolveProductImage(product.image) : ""}
+                            alt={product.name}
+                            width={36}
+                            height={36}
+                            className="h-9 w-9 shrink-0 rounded-md border border-border/60 object-cover"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-xs font-semibold text-foreground">
+                                {product.name}
+                              </p>
+                              {discountPct !== null && (
+                                <span className="shrink-0 rounded bg-primary px-1 py-0.5 text-[10px] font-bold text-white">
+                                  -{discountPct}%
+                                </span>
+                              )}
+                            </div>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              {product.unit}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-2 py-2">
+                        <select
+                          aria-label={`${product.name} — ${ta("category")}`}
+                          value={draft.categoryId}
+                          onChange={(event) =>
+                            updateRow(product, { categoryId: event.target.value })
                           }
-                          const parsed = Number(raw);
-                          updateRow(product, {
-                            stockQuantity: Number.isFinite(parsed) ? Math.max(0, parsed) : null,
-                          });
-                        }}
-                        className="h-8 px-2 text-xs tabular-nums"
-                      />
-                    </td>
-                    <td className="px-2 py-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        step={1}
-                        dir="ltr"
-                        aria-label={`${product.name} — ${ta("spreadsheetSortOrder")}`}
-                        value={draft.sortOrder}
-                        onChange={(event) => {
-                          const parsed = Number(event.target.value);
-                          updateRow(product, {
-                            sortOrder: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
-                          });
-                        }}
-                        className="h-8 px-2 text-xs tabular-nums"
-                      />
-                    </td>
-                    <td className="px-2 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        checked={draft.available}
-                        aria-label={`${product.name} — ${ta("available")}`}
-                        onChange={(event) =>
-                          updateRow(product, { available: event.target.checked })
-                        }
-                        className="h-4 w-4 accent-primary"
-                      />
-                    </td>
-                    <td className="px-2 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        checked={draft.featured}
-                        aria-label={`${product.name} — ${ta("featuredBadge")}`}
-                        onChange={(event) => updateRow(product, { featured: event.target.checked })}
-                        className="h-4 w-4 accent-primary"
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          className="h-8 w-full min-w-[140px] rounded-md border border-input bg-white px-2 text-xs text-foreground"
+                        >
+                          {categories.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="px-2 py-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          step={50}
+                          dir="ltr"
+                          aria-label={`${product.name} — ${ta("priceIqd")}`}
+                          value={draft.priceIqd}
+                          onChange={(event) => {
+                            const parsed = Number(event.target.value);
+                            updateRow(product, {
+                              priceIqd: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
+                            });
+                          }}
+                          className="h-8 px-2 text-xs tabular-nums"
+                        />
+                      </td>
+                      <td className="px-2 py-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          step={50}
+                          dir="ltr"
+                          placeholder="—"
+                          aria-label={`${product.name} — ${ta("spreadsheetOriginalPrice")}`}
+                          value={draft.originalPriceIqd ?? ""}
+                          onChange={(event) => {
+                            const raw = event.target.value.trim();
+                            if (raw === "") {
+                              updateRow(product, { originalPriceIqd: null });
+                              return;
+                            }
+                            const parsed = Number(raw);
+                            updateRow(product, {
+                              originalPriceIqd: Number.isFinite(parsed)
+                                ? Math.max(0, parsed)
+                                : null,
+                            });
+                          }}
+                          className={`h-8 px-2 text-xs tabular-nums ${
+                            invalidOriginal ? "border-destructive ring-1 ring-destructive" : ""
+                          }`}
+                        />
+                      </td>
+                      <td className="px-2 py-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          step={1}
+                          dir="ltr"
+                          placeholder="∞"
+                          aria-label={`${product.name} — ${ta("spreadsheetStock")}`}
+                          value={draft.stockQuantity ?? ""}
+                          onChange={(event) => {
+                            const raw = event.target.value.trim();
+                            if (raw === "") {
+                              updateRow(product, { stockQuantity: null });
+                              return;
+                            }
+                            const parsed = Number(raw);
+                            updateRow(product, {
+                              stockQuantity: Number.isFinite(parsed) ? Math.max(0, parsed) : null,
+                            });
+                          }}
+                          className="h-8 px-2 text-xs tabular-nums"
+                        />
+                      </td>
+                      <td className="px-2 py-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          step={1}
+                          dir="ltr"
+                          aria-label={`${product.name} — ${ta("spreadsheetSortOrder")}`}
+                          value={draft.sortOrder}
+                          onChange={(event) => {
+                            const parsed = Number(event.target.value);
+                            updateRow(product, {
+                              sortOrder: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
+                            });
+                          }}
+                          className="h-8 px-2 text-xs tabular-nums"
+                        />
+                      </td>
+                      <td className="px-2 py-2 text-center">
+                        <input
+                          type="checkbox"
+                          checked={draft.available}
+                          aria-label={`${product.name} — ${ta("available")}`}
+                          onChange={(event) =>
+                            updateRow(product, { available: event.target.checked })
+                          }
+                          className="h-4 w-4 accent-primary"
+                        />
+                      </td>
+                      <td className="px-2 py-2 text-center">
+                        <input
+                          type="checkbox"
+                          checked={draft.featured}
+                          aria-label={`${product.name} — ${ta("featuredBadge")}`}
+                          onChange={(event) =>
+                            updateRow(product, { featured: event.target.checked })
+                          }
+                          className="h-4 w-4 accent-primary"
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {visibleCount < products.length && (
+            <div className="flex justify-center pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                {ta("spreadsheetShowMore", { count: products.length - visibleCount })}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -7,7 +7,12 @@ import {
   runWithCloudflareEnv,
   sanitizeImageObjectKey,
 } from "./lib/cloudflare.server";
-import { ALLOWED_IMAGE_MIME_TYPES, matchesImageMagicBytes } from "./lib/image-validation";
+import { getLezzooSourceUrlByR2Key } from "./data/lezzoo-products";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  detectImageMimeType,
+  matchesImageMagicBytes,
+} from "./lib/image-validation";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -47,7 +52,45 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     const bucket = await getR2();
     const obj = await bucket.get(key);
     if (!obj) {
-      return new Response("Not found", { status: 404 });
+      const upstreamUrl = getLezzooSourceUrlByR2Key(key);
+      if (!upstreamUrl) {
+        return new Response("Not found", { status: 404 });
+      }
+      try {
+        const upstreamResp = await fetch(upstreamUrl, {
+          headers: { Accept: "image/webp,image/jpeg,image/png,image/*;q=0.8" },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!upstreamResp.ok) {
+          return new Response("Not found", { status: 404 });
+        }
+        const bytes = new Uint8Array(await upstreamResp.arrayBuffer());
+        const detectedMime =
+          bytes.length > 0 && bytes.length <= MAX_R2_IMAGE_BYTES
+            ? detectImageMimeType(bytes)
+            : null;
+        if (!detectedMime) {
+          return new Response("Invalid upstream image", { status: 502 });
+        }
+        const cacheControl = "public, max-age=31536000, immutable";
+        await bucket.put(key, bytes, {
+          httpMetadata: {
+            contentType: detectedMime,
+            cacheControl,
+          },
+        });
+        const headers = new Headers();
+        headers.set("content-type", detectedMime);
+        headers.set("cache-control", cacheControl);
+        headers.set("x-content-type-options", "nosniff");
+        headers.set("x-r2-cache", "populated");
+        if (request.method === "HEAD") {
+          return new Response(null, { status: 200, headers });
+        }
+        return new Response(bytes, { status: 200, headers });
+      } catch {
+        return new Response("Upstream image unavailable", { status: 502 });
+      }
     }
 
     const headers = new Headers();
@@ -57,6 +100,7 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       obj.httpMetadata?.cacheControl ?? "public, max-age=31536000, immutable",
     );
     headers.set("x-content-type-options", "nosniff");
+    headers.set("x-r2-cache", "hit");
     if (obj.httpEtag) {
       headers.set("etag", obj.httpEtag);
       const ifNoneMatch = request.headers.get("if-none-match");

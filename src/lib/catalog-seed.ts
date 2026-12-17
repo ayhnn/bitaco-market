@@ -1,5 +1,15 @@
 import type { Category, HeroSlide, Product, PromoOffer, StoreSettings } from "@/data/products";
 import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { EXPANDED_CATEGORIES } from "@/data/expanded-categories";
+import {
+  CHIPS_SNACKS_CATEGORY,
+  CHOCOLATE_BARS_CATEGORY,
+  PDF_PRODUCTS,
+  SNACKS_SWEETS_CATEGORY,
+} from "@/data/pdf-products";
+import { PDF2_PRODUCTS } from "@/data/pdf2-products";
+import { PRODUCE_CATEGORIES, PRODUCE_PRODUCTS } from "@/data/produce-products";
+import { LEZZOO_CATEGORIES, LEZZOO_PRODUCTS } from "@/data/lezzoo-products";
 
 const SEED_DEFAULT_WHATSAPP = "9647507932851";
 
@@ -14,36 +24,42 @@ export const SEED_CATEGORIES: Category[] = [
   },
   {
     id: "pantry-grains",
-    name: "Pantry & Grains",
-    description: "Basmati rice, olive oil, and everyday staples",
-    image: "local:prod-olive-oil.jpg",
+    name: "Rice, Pasta & Grains",
+    description: "Basmati rice, lentils, chickpeas, pasta, noodles, and baking staples",
+    image: "local:prod-rice.jpg",
     sortOrder: 20,
     isActive: true,
   },
   {
     id: "dairy-bakery",
-    name: "Dairy & Bakery",
-    description: "Strained labneh, fresh eggs, cheese, and warm morning samoon",
-    image: "local:prod-samoon.jpg",
+    name: "Dairy, Cheese & Eggs",
+    description: "Strained labneh, fresh eggs, cheeses, yogurt, milk, and butter",
+    image: "local:prod-labneh.jpg",
     sortOrder: 30,
     isActive: true,
   },
   {
     id: "beverages",
-    name: "Beverages",
-    description: "Ceylon black tea and cardamom-roast coffee",
-    image: "local:prod-tea.jpg",
+    name: "Soft Drinks & Juices",
+    description: "Cold sodas, fresh juices, iced teas, and malt refreshers",
+    image: "local:demo-pure-fruit-juice.webp",
     sortOrder: 40,
     isActive: true,
   },
   {
     id: "household",
-    name: "Household",
-    description: "Kitchen cleaning and daily home essentials",
-    image: "local:prod-paper-towels.jpg",
+    name: "Laundry & Cleaning",
+    description: "Laundry detergents, dishwashing liquids, bleach, and surface cleaners",
+    image: "local:prod-dish-soap.jpg",
     sortOrder: 50,
     isActive: true,
   },
+  CHIPS_SNACKS_CATEGORY,
+  CHOCOLATE_BARS_CATEGORY,
+  SNACKS_SWEETS_CATEGORY,
+  ...PRODUCE_CATEGORIES,
+  ...EXPANDED_CATEGORIES,
+  ...LEZZOO_CATEGORIES,
 ];
 
 export const SEED_PRODUCTS: Product[] = [
@@ -140,8 +156,8 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: "long-grain-basmati-rice",
     categoryId: "pantry-grains",
-    category: "Pantry & Grains",
-    name: "Long-Grain Basmati Rice",
+    category: "Rice, Pasta & Grains",
+    name: "Long-Grain Basmati Rice (5 kg)",
     unit: "5 kg",
     priceIqd: 11500,
     originalPriceIqd: 13000,
@@ -151,16 +167,27 @@ export const SEED_PRODUCTS: Product[] = [
     stockQuantity: 24,
     featured: true,
     sortOrder: 40,
-    variants: [
-      { id: "5kg", unit: "5 kg", priceIqd: 11500, originalPriceIqd: 13000, stockQuantity: 24 },
-      { id: "1kg", unit: "1 kg", priceIqd: 2500, originalPriceIqd: 3000, stockQuantity: 40 },
-    ],
+  },
+  {
+    id: "long-grain-basmati-rice-1kg",
+    categoryId: "pantry-grains",
+    category: "Rice, Pasta & Grains",
+    name: "Long-Grain Basmati Rice (1 kg)",
+    unit: "1 kg",
+    priceIqd: 2500,
+    originalPriceIqd: 3000,
+    description: "1 kg pack of aromatic extra-long basmati rice for everyday family meals.",
+    image: "local:prod-rice.jpg",
+    available: true,
+    stockQuantity: 40,
+    featured: false,
+    sortOrder: 41,
   },
   {
     id: "cold-pressed-olive-oil",
-    categoryId: "pantry-grains",
-    category: "Pantry & Grains",
-    name: "Cold-Pressed Olive Oil",
+    categoryId: "sauces-condiments",
+    category: "Oils, Sauces & Vinegar",
+    name: "Cold-Pressed Olive Oil (1 L)",
     unit: "1 L",
     priceIqd: 14000,
     originalPriceIqd: null,
@@ -170,15 +197,26 @@ export const SEED_PRODUCTS: Product[] = [
     stockQuantity: 18,
     featured: true,
     sortOrder: 50,
-    variants: [
-      { id: "1l", unit: "1 L", priceIqd: 14000, originalPriceIqd: null, stockQuantity: 18 },
-      { id: "500ml", unit: "500 ml", priceIqd: 7500, originalPriceIqd: null, stockQuantity: 22 },
-    ],
+  },
+  {
+    id: "cold-pressed-olive-oil-500ml",
+    categoryId: "sauces-condiments",
+    category: "Oils, Sauces & Vinegar",
+    name: "Cold-Pressed Olive Oil (500 ml)",
+    unit: "500 ml",
+    priceIqd: 7500,
+    originalPriceIqd: null,
+    description: "500 ml bottle of pure extra-virgin olive oil for dressing and daily cooking.",
+    image: "local:prod-olive-oil.jpg",
+    available: true,
+    stockQuantity: 22,
+    featured: false,
+    sortOrder: 51,
   },
   {
     id: "red-split-lentils",
     categoryId: "pantry-grains",
-    category: "Pantry & Grains",
+    category: "Rice, Pasta & Grains",
     name: "Red Split Lentils",
     unit: "1 kg",
     priceIqd: 2750,
@@ -193,7 +231,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: "dried-white-chickpeas",
     categoryId: "pantry-grains",
-    category: "Pantry & Grains",
+    category: "Rice, Pasta & Grains",
     name: "Dried White Chickpeas",
     unit: "1 kg",
     priceIqd: 3000,
@@ -207,9 +245,9 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: "mountain-wildflower-honey",
-    categoryId: "pantry-grains",
-    category: "Pantry & Grains",
-    name: "Raw Mountain Wildflower Honey",
+    categoryId: "honey-breakfast",
+    category: "Honey, Jams & Cereals",
+    name: "Raw Mountain Wildflower Honey (340 g)",
     unit: "340 g",
     priceIqd: 12000,
     originalPriceIqd: 14000,
@@ -219,15 +257,27 @@ export const SEED_PRODUCTS: Product[] = [
     stockQuantity: 14,
     featured: true,
     sortOrder: 68,
-    variants: [
-      { id: "340g", unit: "340 g", priceIqd: 12000, originalPriceIqd: 14000, stockQuantity: 14 },
-      { id: "700g", unit: "700 g", priceIqd: 22500, originalPriceIqd: 26000, stockQuantity: 8 },
-    ],
+  },
+  {
+    id: "mountain-wildflower-honey-700g",
+    categoryId: "honey-breakfast",
+    category: "Honey, Jams & Cereals",
+    name: "Raw Mountain Wildflower Honey (700 g)",
+    unit: "700 g",
+    priceIqd: 22500,
+    originalPriceIqd: 26000,
+    description:
+      "Family 700 g jar of pure golden wildflower honey from northern mountain pastures.",
+    image: "local:prod-mountain-honey.jpg",
+    available: true,
+    stockQuantity: 8,
+    featured: false,
+    sortOrder: 69,
   },
   {
     id: "thick-natural-labneh",
     categoryId: "dairy-bakery",
-    category: "Dairy & Bakery",
+    category: "Dairy, Cheese & Eggs",
     name: "Thick Natural Labneh",
     unit: "500 g",
     priceIqd: 3000,
@@ -241,8 +291,8 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: "fresh-samoon-bread",
-    categoryId: "dairy-bakery",
-    category: "Dairy & Bakery",
+    categoryId: "bakery-cakes",
+    category: "Bakery, Bread & Cakes",
     name: "Fresh Samoon Bread",
     unit: "6 pcs",
     priceIqd: 1000,
@@ -301,8 +351,8 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: "ceylon-black-tea",
-    categoryId: "beverages",
-    category: "Beverages",
+    categoryId: "tea-coffee",
+    category: "Tea, Coffee & Hot Drinks",
     name: "Ceylon Loose-Leaf Black Tea",
     unit: "500 g",
     priceIqd: 6500,
@@ -316,8 +366,8 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: "cardamom-arabic-coffee",
-    categoryId: "beverages",
-    category: "Beverages",
+    categoryId: "tea-coffee",
+    category: "Tea, Coffee & Hot Drinks",
     name: "Cardamom Arabic Coffee",
     unit: "250 g",
     priceIqd: 5500,
@@ -332,7 +382,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: "lemon-dishwashing-liquid",
     categoryId: "household",
-    category: "Household",
+    category: "Laundry & Cleaning",
     name: "Lemon Dishwashing Liquid",
     unit: "1 L",
     priceIqd: 2500,
@@ -346,8 +396,8 @@ export const SEED_PRODUCTS: Product[] = [
   },
   {
     id: "kitchen-paper-towels",
-    categoryId: "household",
-    category: "Household",
+    categoryId: "kitchen-home-supplies",
+    category: "Kitchen, Paper & Home Gear",
     name: "2-Ply Kitchen Paper Towels",
     unit: "6 rolls",
     priceIqd: 4500,
@@ -360,6 +410,10 @@ export const SEED_PRODUCTS: Product[] = [
     sortOrder: 120,
   },
   ...DEMO_PRODUCTS,
+  ...PDF_PRODUCTS,
+  ...PDF2_PRODUCTS,
+  ...PRODUCE_PRODUCTS,
+  ...LEZZOO_PRODUCTS,
 ];
 
 export const SEED_SETTINGS: StoreSettings = {

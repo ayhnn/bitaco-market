@@ -12,6 +12,7 @@ import type {
   PromoOffer,
   StoreSettings,
 } from "@/data/products";
+import { getLezzooSourceUrlByR2Key } from "@/data/lezzoo-products";
 import { parseProductVariants } from "@/data/products";
 import { SEED_SETTINGS } from "@/lib/catalog-seed";
 import {
@@ -30,6 +31,7 @@ import {
   getRuntimeEnvVar,
   sanitizeImageObjectKey,
 } from "@/lib/cloudflare.server";
+import { ALLOWED_IMAGE_MIME_TYPES, detectImageMimeType } from "@/lib/image-validation";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/whatsapp";
 
 const slugSchema = z
@@ -96,6 +98,7 @@ export const productInputSchema = z
 export const bulkQuickUpdateProductRowSchema = z
   .object({
     id: slugSchema,
+    categoryId: slugSchema.optional(),
     priceIqd: z.number().int().min(0).max(100_000_000),
     originalPriceIqd: z.number().int().min(0).max(100_000_000).nullable(),
     stockQuantity: z.number().int().min(0).max(1_000_000).nullable(),
@@ -110,6 +113,12 @@ export const bulkQuickUpdateProductRowSchema = z
 
 export const bulkQuickUpdateProductsSchema = z.object({
   items: z.array(bulkQuickUpdateProductRowSchema).min(1).max(200),
+});
+
+export const bulkManageProductsSchema = z.object({
+  ids: z.array(slugSchema).min(1).max(200),
+  action: z.enum(["set-category", "set-available", "set-hidden", "set-featured", "clear-featured"]),
+  categoryId: slugSchema.optional(),
 });
 
 export const productDiscountInputSchema = z
@@ -429,12 +438,12 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
   const [categoriesRes, productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
     db
       .prepare(
-        "SELECT id, name, description, image, sort_order, is_active FROM categories ORDER BY sort_order ASC, name ASC LIMIT 100",
+        "SELECT id, name, description, image, sort_order, is_active FROM categories ORDER BY sort_order ASC, name ASC LIMIT 500",
       )
       .all<D1CategoryRow>(),
     db
       .prepare(
-        "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products ORDER BY sort_order ASC, name ASC LIMIT 500",
+        "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products ORDER BY sort_order ASC, name ASC",
       )
       .all<D1ProductRow>(),
     db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
@@ -659,6 +668,15 @@ export const updateProductImagePath = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+async function runBatchInChunks(db: D1Database, statements: D1PreparedStatement[], chunkSize = 50) {
+  for (let i = 0; i < statements.length; i += chunkSize) {
+    const chunk = statements.slice(i, i + chunkSize);
+    if (chunk.length > 0) {
+      await db.batch(chunk);
+    }
+  }
+}
+
 export const bulkImportCatalog = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
@@ -727,7 +745,7 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
       ),
     ];
     try {
-      await db.batch(statements);
+      await runBatchInChunks(db, statements, 50);
     } catch (error) {
       console.error("Bulk catalog import failed", error);
       throw new Error(
@@ -747,6 +765,31 @@ export const bulkQuickUpdateProducts = createServerFn({ method: "POST" })
         item.originalPriceIqd !== null && item.originalPriceIqd > item.priceIqd
           ? item.originalPriceIqd
           : null;
+      if (item.categoryId) {
+        return db
+          .prepare(
+            `UPDATE products SET
+              category_id = ?,
+              price_iqd = ?,
+              original_price_iqd = ?,
+              stock_quantity = ?,
+              sort_order = ?,
+              available = ?,
+              featured = ?,
+              updated_at = datetime('now')
+             WHERE id = ?`,
+          )
+          .bind(
+            item.categoryId,
+            item.priceIqd,
+            normalizedOriginal,
+            item.stockQuantity,
+            item.sortOrder,
+            item.available ? 1 : 0,
+            item.featured ? 1 : 0,
+            item.id,
+          );
+      }
       return db
         .prepare(
           `UPDATE products SET
@@ -770,8 +813,85 @@ export const bulkQuickUpdateProducts = createServerFn({ method: "POST" })
         );
     });
 
-    await db.batch(statements);
+    await runBatchInChunks(db, statements, 50);
     return { updatedCount: statements.length };
+  });
+
+export const bulkManageProducts = createServerFn({ method: "POST" })
+  .inputValidator((input) => bulkManageProductsSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const uniqueIds = [...new Set(data.ids)];
+
+    if (data.action === "set-category") {
+      if (!data.categoryId) {
+        throw new Error("Choose a category to move the selected products into.");
+      }
+      const catExists = await db
+        .prepare("SELECT id FROM categories WHERE id = ?")
+        .bind(data.categoryId)
+        .first<{ id: string }>();
+      if (!catExists) {
+        throw new Error("Selected category does not exist.");
+      }
+    }
+
+    const statements: D1PreparedStatement[] = [];
+    for (let i = 0; i < uniqueIds.length; i += 25) {
+      const slice = uniqueIds.slice(i, i + 25);
+      const placeholders = slice.map(() => "?").join(", ");
+      switch (data.action) {
+        case "set-category":
+          statements.push(
+            db
+              .prepare(
+                `UPDATE products SET category_id = ?, updated_at = datetime('now') WHERE id IN (${placeholders})`,
+              )
+              .bind(data.categoryId!, ...slice),
+          );
+          break;
+        case "set-available":
+          statements.push(
+            db
+              .prepare(
+                `UPDATE products SET available = 1, updated_at = datetime('now') WHERE id IN (${placeholders})`,
+              )
+              .bind(...slice),
+          );
+          break;
+        case "set-hidden":
+          statements.push(
+            db
+              .prepare(
+                `UPDATE products SET available = 0, updated_at = datetime('now') WHERE id IN (${placeholders})`,
+              )
+              .bind(...slice),
+          );
+          break;
+        case "set-featured":
+          statements.push(
+            db
+              .prepare(
+                `UPDATE products SET featured = 1, updated_at = datetime('now') WHERE id IN (${placeholders})`,
+              )
+              .bind(...slice),
+          );
+          break;
+        case "clear-featured":
+          statements.push(
+            db
+              .prepare(
+                `UPDATE products SET featured = 0, updated_at = datetime('now') WHERE id IN (${placeholders})`,
+              )
+              .bind(...slice),
+          );
+          break;
+      }
+    }
+
+    await runBatchInChunks(db, statements, 50);
+    return { updatedCount: uniqueIds.length };
   });
 
 function extractR2KeyFromImageRef(image: string): string | null {
@@ -877,6 +997,302 @@ export const deleteR2ImageObjects = createServerFn({ method: "POST" })
     const safeKeys = data.keys.map((key) => sanitizeImageObjectKey(key));
     const bucket = await getR2();
     await bucket.delete(safeKeys);
+    return { ok: true };
+  });
+
+const MAX_R2_SYNC_BYTES = 5 * 1024 * 1024;
+
+type CatalogImageTargetKind = "product" | "category" | "hero";
+
+interface R2SyncCandidate {
+  kind: CatalogImageTargetKind;
+  id: string;
+  targetKey: string;
+  sourceUrl: string;
+  needsDbUpdate: boolean;
+}
+
+function getExtFromRemoteImageUrl(sourceUrl: string): "webp" | "png" | "jpg" {
+  try {
+    const pathname = new URL(sourceUrl).pathname.toLowerCase();
+    if (pathname.endsWith(".webp")) return "webp";
+    if (pathname.endsWith(".png")) return "png";
+    return "jpg";
+  } catch {
+    return "jpg";
+  }
+}
+
+async function listAllR2Keys(bucket: R2Bucket): Promise<Set<string>> {
+  const keys = new Set<string>();
+  if (typeof bucket.list !== "function") {
+    return keys;
+  }
+  let cursor: string | undefined;
+  let pages = 0;
+  while (pages < 10) {
+    pages += 1;
+    const res = await bucket.list({ limit: 1000, cursor });
+    for (const obj of res.objects) {
+      try {
+        keys.add(sanitizeImageObjectKey(obj.key));
+      } catch {
+        // Ignore unexpected keys outside valid object paths.
+      }
+    }
+    if (!res.truncated || !res.cursor) break;
+    cursor = res.cursor;
+  }
+  return keys;
+}
+
+async function collectR2SyncState(
+  db: D1Database,
+  bucket: R2Bucket,
+  skipKeys: Set<string> = new Set(),
+) {
+  const [productRows, categoryRows, heroRows, existingR2Keys] = await Promise.all([
+    db.prepare("SELECT id, name, image FROM products WHERE image != ''").all<{
+      id: string;
+      name: string;
+      image: string;
+    }>(),
+    db.prepare("SELECT id, name, image FROM categories WHERE image != ''").all<{
+      id: string;
+      name: string;
+      image: string;
+    }>(),
+    db.prepare("SELECT id, title_top as name, image FROM hero_slides WHERE image != ''").all<{
+      id: string;
+      name: string;
+      image: string;
+    }>(),
+    listAllR2Keys(bucket),
+  ]);
+
+  let inR2Count = 0;
+  let missingCustomR2Count = 0;
+  const remoteCandidates: R2SyncCandidate[] = [];
+  const localItems: Array<{
+    kind: CatalogImageTargetKind;
+    id: string;
+    name: string;
+    image: string;
+  }> = [];
+
+  const inspectRow = (
+    kind: CatalogImageTargetKind,
+    row: { id: string; name: string; image: string },
+  ) => {
+    const trimmed = row.image.trim();
+    if (!trimmed) return;
+
+    if (trimmed.startsWith("local:")) {
+      localItems.push({ kind, id: row.id, name: row.name, image: trimmed });
+      return;
+    }
+
+    if (trimmed.startsWith("https://")) {
+      const folder = kind === "category" ? "categories" : kind === "hero" ? "banners" : "products";
+      const safeId = row.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+      const targetKey = sanitizeImageObjectKey(
+        `${folder}/${safeId}.${getExtFromRemoteImageUrl(trimmed)}`,
+      );
+      if (!skipKeys.has(targetKey)) {
+        remoteCandidates.push({
+          kind,
+          id: row.id,
+          targetKey,
+          sourceUrl: trimmed,
+          needsDbUpdate: true,
+        });
+      }
+      return;
+    }
+
+    const r2Key = extractR2KeyFromImageRef(trimmed);
+    if (!r2Key) return;
+
+    if (existingR2Keys.has(r2Key)) {
+      inR2Count += 1;
+      return;
+    }
+
+    const sourceUrl = getLezzooSourceUrlByR2Key(r2Key);
+    if (sourceUrl) {
+      if (!skipKeys.has(r2Key)) {
+        remoteCandidates.push({
+          kind,
+          id: row.id,
+          targetKey: r2Key,
+          sourceUrl,
+          needsDbUpdate: false,
+        });
+      }
+    } else {
+      missingCustomR2Count += 1;
+    }
+  };
+
+  for (const row of productRows.results) inspectRow("product", row);
+  for (const row of categoryRows.results) inspectRow("category", row);
+  for (const row of heroRows.results) inspectRow("hero", row);
+
+  const totalItems =
+    productRows.results.length + categoryRows.results.length + heroRows.results.length;
+
+  return {
+    totalItems,
+    inR2Count,
+    missingCustomR2Count,
+    remoteCandidates,
+    localItems,
+    existingR2Keys,
+  };
+}
+
+export const getR2SyncStatus = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdminSession();
+  const [db, bucket] = await Promise.all([getD1(), getR2()]);
+  const state = await collectR2SyncState(db, bucket);
+  return {
+    totalItems: state.totalItems,
+    inR2Count: state.inR2Count,
+    pendingRemoteCount: state.remoteCandidates.length,
+    pendingLocalCount: state.localItems.length,
+    missingCustomR2Count: state.missingCustomR2Count,
+    localItems: state.localItems,
+  };
+});
+
+export const syncR2ImageBatch = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        limit: z.number().int().min(1).max(15).default(10),
+        skipKeys: z.array(z.string().min(1).max(300)).max(250).default([]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      throw new Error("Preview is read-only. R2 image transfer is disabled.");
+    }
+
+    const [db, bucket] = await Promise.all([getD1(), getR2()]);
+    const skipSet = new Set(data.skipKeys);
+    const state = await collectR2SyncState(db, bucket, skipSet);
+    const batch = state.remoteCandidates.slice(0, data.limit);
+
+    if (batch.length === 0) {
+      return {
+        processed: 0,
+        uploaded: 0,
+        failed: 0,
+        failedKeys: [] as string[],
+        remaining: 0,
+      };
+    }
+
+    const dbStatements: D1PreparedStatement[] = [];
+    const failedKeys: string[] = [];
+    let uploaded = 0;
+
+    // Fetch up to 4 images concurrently per micro-wave to keep Cloudflare Worker subrequests <= ~25.
+    for (let i = 0; i < batch.length; i += 4) {
+      const wave = batch.slice(i, i + 4);
+      await Promise.all(
+        wave.map(async (item) => {
+          try {
+            let finalKey = item.targetKey;
+            if (!state.existingR2Keys.has(item.targetKey)) {
+              const response = await fetch(item.sourceUrl, {
+                headers: { Accept: "image/webp,image/jpeg,image/png,image/*;q=0.8" },
+                signal: AbortSignal.timeout(8_000),
+              });
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+              }
+              const bytes = new Uint8Array(await response.arrayBuffer());
+              if (bytes.length === 0 || bytes.length > MAX_R2_SYNC_BYTES) {
+                throw new Error("Invalid image payload size");
+              }
+              const detectedMime = detectImageMimeType(bytes);
+              if (!detectedMime) {
+                throw new Error("Unsupported image format");
+              }
+              const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
+              if (item.needsDbUpdate) {
+                const baseWithoutExt = item.targetKey.replace(/\.(webp|png|jpg|jpeg)$/i, "");
+                finalKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
+              }
+              await bucket.put(finalKey, bytes, {
+                httpMetadata: {
+                  contentType: detectedMime,
+                  cacheControl: "public, max-age=31536000, immutable",
+                },
+              });
+            }
+
+            if (item.needsDbUpdate) {
+              const table =
+                item.kind === "category"
+                  ? "categories"
+                  : item.kind === "hero"
+                    ? "hero_slides"
+                    : "products";
+              dbStatements.push(
+                db
+                  .prepare(
+                    `UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`,
+                  )
+                  .bind(finalKey, item.id),
+              );
+            }
+            uploaded += 1;
+          } catch {
+            failedKeys.push(item.targetKey);
+          }
+        }),
+      );
+    }
+
+    if (dbStatements.length > 0) {
+      await db.batch(dbStatements);
+    }
+
+    return {
+      processed: batch.length,
+      uploaded,
+      failed: failedKeys.length,
+      failedKeys,
+      remaining: Math.max(0, state.remoteCandidates.length - batch.length),
+    };
+  });
+
+export const updateCatalogImagePath = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        kind: z.enum(["product", "category", "hero"]),
+        id: slugSchema,
+        image: imageSchema,
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      throw new Error("Preview is read-only. Updates are disabled.");
+    }
+    const db = await getD1();
+    const table =
+      data.kind === "category" ? "categories" : data.kind === "hero" ? "hero_slides" : "products";
+    await db
+      .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
+      .bind(data.image, data.id)
+      .run();
     return { ok: true };
   });
 
@@ -1159,7 +1575,7 @@ export const applyBulkDiscount = createServerFn({ method: "POST" })
       .filter((stmt): stmt is NonNullable<typeof stmt> => stmt !== null);
 
     if (statements.length > 0) {
-      await db.batch(statements);
+      await runBatchInChunks(db, statements, 50);
     }
     return { updatedCount: statements.length };
   });

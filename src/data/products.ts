@@ -21,6 +21,9 @@ import mountainHoneyImg from "@/assets/images/prod_mountain_honey_1797439069372.
 import romaineLettuceImg from "@/assets/prod-romaine-lettuce.webp";
 import bellPeppersImg from "@/assets/prod-bell-peppers.webp";
 import { DEMO_LOCAL_IMAGES } from "@/data/demo-products";
+import { PDF_LOCAL_IMAGES } from "@/data/pdf-products";
+import { PDF2_LOCAL_IMAGES } from "@/data/pdf2-products";
+import { PRODUCE_LOCAL_IMAGES } from "@/data/produce-products";
 
 export interface Category {
   id: string;
@@ -138,6 +141,9 @@ const LOCAL_IMAGES: Record<string, string> = {
   "prod-romaine-lettuce.jpg": romaineLettuceImg,
   "prod-bell-peppers.jpg": bellPeppersImg,
   ...DEMO_LOCAL_IMAGES,
+  ...PDF_LOCAL_IMAGES,
+  ...PDF2_LOCAL_IMAGES,
+  ...PRODUCE_LOCAL_IMAGES,
 };
 
 export function resolveProductImage(image: string): string {

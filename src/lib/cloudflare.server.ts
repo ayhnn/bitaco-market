@@ -490,7 +490,137 @@ const SCHEMA_STATEMENTS = [
   )`,
 ];
 
-const DEMO_SEED_MARKER = "demo-50-products-v1";
+const DEMO_SEED_MARKER = "catalog-v3-27cats-no-variants";
+const PRODUCT_INSERT_CHUNK_ROWS = 6; // 6 rows * 13 columns = 78 bound params (< SQLite 100-param D1 limit)
+const PRODUCT_IMAGE_UPDATE_CHUNK_ROWS = 25; // 25 rows * 3 bound params (WHEN id, THEN image, IN id) = 75 <= 100 D1 param limit
+const D1_BATCH_STATEMENT_LIMIT = 50;
+
+function buildProductInsertStatements(
+  db: D1Database,
+  products: typeof SEED_PRODUCTS,
+): D1PreparedStatement[] {
+  const statements: D1PreparedStatement[] = [];
+  for (let i = 0; i < products.length; i += PRODUCT_INSERT_CHUNK_ROWS) {
+    const slice = products.slice(i, i + PRODUCT_INSERT_CHUNK_ROWS);
+    const placeholders = slice.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+    const params: unknown[] = [];
+    for (const product of slice) {
+      params.push(
+        product.id,
+        product.categoryId,
+        product.name,
+        product.unit,
+        product.priceIqd,
+        product.originalPriceIqd ?? null,
+        product.description,
+        product.image,
+        product.available ? 1 : 0,
+        product.stockQuantity,
+        product.featured ? 1 : 0,
+        product.sortOrder,
+        JSON.stringify(product.variants ?? []),
+      );
+    }
+    statements.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO products (
+            id, category_id, name, unit, price_iqd, original_price_iqd,
+            description, image, available, stock_quantity, featured, sort_order, variants_json
+          ) VALUES ${placeholders}`,
+        )
+        .bind(...params),
+    );
+  }
+  return statements;
+}
+
+function buildLezzooR2ImageMigrationStatements(db: D1Database): D1PreparedStatement[] {
+  const statements: D1PreparedStatement[] = [];
+  for (const cat of SEED_CATEGORIES) {
+    if (cat.image.startsWith("categories/")) {
+      statements.push(
+        db
+          .prepare("UPDATE categories SET image = ? WHERE id = ? AND image LIKE 'https://%'")
+          .bind(cat.image, cat.id),
+      );
+    }
+  }
+  const lezzooProducts = SEED_PRODUCTS.filter((p) => p.id.startsWith("lezzoo-"));
+  for (let i = 0; i < lezzooProducts.length; i += PRODUCT_IMAGE_UPDATE_CHUNK_ROWS) {
+    const slice = lezzooProducts.slice(i, i + PRODUCT_IMAGE_UPDATE_CHUNK_ROWS);
+    const whenClauses = slice.map(() => "WHEN ? THEN ?").join(" ");
+    const idPlaceholders = slice.map(() => "?").join(", ");
+    const params: unknown[] = [];
+    for (const p of slice) {
+      params.push(p.id, p.image);
+    }
+    for (const p of slice) {
+      params.push(p.id);
+    }
+    statements.push(
+      db
+        .prepare(
+          `UPDATE products SET image = CASE id ${whenClauses} ELSE image END WHERE id IN (${idPlaceholders}) AND image LIKE 'https://%'`,
+        )
+        .bind(...params),
+    );
+  }
+  return statements;
+}
+
+const SPLIT_VARIANT_RESET_IDS = [
+  "long-grain-basmati-rice",
+  "cold-pressed-olive-oil",
+  "mountain-wildflower-honey",
+  "ulker-albeni-bar-25g",
+  "pringles-salt-vinegar-165g",
+  "lays-max-yogurt-herbs-30g",
+  "lays-salt-vinegar-50g",
+] as const;
+
+function buildSeedCategoryReassignmentStatements(db: D1Database): D1PreparedStatement[] {
+  const statements: D1PreparedStatement[] = [];
+
+  for (let i = 0; i < SEED_PRODUCTS.length; i += PRODUCT_IMAGE_UPDATE_CHUNK_ROWS) {
+    const slice = SEED_PRODUCTS.slice(i, i + PRODUCT_IMAGE_UPDATE_CHUNK_ROWS);
+    const whenClauses = slice.map(() => "WHEN ? THEN ?").join(" ");
+    const idPlaceholders = slice.map(() => "?").join(", ");
+    const params: unknown[] = [];
+    for (const p of slice) {
+      params.push(p.id, p.categoryId);
+    }
+    for (const p of slice) {
+      params.push(p.id);
+    }
+    statements.push(
+      db
+        .prepare(
+          `UPDATE products SET category_id = CASE id ${whenClauses} ELSE category_id END WHERE id IN (${idPlaceholders})`,
+        )
+        .bind(...params),
+    );
+  }
+
+  for (const id of SPLIT_VARIANT_RESET_IDS) {
+    const seedItem = SEED_PRODUCTS.find((p) => p.id === id);
+    if (seedItem) {
+      statements.push(
+        db
+          .prepare("UPDATE products SET name = ?, variants_json = '[]' WHERE id = ?")
+          .bind(seedItem.name, seedItem.id),
+      );
+    }
+  }
+
+  return statements;
+}
+
+async function runBatchInChunks(db: D1Database, statements: D1PreparedStatement[]): Promise<void> {
+  for (let i = 0; i < statements.length; i += D1_BATCH_STATEMENT_LIMIT) {
+    await db.batch(statements.slice(i, i + D1_BATCH_STATEMENT_LIMIT));
+  }
+}
 
 async function ensureD1Initialized(db: D1Database): Promise<void> {
   if (initializedDatabases.has(db)) return;
@@ -596,32 +726,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           ),
       );
     }
-    for (const product of SEED_PRODUCTS) {
-      seedStatements.push(
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO products (
-              id, category_id, name, unit, price_iqd, original_price_iqd,
-              description, image, available, stock_quantity, featured, sort_order, variants_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          )
-          .bind(
-            product.id,
-            product.categoryId,
-            product.name,
-            product.unit,
-            product.priceIqd,
-            product.originalPriceIqd ?? null,
-            product.description,
-            product.image,
-            product.available ? 1 : 0,
-            product.stockQuantity,
-            product.featured ? 1 : 0,
-            product.sortOrder,
-            JSON.stringify(product.variants ?? []),
-          ),
-      );
-    }
+    seedStatements.push(...buildProductInsertStatements(db, SEED_PRODUCTS));
     seedStatements.push(
       db
         .prepare(
@@ -648,7 +753,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     seedStatements.push(
       db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
     );
-    await db.batch(seedStatements);
+    await runBatchInChunks(db, seedStatements);
   } else {
     await db
       .prepare(
@@ -679,46 +784,35 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       .first<{ ok: number }>();
 
     if (!demoSeedMarker) {
-      const insertMissingStatements: D1PreparedStatement[] = SEED_PRODUCTS.map((product) =>
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO products (
-              id, category_id, name, unit, price_iqd, original_price_iqd,
-              description, image, available, stock_quantity, featured, sort_order, variants_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          )
-          .bind(
-            product.id,
-            product.categoryId,
-            product.name,
-            product.unit,
-            product.priceIqd,
-            product.originalPriceIqd ?? null,
-            product.description,
-            product.image,
-            product.available ? 1 : 0,
-            product.stockQuantity,
-            product.featured ? 1 : 0,
-            product.sortOrder,
-            JSON.stringify(product.variants ?? []),
-          ),
-      );
+      const insertMissingStatements: D1PreparedStatement[] = [
+        ...SEED_CATEGORIES.map((category) =>
+          db
+            .prepare(
+              `INSERT INTO categories (id, name, description, image, sort_order, is_active)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                 name = excluded.name,
+                 description = excluded.description,
+                 image = CASE WHEN categories.image LIKE 'local:%' OR categories.image LIKE 'categories/%' THEN excluded.image ELSE categories.image END,
+                 sort_order = excluded.sort_order`,
+            )
+            .bind(
+              category.id,
+              category.name,
+              category.description,
+              category.image,
+              category.sortOrder,
+              category.isActive ? 1 : 0,
+            ),
+        ),
+        ...buildProductInsertStatements(db, SEED_PRODUCTS),
+        ...buildSeedCategoryReassignmentStatements(db),
+        ...buildLezzooR2ImageMigrationStatements(db),
+      ];
       insertMissingStatements.push(
         db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
       );
-      await db.batch(insertMissingStatements);
-    }
-
-    // Backfill seed variants if a staple still has empty variants_json on an existing database
-    for (const seedProd of SEED_PRODUCTS) {
-      if (seedProd.variants && seedProd.variants.length > 0) {
-        await db
-          .prepare(
-            "UPDATE products SET variants_json = ? WHERE id = ? AND (variants_json IS NULL OR variants_json = '[]' OR variants_json = '')",
-          )
-          .bind(JSON.stringify(seedProd.variants), seedProd.id)
-          .run();
-      }
+      await runBatchInChunks(db, insertMissingStatements);
     }
   }
 

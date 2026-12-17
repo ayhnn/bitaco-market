@@ -36,3 +36,12 @@ export function matchesImageMagicBytes(bytes: Uint8Array, mimeType: string): boo
   }
   return false;
 }
+
+export function detectImageMimeType(
+  bytes: Uint8Array,
+): "image/webp" | "image/jpeg" | "image/png" | null {
+  if (matchesImageMagicBytes(bytes, "image/webp")) return "image/webp";
+  if (matchesImageMagicBytes(bytes, "image/jpeg")) return "image/jpeg";
+  if (matchesImageMagicBytes(bytes, "image/png")) return "image/png";
+  return null;
+}

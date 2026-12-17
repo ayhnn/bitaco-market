@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Search, X } from "lucide-react";
 import { z } from "zod";
@@ -35,6 +35,7 @@ export const Route = createFileRoute("/shop")({
 });
 
 type SortOption = "featured" | "price-asc" | "price-desc";
+const PAGE_SIZE = 48;
 
 function ShopPage() {
   const { category, q } = Route.useSearch();
@@ -43,10 +44,15 @@ function ShopPage() {
   const { locale, t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("featured");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const activeCategory = data.categories.some((item) => item.id === category)
     ? category
     : undefined;
   const searchQuery = q ?? "";
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [activeCategory, searchQuery, sortBy]);
 
   const filteredProducts = useMemo(() => {
     const matches = data.products.filter((product) => {
@@ -187,11 +193,25 @@ function ShopPage() {
             </Button>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
-            ))}
-          </div>
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+              {filteredProducts.slice(0, visibleCount).map((product) => (
+                <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
+              ))}
+            </div>
+            {visibleCount < filteredProducts.length && (
+              <div className="mt-6 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="min-h-10 rounded-full px-6 font-semibold"
+                >
+                  {t("showMoreProducts")} ({filteredProducts.length - visibleCount})
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
 

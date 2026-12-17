@@ -220,12 +220,12 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
       const [categoriesRes, productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
         db
           .prepare(
-            "SELECT id, name, description, image, sort_order, is_active FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC LIMIT 100",
+            "SELECT id, name, description, image, sort_order, is_active FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC LIMIT 500",
           )
           .all<D1CategoryRow>(),
         db
           .prepare(
-            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) ORDER BY sort_order ASC, name ASC LIMIT 500",
+            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) ORDER BY sort_order ASC, name ASC",
           )
           .all<D1ProductRow>(),
         db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),

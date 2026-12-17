@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getLezzooSourceUrlByR2Key } from "@/data/lezzoo-products";
 import {
   formatIqd,
   getDiscountPercentage,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/catalog-seed";
 import {
   bulkDiscountInputSchema,
+  bulkManageProductsSchema,
   bulkQuickUpdateProductsSchema,
   clearBulkDiscountsInputSchema,
   heroSlideInputSchema,
@@ -39,7 +41,7 @@ import {
 import { adminTranslations, formatAdminMessage } from "@/lib/admin-i18n";
 import { formatR2PublicUrl, getD1, getR2, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
 import { localizeCategoryName, localizeProductName, localizeUnit } from "@/lib/i18n";
-import { matchesImageMagicBytes } from "@/lib/image-validation";
+import { detectImageMimeType, matchesImageMagicBytes } from "@/lib/image-validation";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
@@ -188,20 +190,31 @@ describe("Bitaco Market storefront rules", () => {
     expect(valid.success).toBe(true);
   });
 
-  it("provides 70 realistic seeded grocery products with stock, IQD price, images, and translations", async () => {
-    expect(SEED_CATEGORIES.length).toBe(5);
-    expect(SEED_PRODUCTS.length).toBe(70);
+  it("provides 2,617 standalone grocery products across 27 categories without pack variants", async () => {
+    expect(SEED_CATEGORIES.length).toBe(27);
+    expect(SEED_PRODUCTS.length).toBe(2617);
 
     const categoryIds = new Set(SEED_CATEGORIES.map((c) => c.id));
     for (const item of SEED_PRODUCTS) {
       expect(categoryIds.has(item.categoryId)).toBe(true);
+      expect(item.variants?.length ?? 0).toBe(0);
       expect(item.priceIqd).toBeGreaterThan(0);
       expect(item.stockQuantity).not.toBeNull();
       expect(item.stockQuantity!).toBeGreaterThan(0);
-      expect(item.image.startsWith("local:")).toBe(true);
+      expect(
+        item.image.startsWith("local:") ||
+          item.image.startsWith("products/") ||
+          item.image.startsWith("https://"),
+      ).toBe(true);
       expect(resolveProductImage(item.image)).toBeTruthy();
-      expect(localizeProductName(item.id, item.name, "ku")).not.toBe(item.name);
-      expect(localizeProductName(item.id, item.name, "ar")).not.toBe(item.name);
+      if (item.id.startsWith("lezzoo-")) {
+        expect(item.image.startsWith("products/lezzoo-")).toBe(true);
+        expect(resolveProductImage(item.image)).toBe(`/api/images/${item.image}`);
+        expect(getLezzooSourceUrlByR2Key(item.image)).toMatch(/^https:\/\//);
+      } else {
+        expect(localizeProductName(item.id, item.name, "ku")).not.toBe(item.name);
+        expect(localizeProductName(item.id, item.name, "ar")).not.toBe(item.name);
+      }
       expect(localizeUnit(item.unit, "ku")).not.toBe(item.unit);
       expect(localizeUnit(item.unit, "ar")).not.toBe(item.unit);
     }
@@ -217,12 +230,53 @@ describe("Bitaco Market storefront rules", () => {
         "SELECT COUNT(*) as total FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)",
       )
       .first<{ total: number }>();
-    expect(Number(countRow?.total)).toBe(70);
+    expect(Number(countRow?.total)).toBe(2617);
+
+    const chipsRow = await db
+      .prepare("SELECT category_id FROM products WHERE id = 'doritos-taco-21g'")
+      .first<{ category_id: string }>();
+    expect(chipsRow?.category_id).toBe("chips-snacks");
+
+    const chocoRow = await db
+      .prepare("SELECT category_id FROM products WHERE id = 'ulker-albeni-bar-25g'")
+      .first<{ category_id: string }>();
+    expect(chocoRow?.category_id).toBe("chocolate-bars");
+
+    const splitPringles165 = await db
+      .prepare("SELECT id, variants_json FROM products WHERE id = 'pringles-salt-vinegar-165g'")
+      .first<{ id: string; variants_json: string | null }>();
+    expect(splitPringles165?.variants_json).toBe("[]");
+
+    const splitPringles40 = await db
+      .prepare(
+        "SELECT id, category_id, variants_json FROM products WHERE id = 'pringles-salt-vinegar-40g'",
+      )
+      .first<{ id: string; category_id: string; variants_json: string | null }>();
+    expect(splitPringles40?.category_id).toBe("chips-snacks");
+    expect(splitPringles40?.variants_json).toBe("[]");
+
+    const frozenRow = await db
+      .prepare("SELECT category_id, image FROM products WHERE id = 'lezzoo-2318474'")
+      .first<{ category_id: string; image: string }>();
+    expect(frozenRow?.category_id).toBe("frozen-meats");
+    expect(frozenRow?.image.startsWith("products/lezzoo-")).toBe(true);
+
+    const expandedCounts = await db
+      .prepare(
+        "SELECT category_id, COUNT(*) as cnt FROM products WHERE category_id IN ('energy-drinks', 'water-mineral', 'tea-coffee', 'bakery-cakes', 'spices-seasonings', 'sauces-condiments', 'canned-pickles', 'honey-breakfast', 'candy-gum', 'nuts-dried-fruit', 'ice-cream-desserts', 'kitchen-home-supplies', 'baby-care') GROUP BY category_id",
+      )
+      .all<{ category_id: string; cnt: number }>();
+    expect(expandedCounts.results.length).toBe(13);
+    for (const row of expandedCounts.results) {
+      expect(Number(row.cnt)).toBeGreaterThan(0);
+    }
   });
 
   it("resolves Cloudflare R2 object keys safely and verifies image magic bytes", () => {
     expect(formatR2PublicUrl("products/apple.webp")).toBe("/api/images/products/apple.webp");
     expect(resolveProductImage("products/apple.webp")).toBe("/api/images/products/apple.webp");
+    expect(getLezzooSourceUrlByR2Key("categories/frozen-meats.jpg")).toMatch(/^https:\/\//);
+    expect(getLezzooSourceUrlByR2Key("products/does-not-exist.jpg")).toBeNull();
     expect(() => sanitizeImageObjectKey("../secret")).toThrow();
 
     const validWebp = new Uint8Array([
@@ -238,6 +292,11 @@ describe("Bitaco Market storefront rules", () => {
     expect(matchesImageMagicBytes(spoofedSvg, "image/webp")).toBe(false);
     expect(matchesImageMagicBytes(spoofedSvg, "image/png")).toBe(false);
     expect(matchesImageMagicBytes(validPng, "image/svg+xml")).toBe(false);
+
+    expect(detectImageMimeType(validWebp)).toBe("image/webp");
+    expect(detectImageMimeType(validJpeg)).toBe("image/jpeg");
+    expect(detectImageMimeType(validPng)).toBe("image/png");
+    expect(detectImageMimeType(spoofedSvg)).toBeNull();
   });
 
   it("hashes and verifies admin credentials and environment login securely", async () => {
@@ -487,12 +546,13 @@ describe("Bitaco Market storefront rules", () => {
     expect(result.items[0]?.variantId).toBe("5kg");
   });
 
-  it("validates Excel bulk updates, extended delivery settings, and R2 bucket listing", async () => {
+  it("validates Excel bulk updates, bulk manage actions, extended delivery settings, and R2 bucket listing", async () => {
     expect(
       bulkQuickUpdateProductsSchema.safeParse({
         items: [
           {
             id: "duhok-mountain-tomatoes",
+            categoryId: "vegetables",
             priceIqd: 1250,
             originalPriceIqd: 1500,
             stockQuantity: 18,
@@ -517,6 +577,21 @@ describe("Bitaco Market storefront rules", () => {
             featured: true,
           },
         ],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      bulkManageProductsSchema.safeParse({
+        ids: ["duhok-mountain-tomatoes", "pringles-salt-vinegar-40g"],
+        action: "set-category",
+        categoryId: "vegetables",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      bulkManageProductsSchema.safeParse({
+        ids: [],
+        action: "set-available",
       }).success,
     ).toBe(false);
 
