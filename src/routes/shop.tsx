@@ -193,7 +193,7 @@ function ShopPage() {
         ) : (
           <>
             <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
-              {filteredProducts.slice(0, visibleCount).map((product) => (
+              {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}
             </div>
@@ -206,7 +206,7 @@ function ShopPage() {
                   onClick={() => void productsQuery.fetchNextPage()}
                   className="min-h-10 rounded-full px-6 font-semibold"
                 >
-                  {productsQuery.isFetchingNextPage ? t("showMoreProducts") : t("showMoreProducts")} (
+                  {t("showMoreProducts")} (
                   {Math.max(0, totalProducts - filteredProducts.length)})
                 </Button>
               </div>
