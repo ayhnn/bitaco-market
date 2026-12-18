@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
 import { Button } from "@/components/ui/button";
 import type { Product } from "@/data/products";
-import { useStorefront } from "@/lib/catalog";
+import { getCheckoutProducts } from "@/lib/catalog.functions";
 import { useFavorites } from "@/lib/favorites";
 import { useI18n } from "@/lib/i18n";
 
@@ -20,11 +21,26 @@ export const Route = createFileRoute("/favorites")({
 });
 
 function FavoritesPage() {
-  const { data } = useStorefront();
   const { favoriteIds } = useFavorites();
   const { t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const products = data.products.filter((product) => favoriteIds.includes(product.id));
+  const productsQuery = useQuery({
+    queryKey: ["favorite-products", favoriteIds],
+    queryFn: async () => {
+      const products: Product[] = [];
+      for (let index = 0; index < favoriteIds.length; index += 100) {
+        const ids = favoriteIds.slice(index, index + 100);
+        if (ids.length > 0) {
+          products.push(...(await getCheckoutProducts({ data: { ids } })));
+        }
+      }
+      const byId = new Map(products.map((product) => [product.id, product]));
+      return favoriteIds.map((id) => byId.get(id)).filter((product): product is Product => Boolean(product));
+    },
+    enabled: favoriteIds.length > 0,
+    staleTime: 30_000,
+  });
+  const products = productsQuery.data ?? [];
 
   return (
     <div className="min-h-[65vh] bg-background py-7 sm:py-10">
