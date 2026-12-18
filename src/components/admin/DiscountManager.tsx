@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Percent, RotateCcw, Save, Search, Sparkles, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { ProductImage } from "@/components/ProductImage";
@@ -275,13 +275,23 @@ export function DiscountManager({
   const [campaignStep, setCampaignStep] = useState<"250" | "50" | "1">("250");
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
+  const PAGE_SIZE = 50;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [query, categoryFilter, statusFilter]);
+
   useEffect(() => {
     if (!campaignCategoryId && categories[0]?.id) {
       setCampaignCategoryId(categories[0].id);
     }
   }, [categories, campaignCategoryId]);
 
-  const discountedProducts = products.filter((p) => getDiscountPercentage(p) !== null);
+  const discountedProducts = useMemo(
+    () => products.filter((p) => getDiscountPercentage(p) !== null),
+    [products],
+  );
   const avgPercent =
     discountedProducts.length > 0
       ? Math.round(
@@ -295,27 +305,32 @@ export function DiscountManager({
   );
 
   const normalizedQuery = query.trim().toLowerCase();
-  const filteredProducts = [...products]
-    .filter((product) => {
-      if (categoryFilter && product.categoryId !== categoryFilter) return false;
-      const pct = getDiscountPercentage(product);
-      if (statusFilter === "discounted" && pct === null) return false;
-      if (statusFilter === "regular" && pct !== null) return false;
-      if (!normalizedQuery) return true;
-      return (
-        product.name.toLowerCase().includes(normalizedQuery) ||
-        product.category.toLowerCase().includes(normalizedQuery) ||
-        product.id.toLowerCase().includes(normalizedQuery)
-      );
-    })
-    .sort((a, b) => {
-      const aPct = getDiscountPercentage(a) ?? -1;
-      const bPct = getDiscountPercentage(b) ?? -1;
-      if (statusFilter === "all" && aPct >= 0 !== bPct >= 0) {
-        return aPct >= 0 ? -1 : 1;
-      }
-      return a.sortOrder - b.sortOrder;
-    });
+  const filteredProducts = useMemo(
+    () =>
+      [...products]
+        .filter((product) => {
+          if (categoryFilter && product.categoryId !== categoryFilter) return false;
+          const pct = getDiscountPercentage(product);
+          if (statusFilter === "discounted" && pct === null) return false;
+          if (statusFilter === "regular" && pct !== null) return false;
+          if (!normalizedQuery) return true;
+          return (
+            product.name.toLowerCase().includes(normalizedQuery) ||
+            product.category.toLowerCase().includes(normalizedQuery) ||
+            product.id.toLowerCase().includes(normalizedQuery)
+          );
+        })
+        .sort((a, b) => {
+          const aPct = getDiscountPercentage(a) ?? -1;
+          const bPct = getDiscountPercentage(b) ?? -1;
+          if (statusFilter === "all" && aPct >= 0 !== bPct >= 0) {
+            return aPct >= 0 ? -1 : 1;
+          }
+          return a.sortOrder - b.sortOrder;
+        }),
+    [products, categoryFilter, statusFilter, normalizedQuery],
+  );
+  const visibleProducts = filteredProducts.slice(0, visibleCount);
 
   const isBusy = disabled || busy;
   const messageOf = (error: unknown) =>
@@ -604,15 +619,37 @@ export function DiscountManager({
               <p className="mt-2 text-sm text-muted-foreground">{ta("noDiscountProducts")}</p>
             </div>
           ) : (
-            filteredProducts.map((product) => (
-              <DiscountRow
-                key={product.id}
-                product={product}
-                busy={isBusy}
-                previewReadOnly={previewReadOnly}
-                onSaveDiscount={handleSaveRow}
-              />
-            ))
+            <>
+              {visibleProducts.map((product) => (
+                <DiscountRow
+                  key={product.id}
+                  product={product}
+                  busy={isBusy}
+                  previewReadOnly={previewReadOnly}
+                  onSaveDiscount={handleSaveRow}
+                />
+              ))}
+              {visibleCount < filteredProducts.length && (
+                <div className="flex flex-col items-center gap-2 pt-2">
+                  <p className="text-xs text-muted-foreground">
+                    {ta("spreadsheetShowingRows", {
+                      shown: visibleProducts.length,
+                      total: filteredProducts.length,
+                    })}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  >
+                    {ta("spreadsheetShowMore", {
+                      count: Math.min(PAGE_SIZE, filteredProducts.length - visibleCount),
+                    })}
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

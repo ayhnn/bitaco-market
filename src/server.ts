@@ -50,6 +50,28 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     }
 
     const bucket = await getR2();
+    if (request.method === "HEAD" && typeof bucket.head === "function") {
+      const headObj = await bucket.head(key);
+      if (headObj) {
+        const headers = new Headers();
+        headers.set("content-type", headObj.httpMetadata?.contentType ?? "image/webp");
+        headers.set(
+          "cache-control",
+          headObj.httpMetadata?.cacheControl ?? "public, max-age=31536000, immutable",
+        );
+        headers.set("x-content-type-options", "nosniff");
+        headers.set("x-r2-cache", "hit");
+        if (headObj.httpEtag) {
+          headers.set("etag", headObj.httpEtag);
+          const ifNoneMatch = request.headers.get("if-none-match");
+          if (ifNoneMatch && ifNoneMatch === headObj.httpEtag) {
+            return new Response(null, { status: 304, headers });
+          }
+        }
+        return new Response(null, { status: 200, headers });
+      }
+    }
+
     const obj = await bucket.get(key);
     if (!obj) {
       const upstreamUrl = getLezzooSourceUrlByR2Key(key);
@@ -109,10 +131,18 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       }
     }
     if (request.method === "HEAD") {
+      if (obj.body && typeof (obj.body as ReadableStream<Uint8Array>).cancel === "function") {
+        void (obj.body as ReadableStream<Uint8Array>).cancel().catch(() => undefined);
+      }
       return new Response(null, { status: 200, headers });
     }
-    const buffer = await obj.arrayBuffer();
-    return new Response(buffer, { status: 200, headers });
+    const streamOrBuffer =
+      obj.body instanceof ReadableStream ||
+      obj.body instanceof Uint8Array ||
+      obj.body instanceof ArrayBuffer
+        ? obj.body
+        : await obj.arrayBuffer();
+    return new Response(streamOrBuffer, { status: 200, headers });
   }
 
   if (pathname === "/api/admin/upload" && request.method === "POST") {

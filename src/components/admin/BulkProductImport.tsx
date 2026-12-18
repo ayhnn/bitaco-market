@@ -20,7 +20,6 @@ type CatalogRow = {
 };
 
 const CATEGORY_ORDER: Record<string, number> = {
-  "fresh-produce": 10,
   vegetables: 12,
   "fresh-herbs": 14,
   fruits: 16,

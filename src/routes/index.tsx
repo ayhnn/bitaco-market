@@ -1,6 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Flame, Headphones, Leaf, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  Headphones,
+  Leaf,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+} from "lucide-react";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
@@ -36,38 +46,49 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
+const DEFAULT_HOME_CATEGORIES_LIMIT = 10;
+
 function HomePage() {
   const { data } = useStorefront();
   const { locale, t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   const heroSlides = data.heroSlides?.length ? data.heroSlides : SEED_HERO_SLIDES;
-  const orderableProducts = data.products.filter(isProductOrderable);
-  const featuredProducts = orderableProducts.filter((product) => product.featured);
-  const popularProducts = (featuredProducts.length ? featuredProducts : orderableProducts).slice(
-    0,
-    12,
-  );
-  const newArrivals = [...orderableProducts]
-    .sort((a, b) => {
-      const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
-      const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
-      if (Number.isFinite(bTime) && Number.isFinite(aTime) && bTime !== aTime) {
-        return bTime - aTime;
-      }
-      return b.sortOrder - a.sortOrder;
-    })
-    .slice(0, 6);
 
-  const productById = new Map(orderableProducts.map((product) => [product.id, product]));
-  const rawPromoOffers: PromoOffer[] = data.promoOffers ?? SEED_PROMO_OFFERS;
-  const resolvedPromoCards = rawPromoOffers
-    .filter((offer) => offer.isActive)
-    .map((offer) => {
-      const product = productById.get(offer.productId);
-      return product ? { offer, product } : null;
-    })
-    .filter((entry): entry is { offer: PromoOffer; product: Product } => entry !== null);
+  const { popularProducts, newArrivals, resolvedPromoCards } = useMemo(() => {
+    const orderable = data.products.filter(isProductOrderable);
+    const featured = orderable.filter((product) => product.featured);
+    const popular = (featured.length ? featured : orderable).slice(0, 12);
+    const arrivals = [...orderable]
+      .sort((a, b) => {
+        const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+        const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+        if (Number.isFinite(bTime) && Number.isFinite(aTime) && bTime !== aTime) {
+          return bTime - aTime;
+        }
+        return b.sortOrder - a.sortOrder;
+      })
+      .slice(0, 6);
+
+    const byId = new Map(orderable.map((product) => [product.id, product]));
+    const rawOffers: PromoOffer[] = data.promoOffers ?? SEED_PROMO_OFFERS;
+    const promos = rawOffers
+      .filter((offer) => offer.isActive)
+      .map((offer) => {
+        const product = byId.get(offer.productId);
+        return product ? { offer, product } : null;
+      })
+      .filter((entry): entry is { offer: PromoOffer; product: Product } => entry !== null);
+
+    return {
+      popularProducts: popular,
+      newArrivals: arrivals,
+      resolvedPromoCards: promos,
+    };
+  }, [data.products, data.promoOffers]);
+
+  const hasExtraCategories = data.categories.length > DEFAULT_HOME_CATEGORIES_LIMIT;
 
   const benefits = [
     { icon: Truck, label: t("fastDelivery") },
@@ -103,33 +124,61 @@ function HomePage() {
               {t("categoriesAvailable")}
             </p>
           ) : (
-            <div className="-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 sm:pb-0 lg:grid-cols-5">
-              {data.categories.map((category) => {
-                const categoryName = localizeCategoryName(category.id, category.name, locale);
-                return (
-                  <Link
-                    key={category.id}
-                    to="/shop"
-                    search={{ category: category.id, q: undefined }}
-                    className="group flex w-20 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-border/60 bg-surface text-center transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-md sm:w-auto sm:rounded-2xl"
+            <>
+              <div className="-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 sm:pb-0 lg:grid-cols-5">
+                {data.categories.map((category, index) => {
+                  const categoryName = localizeCategoryName(category.id, category.name, locale);
+                  const hiddenOnDesktopCollapsed =
+                    !showAllCategories && index >= DEFAULT_HOME_CATEGORIES_LIMIT;
+                  return (
+                    <Link
+                      key={category.id}
+                      to="/shop"
+                      search={{ category: category.id, q: undefined }}
+                      className={`group flex w-20 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-border/60 bg-surface text-center transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-md sm:w-auto sm:rounded-2xl ${
+                        hiddenOnDesktopCollapsed ? "sm:hidden" : ""
+                      }`}
+                    >
+                      <div className="aspect-[5/4] w-full overflow-hidden bg-muted/40">
+                        <ProductImage
+                          src={resolveProductImage(category.image)}
+                          alt={categoryName}
+                          width={200}
+                          height={160}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                      </div>
+                      <span className="line-clamp-2 px-1.5 py-1.5 text-[10px] font-bold leading-tight text-foreground group-hover:text-primary sm:px-2.5 sm:py-2 sm:text-xs">
+                        {categoryName}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {hasExtraCategories && (
+                <div className="mt-3 hidden justify-center sm:flex">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCategories((prev) => !prev)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-white px-4 text-xs font-bold text-foreground shadow-2xs transition-colors hover:border-primary/40 hover:text-primary"
                   >
-                    <div className="aspect-[5/4] w-full overflow-hidden bg-muted/40">
-                      <ProductImage
-                        src={resolveProductImage(category.image)}
-                        alt={categoryName}
-                        width={200}
-                        height={160}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                      />
-                    </div>
-                    <span className="line-clamp-2 px-1.5 py-1.5 text-[10px] font-bold leading-tight text-foreground group-hover:text-primary sm:px-2.5 sm:py-2 sm:text-xs">
-                      {categoryName}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
+                    {showAllCategories ? (
+                      <>
+                        {t("showFewerCategories")}
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        {t("showAllCategories").replace("{count}", String(data.categories.length))}
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </section>
 

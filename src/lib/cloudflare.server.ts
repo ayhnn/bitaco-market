@@ -5,6 +5,7 @@ import {
   SEED_PROMO_OFFERS,
   SEED_SETTINGS,
 } from "@/lib/catalog-seed";
+import { PRUNED_DUPLICATE_PRODUCT_IDS } from "@/data/pruned-duplicate-ids";
 
 export interface D1Meta {
   changes?: number;
@@ -53,7 +54,18 @@ export interface R2ListResult {
   cursor?: string;
 }
 
+export interface R2HeadObject {
+  key: string;
+  size: number;
+  httpMetadata?: {
+    contentType?: string;
+    cacheControl?: string;
+  };
+  httpEtag?: string;
+}
+
 export interface R2Bucket {
+  head?(key: string): Promise<R2HeadObject | null>;
   get(key: string): Promise<R2ObjectBody | null>;
   put(
     key: string,
@@ -296,21 +308,40 @@ async function getLocalR2Bucket(): Promise<R2Bucket> {
         return resolved;
       };
 
+      const resolveMimeForKey = async (target: string, key: string) => {
+        let contentType = "application/octet-stream";
+        try {
+          const metaRaw = await fs.readFile(`${target}.meta.json`, "utf8");
+          const meta = JSON.parse(metaRaw) as { contentType?: string };
+          if (meta.contentType) return meta.contentType;
+        } catch {
+          if (key.endsWith(".webp")) contentType = "image/webp";
+          else if (key.endsWith(".png")) contentType = "image/png";
+          else if (key.endsWith(".jpg") || key.endsWith(".jpeg")) contentType = "image/jpeg";
+        }
+        return contentType;
+      };
+
       return {
+        async head(key: string): Promise<R2HeadObject | null> {
+          const target = resolveSafePath(key);
+          try {
+            const stat = await fs.stat(target);
+            const contentType = await resolveMimeForKey(target, key);
+            return {
+              key,
+              size: stat.size,
+              httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" },
+            };
+          } catch {
+            return null;
+          }
+        },
         async get(key: string): Promise<R2ObjectBody | null> {
           const target = resolveSafePath(key);
           try {
             const bytes = await fs.readFile(target);
-            let contentType = "application/octet-stream";
-            try {
-              const metaRaw = await fs.readFile(`${target}.meta.json`, "utf8");
-              const meta = JSON.parse(metaRaw) as { contentType?: string };
-              if (meta.contentType) contentType = meta.contentType;
-            } catch {
-              if (key.endsWith(".webp")) contentType = "image/webp";
-              else if (key.endsWith(".png")) contentType = "image/png";
-              else if (key.endsWith(".jpg") || key.endsWith(".jpeg")) contentType = "image/jpeg";
-            }
+            const contentType = await resolveMimeForKey(target, key);
             return {
               body: new Uint8Array(bytes),
               httpMetadata: { contentType, cacheControl: "public, max-age=31536000, immutable" },
@@ -477,6 +508,8 @@ const SCHEMA_STATEMENTS = [
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE INDEX IF NOT EXISTS promo_offers_order_idx ON promo_offers (sort_order, id)`,
+  `CREATE INDEX IF NOT EXISTS products_featured_order_idx ON products (featured, available, sort_order)`,
+  `CREATE INDEX IF NOT EXISTS categories_active_order_idx ON categories (is_active, sort_order)`,
   `CREATE TABLE IF NOT EXISTS order_stock_deductions (
     order_key TEXT PRIMARY KEY,
     order_code TEXT NOT NULL,
@@ -484,13 +517,32 @@ const SCHEMA_STATEMENTS = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE INDEX IF NOT EXISTS order_stock_deductions_created_at_idx ON order_stock_deductions (created_at)`,
+  `CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    order_code TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
+    phone_number TEXT NOT NULL,
+    delivery_address TEXT NOT NULL,
+    items_json TEXT NOT NULL,
+    items_count INTEGER NOT NULL DEFAULT 0,
+    subtotal_iqd INTEGER NOT NULL DEFAULT 0 CHECK (subtotal_iqd >= 0),
+    delivery_fee_iqd INTEGER CHECK (delivery_fee_iqd IS NULL OR delivery_fee_iqd >= 0),
+    total_iqd INTEGER NOT NULL DEFAULT 0 CHECK (total_iqd >= 0),
+    status TEXT NOT NULL DEFAULT 'pending',
+    source TEXT NOT NULL DEFAULT 'whatsapp',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at DESC)`,
   `CREATE TABLE IF NOT EXISTS seed_markers (
     key TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
 ];
 
-const DEMO_SEED_MARKER = "catalog-v3-27cats-no-variants";
+const DEMO_SEED_MARKER = "catalog-v4-deduped-26cats";
 const PRODUCT_INSERT_CHUNK_ROWS = 6; // 6 rows * 13 columns = 78 bound params (< SQLite 100-param D1 limit)
 const PRODUCT_IMAGE_UPDATE_CHUNK_ROWS = 25; // 25 rows * 3 bound params (WHEN id, THEN image, IN id) = 75 <= 100 D1 param limit
 const D1_BATCH_STATEMENT_LIMIT = 50;
@@ -635,6 +687,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           (SELECT COUNT(*) FROM hero_slides) AS hero_count,
           (SELECT COUNT(*) FROM promo_offers) AS promo_count,
           (SELECT COUNT(*) FROM order_stock_deductions) AS deductions_count,
+          (SELECT COUNT(*) FROM orders) AS orders_count,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS demo_seed_ok,
           (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
           (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
@@ -645,6 +698,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         hero_count: number;
         promo_count: number;
         deductions_count: number;
+        orders_count: number;
         demo_seed_ok: number | null;
         settings_ok: number | null;
         variants_ok: number | null;
@@ -656,6 +710,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       Number(probe.hero_count) > 0 &&
       Number(probe.promo_count) > 0 &&
       Number(probe.deductions_count) >= 0 &&
+      Number(probe.orders_count) >= 0 &&
       probe.demo_seed_ok === 1 &&
       probe.settings_ok !== null &&
       probe.variants_ok !== null
@@ -784,6 +839,19 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       .first<{ ok: number }>();
 
     if (!demoSeedMarker) {
+      const pruneStatements: D1PreparedStatement[] = [];
+      for (
+        let i = 0;
+        i < PRUNED_DUPLICATE_PRODUCT_IDS.length;
+        i += PRODUCT_IMAGE_UPDATE_CHUNK_ROWS
+      ) {
+        const slice = PRUNED_DUPLICATE_PRODUCT_IDS.slice(i, i + PRODUCT_IMAGE_UPDATE_CHUNK_ROWS);
+        const placeholders = slice.map(() => "?").join(", ");
+        pruneStatements.push(
+          db.prepare(`DELETE FROM products WHERE id IN (${placeholders})`).bind(...slice),
+        );
+      }
+
       const insertMissingStatements: D1PreparedStatement[] = [
         ...SEED_CATEGORIES.map((category) =>
           db
@@ -805,9 +873,27 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
               category.isActive ? 1 : 0,
             ),
         ),
+        // Remap any promo offers pointing at pruned produce IDs before deleting duplicates
+        db.prepare(
+          "UPDATE promo_offers SET product_id = 'fruit-pomegranates' WHERE product_id = 'kurdish-pomegranates'",
+        ),
+        db.prepare(
+          "UPDATE promo_offers SET product_id = 'fruit-red-apples' WHERE product_id = 'red-gala-apples'",
+        ),
+        db.prepare(
+          "UPDATE promo_offers SET product_id = 'veg-tomatoes' WHERE product_id = 'duhok-mountain-tomatoes'",
+        ),
+        db.prepare(
+          "UPDATE hero_slides SET cta_href = '/shop?category=vegetables' WHERE cta_href = '/shop?category=fresh-produce'",
+        ),
+        db.prepare(
+          "UPDATE products SET category_id = 'vegetables' WHERE category_id = 'fresh-produce'",
+        ),
         ...buildProductInsertStatements(db, SEED_PRODUCTS),
         ...buildSeedCategoryReassignmentStatements(db),
         ...buildLezzooR2ImageMigrationStatements(db),
+        ...pruneStatements,
+        db.prepare("DELETE FROM categories WHERE id = 'fresh-produce'"),
       ];
       insertMissingStatements.push(
         db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),

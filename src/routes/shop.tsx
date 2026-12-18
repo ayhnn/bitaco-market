@@ -206,8 +206,7 @@ function ShopPage() {
                   onClick={() => void productsQuery.fetchNextPage()}
                   className="min-h-10 rounded-full px-6 font-semibold"
                 >
-                  {t("showMoreProducts")} (
-                  {Math.max(0, totalProducts - filteredProducts.length)})
+                  {t("showMoreProducts")} ({Math.max(0, totalProducts - filteredProducts.length)})
                 </Button>
               </div>
             )}

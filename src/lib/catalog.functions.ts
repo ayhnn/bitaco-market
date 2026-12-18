@@ -24,6 +24,8 @@ import { getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
 import { signImagePaths } from "@/lib/images.server";
 import { deductOrderStockSchema } from "@/lib/stock-deduction";
 import { deductOrderStockInDb, type DeductOrderStockResult } from "@/lib/stock-deduction.server";
+import { recordCustomerOrderSchema } from "@/lib/orders";
+import { recordOrderInDb } from "@/lib/orders.server";
 
 interface D1CategoryRow {
   id: string;
@@ -364,14 +366,17 @@ export const getShopProducts = createServerFn({ method: "POST" })
         productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
       );
       const total = Number(countRow?.total ?? 0);
-      const nextOffset = data.offset + products.length < total ? data.offset + products.length : null;
+      const nextOffset =
+        data.offset + products.length < total ? data.offset + products.length : null;
       return { products, total, nextOffset };
     } catch (error) {
       console.error("[Cloudflare D1] Shop product page failed", error);
       const filtered = SEED_PRODUCTS.filter((product) => {
         if (data.categoryId && product.categoryId !== data.categoryId) return false;
         const query = data.query.toLocaleLowerCase();
-        return !query || product.name.toLocaleLowerCase().includes(query) || product.id.includes(query);
+        return (
+          !query || product.name.toLocaleLowerCase().includes(query) || product.id.includes(query)
+        );
       });
       const sorted = [...filtered].sort((a, b) =>
         data.sortBy === "price-asc"
@@ -384,7 +389,8 @@ export const getShopProducts = createServerFn({ method: "POST" })
       return {
         products,
         total: sorted.length,
-        nextOffset: data.offset + products.length < sorted.length ? data.offset + products.length : null,
+        nextOffset:
+          data.offset + products.length < sorted.length ? data.offset + products.length : null,
       };
     }
   });
@@ -442,4 +448,23 @@ export const deductOrderStock = createServerFn({ method: "POST" })
 
     const db = await getD1();
     return deductOrderStockInDb(db, data);
+  });
+
+export const recordCustomerOrder = createServerFn({ method: "POST" })
+  .inputValidator((input) => recordCustomerOrderSchema.parse(input))
+  .handler(async ({ data }) => {
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      return { ok: true, orderId: data.id, totalIqd: 0 };
+    }
+    const db = await getD1();
+    return recordOrderInDb(db, {
+      id: data.id,
+      orderCode: data.orderCode,
+      customerName: data.customerName,
+      phoneNumber: data.phoneNumber,
+      deliveryAddress: data.deliveryAddress,
+      items: data.items,
+      source: "whatsapp",
+      status: "pending",
+    });
   });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, CloudUpload, Pause, Play, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CloudUpload, Pause, Play, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { resolveProductImage } from "@/data/products";
@@ -83,62 +83,73 @@ export function R2ImageSync({
       setProgressDone(0);
       setProgressFailed(0);
 
-      // 1. Transfer any local: bundled images from browser -> POST /api/admin/upload -> R2 + D1.
-      for (const localItem of initial.localItems) {
+      // 1. Transfer any local: bundled images in bounded concurrency=3 batches.
+      const LOCAL_CONCURRENCY = 3;
+      const localQueue = [...initial.localItems];
+      for (let i = 0; i < localQueue.length; i += LOCAL_CONCURRENCY) {
         if (cancelRequestedRef.current) break;
-        try {
-          const assetUrl = resolveProductImage(localItem.image);
-          const response = await fetch(assetUrl);
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-          const blob = await response.blob();
-          const folder =
-            localItem.kind === "category"
-              ? "categories"
-              : localItem.kind === "hero"
-                ? "banners"
-                : "products";
-          const uploaded = await uploadAdminImage({
-            blob,
-            folder,
-            filename: sanitizeFilenameBase(localItem.id),
-          });
-          await updateCatalogImagePath({
-            data: {
-              kind: localItem.kind,
-              id: localItem.id,
-              image: uploaded.key,
-            },
-          });
-          uploadedCount += 1;
-        } catch (error) {
-          console.error("Could not transfer local asset to R2", { localItem, error });
-          failedCount += 1;
-        }
+        const slice = localQueue.slice(i, i + LOCAL_CONCURRENCY);
+        await Promise.all(
+          slice.map(async (localItem) => {
+            if (cancelRequestedRef.current) return;
+            try {
+              const assetUrl = resolveProductImage(localItem.image);
+              const response = await fetch(assetUrl);
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+              }
+              const blob = await response.blob();
+              const folder =
+                localItem.kind === "category"
+                  ? "categories"
+                  : localItem.kind === "hero"
+                    ? "banners"
+                    : "products";
+              const uploaded = await uploadAdminImage({
+                blob,
+                folder,
+                filename: sanitizeFilenameBase(localItem.id),
+              });
+              await updateCatalogImagePath({
+                data: {
+                  kind: localItem.kind,
+                  id: localItem.id,
+                  image: uploaded.key,
+                },
+              });
+              uploadedCount += 1;
+            } catch (error) {
+              console.error("Could not transfer local asset to R2", { localItem, error });
+              failedCount += 1;
+            }
+          }),
+        );
         setProgressDone(uploadedCount + failedCount);
         setProgressFailed(failedCount);
       }
 
-      // 2. Mirror remote & Lezzoo catalog URLs in short, resumable cursor batches.
-      let cursor = 0;
+      // 2. Mirror remaining remote & Lezzoo catalog URLs without cursor drift or stream leaks.
+      const skipKeys = new Set<string>();
       while (!cancelRequestedRef.current) {
         const result = await syncR2ImageBatch({
           data: {
-            limit: 3,
-            cursor,
+            limit: 4,
+            skipKeys: Array.from(skipKeys),
           },
         });
+
+        for (const failedKey of result.failedKeys) {
+          skipKeys.add(failedKey);
+        }
 
         uploadedCount += result.uploaded;
         failedCount += result.failed;
         setProgressDone(uploadedCount + failedCount);
         setProgressFailed(failedCount);
 
-        if (result.nextCursor === null || result.processed === 0) {
+        if (result.remaining === 0 || result.processed === 0) {
           break;
         }
-        cursor = result.nextCursor;
       }
 
       const finalStatus = await getR2SyncStatus();
@@ -168,19 +179,20 @@ export function R2ImageSync({
     progressTotal > 0 ? Math.min(100, Math.round((progressDone / progressTotal) * 100)) : 0;
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-            <CloudUpload className="h-4 w-4 text-primary" />
+          <h2 className="flex items-center gap-2 text-base font-bold text-foreground sm:text-lg">
+            <CloudUpload className="h-4 w-4 shrink-0 text-primary" />
             {ta("r2SyncTitle")}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{ta("r2SyncSubtitle")}</p>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{ta("r2SyncSubtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
+            className="min-h-11 flex-1 sm:flex-initial"
             disabled={disabled || checking || running}
             onClick={() => void loadStatus()}
           >
@@ -188,13 +200,19 @@ export function R2ImageSync({
             {checking ? ta("r2SyncChecking") : ta("r2SyncCheckStatus")}
           </Button>
           {running ? (
-            <Button type="button" variant="secondary" onClick={handlePause}>
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11 flex-1 sm:flex-initial"
+              onClick={handlePause}
+            >
               <Pause className="h-4 w-4" />
               {ta("r2SyncPause")}
             </Button>
           ) : (
             <Button
               type="button"
+              className="min-h-11 flex-1 sm:flex-initial"
               disabled={disabled || checking || previewReadOnly || pendingTotal === 0}
               onClick={() => void handleStartSync()}
             >
@@ -218,7 +236,7 @@ export function R2ImageSync({
             })}
           </p>
 
-          {running && progressTotal > 0 && (
+          {(running || progressDone > 0) && progressTotal > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-medium text-foreground">
                 <span>
@@ -236,6 +254,18 @@ export function R2ImageSync({
                   style={{ width: `${percent}%` }}
                 />
               </div>
+            </div>
+          )}
+
+          {!running && progressFailed > 0 && (
+            <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>
+                {ta("r2SyncCompleted", {
+                  uploaded: Math.max(0, progressDone - progressFailed),
+                  failed: progressFailed,
+                })}
+              </span>
             </div>
           )}
 

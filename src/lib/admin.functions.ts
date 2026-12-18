@@ -32,6 +32,8 @@ import {
   sanitizeImageObjectKey,
 } from "@/lib/cloudflare.server";
 import { ALLOWED_IMAGE_MIME_TYPES, detectImageMimeType } from "@/lib/image-validation";
+import { createManualOrderSchema, updateOrderStatusSchema, type StoreOrder } from "@/lib/orders";
+import { listOrdersFromDb, recordOrderInDb } from "@/lib/orders.server";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/whatsapp";
 
 const slugSchema = z
@@ -1169,8 +1171,8 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        limit: z.number().int().min(1).max(4).default(3),
-        cursor: z.number().int().min(0).max(100_000).default(0),
+        limit: z.number().int().min(1).max(6).default(4),
+        skipKeys: z.array(z.string().max(300)).max(2000).default([]),
       })
       .parse(input),
   )
@@ -1181,59 +1183,25 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
     }
 
     const [db, bucket] = await Promise.all([getD1(), getR2()]);
-    const rowsRes = await db
-      .prepare(
-        `SELECT kind, id, name, image
-         FROM (
-           SELECT 'product' AS kind, id, name, image FROM products
-             WHERE image != '' AND image NOT LIKE 'local:%'
-           UNION ALL
-           SELECT 'category' AS kind, id, name, image FROM categories
-             WHERE image != '' AND image NOT LIKE 'local:%'
-           UNION ALL
-           SELECT 'hero' AS kind, id, title_top AS name, image FROM hero_slides
-             WHERE image != '' AND image NOT LIKE 'local:%'
-         )
-         ORDER BY kind ASC, id ASC
-         LIMIT ? OFFSET ?`,
-      )
-      .bind(data.limit, data.cursor)
-      .all<{ kind: CatalogImageTargetKind; id: string; name: string; image: string }>();
+    const skipSet = new Set(data.skipKeys);
+    const state = await collectR2SyncState(db, bucket, skipSet);
+    const batch = state.remoteCandidates.slice(0, data.limit);
 
-    const rows = rowsRes.results;
     const failedKeys: string[] = [];
     let uploaded = 0;
     let failed = 0;
 
-    // Keep each invocation small. Network waits do not count toward Worker CPU time.
-    for (const row of rows) {
-      const image = row.image.trim();
-      let targetKey: string | null = null;
-      let sourceUrl: string | null = null;
-      let needsDbUpdate = false;
-
-      if (image.startsWith("https://")) {
-        const folder =
-          row.kind === "category" ? "categories" : row.kind === "hero" ? "banners" : "products";
-        const safeId = row.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
-        targetKey = sanitizeImageObjectKey(
-          `${folder}/${safeId}.${getExtFromRemoteImageUrl(image)}`,
-        );
-        sourceUrl = image;
-        needsDbUpdate = true;
-      } else {
-        const existingKey = extractR2KeyFromImageRef(image);
-        if (!existingKey) continue;
-        targetKey = existingKey;
-        sourceUrl = getLezzooSourceUrlByR2Key(existingKey);
-        if (!sourceUrl) continue;
-      }
-
+    for (const candidate of batch) {
+      let finalKey = candidate.targetKey;
       try {
-        const alreadyStored = await bucket.get(targetKey);
-        if (!alreadyStored) {
-          if (!sourceUrl) continue;
-          const response = await fetch(sourceUrl, {
+        // Check existence via lightweight head() or prior R2 list without opening R2 body streams.
+        let existsInR2 = state.existingR2Keys.has(finalKey);
+        if (!existsInR2 && typeof bucket.head === "function") {
+          existsInR2 = (await bucket.head(finalKey)) !== null;
+        }
+
+        if (!existsInR2) {
+          const response = await fetch(candidate.sourceUrl, {
             headers: { Accept: "image/webp,image/jpeg,image/png,image/*;q=0.8" },
             signal: AbortSignal.timeout(8_000),
           });
@@ -1251,12 +1219,13 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
           }
 
           const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
-          if (needsDbUpdate) {
-            const baseWithoutExt = targetKey.slice(0, targetKey.lastIndexOf("."));
-            targetKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
+          if (candidate.needsDbUpdate) {
+            const dotIdx = finalKey.lastIndexOf(".");
+            const baseWithoutExt = dotIdx > 0 ? finalKey.slice(0, dotIdx) : finalKey;
+            finalKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
           }
 
-          await bucket.put(targetKey, bytes, {
+          await bucket.put(finalKey, bytes, {
             httpMetadata: {
               contentType: detectedMime,
               cacheControl: "public, max-age=31536000, immutable",
@@ -1265,29 +1234,32 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
           uploaded += 1;
         }
 
-        if (needsDbUpdate) {
+        if (candidate.needsDbUpdate) {
           const table =
-            row.kind === "category" ? "categories" : row.kind === "hero" ? "hero_slides" : "products";
+            candidate.kind === "category"
+              ? "categories"
+              : candidate.kind === "hero"
+                ? "hero_slides"
+                : "products";
           await db
             .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
-            .bind(targetKey, row.id)
+            .bind(finalKey, candidate.id)
             .run();
         }
       } catch (error) {
-        console.warn("R2 image sync failed", { id: row.id, targetKey, error });
+        console.warn("R2 image sync failed", { id: candidate.id, targetKey: finalKey, error });
         failed += 1;
-        failedKeys.push(targetKey);
+        failedKeys.push(candidate.targetKey);
       }
     }
 
-    const nextCursor = rows.length === data.limit ? data.cursor + rows.length : null;
+    const remaining = Math.max(0, state.remoteCandidates.length - batch.length);
     return {
-      processed: rows.length,
+      processed: batch.length,
       uploaded,
       failed,
       failedKeys,
-      remaining: nextCursor === null ? 0 : 1,
-      nextCursor,
+      remaining,
     };
   });
 
@@ -1639,5 +1611,144 @@ export const clearBulkDiscounts = createServerFn({ method: "POST" })
         .run();
     }
 
+    return { ok: true };
+  });
+
+export const reorderCategories = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        orderedIds: z.array(slugSchema).min(1).max(200),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const statements = data.orderedIds.map((id, index) =>
+      db
+        .prepare("UPDATE categories SET sort_order = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind((index + 1) * 10, id),
+    );
+    await runBatchInChunks(db, statements, 50);
+    return { ok: true };
+  });
+
+export const quickToggleCategoryActive = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        id: slugSchema,
+        isActive: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    await db
+      .prepare("UPDATE categories SET is_active = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(data.isActive ? 1 : 0, data.id)
+      .run();
+    return { ok: true };
+  });
+
+export const reorderFeaturedProducts = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        orderedIds: z.array(slugSchema).max(100),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const statements = data.orderedIds.map((id, index) =>
+      db
+        .prepare(
+          "UPDATE products SET featured = 1, sort_order = ?, updated_at = datetime('now') WHERE id = ?",
+        )
+        .bind(index + 1, id),
+    );
+    if (statements.length > 0) {
+      await runBatchInChunks(db, statements, 50);
+    }
+    return { ok: true };
+  });
+
+export const getAdminOrders = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        limit: z.number().int().min(1).max(500).default(250),
+      })
+      .optional()
+      .transform((v) => v ?? { limit: 250 }),
+  )
+  .handler(async ({ data }): Promise<{ orders: StoreOrder[] }> => {
+    await requireAdminSession();
+    const db = await getD1();
+    const orders = await listOrdersFromDb(db, data.limit);
+    return { orders };
+  });
+
+export const createManualOrder = createServerFn({ method: "POST" })
+  .inputValidator((input) => createManualOrderSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      throw new Error("Preview is read-only. Orders cannot be modified.");
+    }
+    const db = await getD1();
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const id = `ORD-${code}-${Date.now().toString(36)}`;
+    return recordOrderInDb(db, {
+      id,
+      orderCode: code,
+      customerName: data.customerName,
+      phoneNumber: data.phoneNumber,
+      deliveryAddress: data.deliveryAddress,
+      items: data.items,
+      source: "manual",
+      status: data.status,
+      overrideDeliveryFeeIqd: data.deliveryFeeIqd,
+      notes: data.notes,
+    });
+  });
+
+export const updateOrderStatus = createServerFn({ method: "POST" })
+  .inputValidator((input) => updateOrderStatusSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      throw new Error("Preview is read-only. Orders cannot be modified.");
+    }
+    const db = await getD1();
+    if (data.notes !== undefined) {
+      await db
+        .prepare(
+          "UPDATE orders SET status = ?, notes = ?, updated_at = datetime('now') WHERE id = ?",
+        )
+        .bind(data.status, data.notes, data.id)
+        .run();
+    } else {
+      await db
+        .prepare("UPDATE orders SET status = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind(data.status, data.id)
+        .run();
+    }
+    return { ok: true };
+  });
+
+export const deleteOrder = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().trim().min(2).max(140) }).parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      throw new Error("Preview is read-only. Orders cannot be deleted.");
+    }
+    const db = await getD1();
+    await db.prepare("DELETE FROM orders WHERE id = ?").bind(data.id).run();
     return { ok: true };
   });

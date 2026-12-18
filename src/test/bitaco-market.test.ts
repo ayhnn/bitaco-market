@@ -50,13 +50,14 @@ import {
 } from "@/lib/whatsapp";
 import { computeDeductedProductStock } from "@/lib/stock-deduction";
 import { deductOrderStockInDb } from "@/lib/stock-deduction.server";
+import { listOrdersFromDb, recordOrderInDb } from "@/lib/orders.server";
 
 const product: Product = {
-  id: "duhok-mountain-tomatoes",
+  id: "veg-tomatoes",
   name: "Duhok Mountain Tomatoes",
   unit: "1 kg",
-  categoryId: "fresh-produce",
-  category: "Fresh Produce",
+  categoryId: "vegetables",
+  category: "Vegetables",
   priceIqd: 1500,
   description: "Fresh tomatoes.",
   image: "local:prod-tomatoes.jpg",
@@ -190,13 +191,26 @@ describe("Bitaco Market storefront rules", () => {
     expect(valid.success).toBe(true);
   });
 
-  it("provides 2,617 standalone grocery products across 27 categories without pack variants", async () => {
-    expect(SEED_CATEGORIES.length).toBe(27);
-    expect(SEED_PRODUCTS.length).toBe(2617);
+  it("provides 2,471 deduplicated grocery products across 26 categories without pack variants", async () => {
+    expect(SEED_CATEGORIES.length).toBe(26);
+    expect(SEED_PRODUCTS.length).toBe(2471);
 
+    const seenKeys = new Set<string>();
     const categoryIds = new Set(SEED_CATEGORIES.map((c) => c.id));
+    expect(categoryIds.has("fresh-produce")).toBe(false);
+
     for (const item of SEED_PRODUCTS) {
       expect(categoryIds.has(item.categoryId)).toBe(true);
+      const tokenKey = `${item.name
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .trim()
+        .split(/\s+/)
+        .sort()
+        .join(" ")}|${item.unit.trim().toLowerCase()}`;
+      expect(seenKeys.has(tokenKey)).toBe(false);
+      seenKeys.add(tokenKey);
+
       expect(item.variants?.length ?? 0).toBe(0);
       expect(item.priceIqd).toBeGreaterThan(0);
       expect(item.stockQuantity).not.toBeNull();
@@ -230,7 +244,7 @@ describe("Bitaco Market storefront rules", () => {
         "SELECT COUNT(*) as total FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)",
       )
       .first<{ total: number }>();
-    expect(Number(countRow?.total)).toBe(2617);
+    expect(Number(countRow?.total)).toBe(2471);
 
     const chipsRow = await db
       .prepare("SELECT category_id FROM products WHERE id = 'doritos-taco-21g'")
@@ -355,7 +369,7 @@ describe("Bitaco Market storefront rules", () => {
       titleAccent: "Harvest Box",
       subtitle: "Delivered cold across Duhok.",
       ctaLabel: "Shop Produce",
-      ctaHref: "/shop?category=fresh-produce",
+      ctaHref: "/shop?category=vegetables",
       image: "local:hero-basket.jpg",
       accentColor: "lime",
       overlayStrength: "medium",
@@ -402,7 +416,7 @@ describe("Bitaco Market storefront rules", () => {
     const validOffer = promoOfferInputSchema.safeParse({
       id: "fresh-picks-tomatoes",
       eyebrow: "Weekend Offer",
-      productId: "duhok-mountain-tomatoes",
+      productId: "veg-tomatoes",
       customTitle: "",
       ctaLabel: "Shop now",
       accentColor: "amber",
@@ -414,7 +428,7 @@ describe("Bitaco Market storefront rules", () => {
     const invalidOffer = promoOfferInputSchema.safeParse({
       id: "Invalid ID!",
       eyebrow: "Fresh picks",
-      productId: "duhok-mountain-tomatoes",
+      productId: "veg-tomatoes",
       customTitle: "",
       ctaLabel: "Shop now",
       accentColor: "lime",
@@ -427,7 +441,7 @@ describe("Bitaco Market storefront rules", () => {
   it("validates single-product discounts, bulk campaigns, and quick flag updates", () => {
     expect(
       productDiscountInputSchema.safeParse({
-        id: "duhok-mountain-tomatoes",
+        id: "veg-tomatoes",
         priceIqd: 1200,
         originalPriceIqd: 1500,
       }).success,
@@ -435,7 +449,7 @@ describe("Bitaco Market storefront rules", () => {
 
     expect(
       productDiscountInputSchema.safeParse({
-        id: "duhok-mountain-tomatoes",
+        id: "veg-tomatoes",
         priceIqd: 2000,
         originalPriceIqd: 1500,
       }).success,
@@ -444,7 +458,7 @@ describe("Bitaco Market storefront rules", () => {
     expect(
       bulkDiscountInputSchema.safeParse({
         scope: "category",
-        categoryId: "fresh-produce",
+        categoryId: "vegetables",
         discountPercent: 20,
         roundStepIqd: "250",
       }).success,
@@ -461,14 +475,14 @@ describe("Bitaco Market storefront rules", () => {
     expect(
       clearBulkDiscountsInputSchema.safeParse({
         scope: "category",
-        categoryId: "fresh-produce",
+        categoryId: "vegetables",
         restoreOriginalPrice: true,
       }).success,
     ).toBe(true);
 
     expect(
       quickUpdateProductFlagsSchema.safeParse({
-        id: "duhok-mountain-tomatoes",
+        id: "veg-tomatoes",
         featured: true,
         available: false,
       }).success,
@@ -551,7 +565,7 @@ describe("Bitaco Market storefront rules", () => {
       bulkQuickUpdateProductsSchema.safeParse({
         items: [
           {
-            id: "duhok-mountain-tomatoes",
+            id: "veg-tomatoes",
             categoryId: "vegetables",
             priceIqd: 1250,
             originalPriceIqd: 1500,
@@ -568,7 +582,7 @@ describe("Bitaco Market storefront rules", () => {
       bulkQuickUpdateProductsSchema.safeParse({
         items: [
           {
-            id: "duhok-mountain-tomatoes",
+            id: "veg-tomatoes",
             priceIqd: 2000,
             originalPriceIqd: 1500,
             stockQuantity: 18,
@@ -582,7 +596,7 @@ describe("Bitaco Market storefront rules", () => {
 
     expect(
       bulkManageProductsSchema.safeParse({
-        ids: ["duhok-mountain-tomatoes", "pringles-salt-vinegar-40g"],
+        ids: ["veg-tomatoes", "pringles-salt-vinegar-40g"],
         action: "set-category",
         categoryId: "vegetables",
       }).success,
@@ -612,25 +626,28 @@ describe("Bitaco Market storefront rules", () => {
 
     const bucket = await getR2();
     expect(typeof bucket.list).toBe("function");
+    expect(typeof bucket.head).toBe("function");
     const listed = await bucket.list!({ limit: 50 });
     expect(Array.isArray(listed.objects)).toBe(true);
+    const missingHead = await bucket.head!("products/definitely-missing-check.webp");
+    expect(missingHead).toBeNull();
   });
 
   it("computes stock deductions for standard, variant, unlimited, and zero-clamped products", () => {
     const simple = computeDeductedProductStock({ stockQuantity: 5, variantsJson: "[]" }, [
-      { productId: "duhok-mountain-tomatoes", quantity: 3 },
+      { productId: "veg-tomatoes", quantity: 3 },
     ]);
     expect(simple.changed).toBe(true);
     expect(simple.stockQuantity).toBe(2);
 
     const clamped = computeDeductedProductStock({ stockQuantity: 2, variantsJson: "[]" }, [
-      { productId: "duhok-mountain-tomatoes", quantity: 5 },
+      { productId: "veg-tomatoes", quantity: 5 },
     ]);
     expect(clamped.changed).toBe(true);
     expect(clamped.stockQuantity).toBe(0);
 
     const unlimited = computeDeductedProductStock({ stockQuantity: null, variantsJson: "[]" }, [
-      { productId: "duhok-mountain-tomatoes", quantity: 4 },
+      { productId: "veg-tomatoes", quantity: 4 },
     ]);
     expect(unlimited.changed).toBe(false);
     expect(unlimited.stockQuantity).toBeNull();
@@ -656,7 +673,7 @@ describe("Bitaco Market storefront rules", () => {
 
   it("deducts order stock in D1 idempotently when WhatsApp opens", async () => {
     const db = await getD1();
-    const targetId = "duhok-mountain-tomatoes";
+    const targetId = "veg-tomatoes";
     const before = await db
       .prepare("SELECT stock_quantity, variants_json FROM products WHERE id = ?")
       .bind(targetId)
@@ -705,6 +722,39 @@ describe("Bitaco Market storefront rules", () => {
         .prepare("DELETE FROM order_stock_deductions WHERE order_key = ?")
         .bind(orderKey)
         .run();
+    }
+  });
+
+  it("persists orders in D1 using server-authoritative prices", async () => {
+    const db = await getD1();
+    const orderId = `ORD-TEST-${Date.now()}`;
+    try {
+      const targetRow = await db
+        .prepare("SELECT price_iqd FROM products WHERE id = 'veg-tomatoes'")
+        .first<{ price_iqd: number }>();
+      expect(targetRow).not.toBeNull();
+      const realPrice = Number(targetRow!.price_iqd);
+
+      const saved = await recordOrderInDb(db, {
+        id: orderId,
+        orderCode: "7788",
+        customerName: "Dara Kurdi",
+        phoneNumber: "0750 111 2233",
+        deliveryAddress: "Malta, Duhok",
+        items: [{ productId: "veg-tomatoes", quantity: 2 }],
+        source: "whatsapp",
+        status: "pending",
+      });
+      expect(saved.ok).toBe(true);
+      expect(saved.orderId).toBe(orderId);
+
+      const listed = await listOrdersFromDb(db, 20);
+      const persisted = listed.find((order) => order.id === orderId);
+      expect(persisted).toBeDefined();
+      expect(persisted?.subtotalIqd).toBe(realPrice * 2);
+      expect(persisted?.items[0]?.priceIqd).toBe(realPrice);
+    } finally {
+      await db.prepare("DELETE FROM orders WHERE id = ?").bind(orderId).run();
     }
   });
 });

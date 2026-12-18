@@ -35,7 +35,9 @@ function FavoritesPage() {
         }
       }
       const byId = new Map(products.map((product) => [product.id, product]));
-      return favoriteIds.map((id) => byId.get(id)).filter((product): product is Product => Boolean(product));
+      return favoriteIds
+        .map((id) => byId.get(id))
+        .filter((product): product is Product => Boolean(product));
     },
     enabled: favoriteIds.length > 0,
     staleTime: 30_000,

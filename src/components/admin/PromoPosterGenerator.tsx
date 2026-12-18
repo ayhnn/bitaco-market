@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Download, ImageIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Download, ImageIcon, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatIqd, resolveProductImage, type Product } from "@/data/products";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import { localizeProductName, useI18n } from "@/lib/i18n";
@@ -22,8 +23,26 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
   const { locale, ta } = useAdminI18n();
   const { t } = useI18n();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  const visibleProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const available = products.filter((product) => product.available);
+    const filtered = q
+      ? available.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            localizeProductName(p.id, p.name, locale).toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q),
+        )
+      : available;
+    const selectedSet = new Set(selectedIds);
+    const pinned = available.filter((p) => selectedSet.has(p.id));
+    const rest = filtered.filter((p) => !selectedSet.has(p.id)).slice(0, 80);
+    return [...pinned, ...rest];
+  }, [products, searchQuery, locale, selectedIds]);
 
   const toggleProduct = (id: string) => {
     setSelectedIds((current) =>
@@ -158,29 +177,39 @@ export function PromoPosterGenerator({ products }: { products: Product[] }) {
         </div>
       </div>
 
-      <div className="mt-4 grid max-h-64 gap-1 overflow-y-auto sm:grid-cols-2">
-        {products
-          .filter((product) => product.available)
-          .map((product) => (
-            <label
-              key={product.id}
-              className="flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-muted"
-            >
-              <input
-                type="checkbox"
-                checked={selectedIds.includes(product.id)}
-                onChange={() => toggleProduct(product.id)}
-                disabled={!selectedIds.includes(product.id) && selectedIds.length === 4}
-                className="h-4 w-4 accent-primary"
-              />
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                {localizeProductName(product.id, product.name, locale)}
-              </span>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
-              </span>
-            </label>
-          ))}
+      <div className="relative mt-4">
+        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder={ta("searchPlaceholder")}
+          aria-label={ta("searchLabel")}
+          className="h-9 ps-9 text-sm"
+        />
+      </div>
+
+      <div className="mt-2.5 grid max-h-60 gap-1 overflow-y-auto sm:grid-cols-2">
+        {visibleProducts.map((product) => (
+          <label
+            key={product.id}
+            className="flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-muted"
+          >
+            <input
+              type="checkbox"
+              checked={selectedIds.includes(product.id)}
+              onChange={() => toggleProduct(product.id)}
+              disabled={!selectedIds.includes(product.id) && selectedIds.length === 4}
+              className="h-4 w-4 accent-primary"
+            />
+            <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+              {localizeProductName(product.id, product.name, locale)}
+            </span>
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+              {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
+            </span>
+          </label>
+        ))}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

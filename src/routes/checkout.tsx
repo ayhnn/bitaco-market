@@ -27,7 +27,11 @@ import {
   getCartLineKey,
   useCart,
 } from "@/lib/cart";
-import { deductOrderStock, getCheckoutProducts } from "@/lib/catalog.functions";
+import {
+  deductOrderStock,
+  getCheckoutProducts,
+  recordCustomerOrder,
+} from "@/lib/catalog.functions";
 import { useStorefront } from "@/lib/catalog";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/checkout-schema";
@@ -190,9 +194,25 @@ function CheckoutPage() {
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      setConfirmedOrderKey(`${snapshot.code}-${uniqueSuffix}`);
+      const orderId = `${snapshot.code}-${uniqueSuffix}`;
+      setConfirmedOrderKey(orderId);
       setWhatsappOpened(false);
       setConfirmedOrder(snapshot);
+
+      void recordCustomerOrder({
+        data: {
+          id: orderId,
+          orderCode: snapshot.code,
+          customerName: snapshot.customer.customerName,
+          phoneNumber: snapshot.customer.phoneNumber,
+          deliveryAddress: snapshot.customer.deliveryAddress,
+          items: snapshot.items.map((item) => ({
+            productId: item.product.id,
+            ...(item.variantId ? { variantId: item.variantId } : {}),
+            quantity: item.quantity,
+          })),
+        },
+      }).catch(() => undefined);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("checkoutCheckFailed"));
     } finally {

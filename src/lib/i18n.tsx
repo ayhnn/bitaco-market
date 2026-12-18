@@ -254,6 +254,8 @@ const translations = {
     backOnline: "Back online",
     close: "Close",
     showMoreProducts: "Show more products",
+    showAllCategories: "Show all categories ({count})",
+    showFewerCategories: "Show fewer categories",
   },
   ku: {
     market: "بازاڕی بیتاکۆ",
@@ -482,6 +484,8 @@ const translations = {
     backOnline: "پەیوەندی گەڕایەوە",
     close: "داخستن",
     showMoreProducts: "بینینی بەرهەمی زیاتر",
+    showAllCategories: "بینینی هەموو پۆلەکان ({count})",
+    showFewerCategories: "کەمتر پیشان بدە",
   },
   ar: {
     market: "سوق بيتاكو",
@@ -706,6 +710,8 @@ const translations = {
     backOnline: "تمت استعادة الاتصال",
     close: "إغلاق",
     showMoreProducts: "عرض المزيد من المنتجات",
+    showAllCategories: "عرض جميع الفئات ({count})",
+    showFewerCategories: "عرض فئات أقل",
   },
 } as const;
 
@@ -716,10 +722,6 @@ const CATEGORY_TEXT: Record<
   string,
   Partial<Record<Locale, { name: string; description: string }>>
 > = {
-  "fresh-produce": {
-    ku: { name: "میوە و سەوزەی تازە", description: "میوە و سەوزەی وەرزی کە ڕۆژانە لێ دەکرێتەوە" },
-    ar: { name: "خضار وفواكه طازجة", description: "خضار وفواكه موسمية طازجة تُنتقى يوميًا" },
-  },
   "pantry-grains": {
     ku: {
       name: "برنج، پاستا و دانەوێڵە",
@@ -772,41 +774,6 @@ const PRODUCT_TEXT: Record<
   string,
   Partial<Record<Locale, { name: string; description: string }>>
 > = {
-  "duhok-mountain-tomatoes": {
-    ku: {
-      name: "تەماتەی چیای دھۆک",
-      description: "تەماتەی سوور و شیرینی سروشتی بۆ زەڵاتە و شۆربای ڕۆژانە.",
-    },
-    ar: { name: "طماطم جبال دهوك", description: "طماطم ناضجة طازجة ولذيذة للسلطات والطبخ اليومي." },
-  },
-  "kurdish-pomegranates": {
-    ku: { name: "هەناری کوردی", description: "هەناری سووری وەرزی پڕ لە دەنکی شیرین و ترش." },
-    ar: {
-      name: "رمان كردي طازج",
-      description: "رمان موسمي أحمر غني بالحبات العصيرية الحلوة والحامضة.",
-    },
-  },
-  "crisp-green-cucumbers": {
-    ku: {
-      name: "خەیاری سەوزی تازە",
-      description: "خەیاری تەنک و تازە گونجاوە بۆ زەڵاتە و ماست و خەیار.",
-    },
-    ar: { name: "خيار أخضر مقرمش", description: "خيار طازج رفيع القشرة مثالي للسلطات واللبن." },
-  },
-  "red-gala-apples": {
-    ku: { name: "سێوی سووری گاڵا", description: "سێوی سووری شیرین و تازە بۆ خواردنی ڕۆژانە." },
-    ar: { name: "تفاح أحمر غالا", description: "تفاح أحمر حلو ومقرمش مغسول ومعبأ بعناية." },
-  },
-  "fresh-romaine-lettuce": {
-    ku: {
-      name: "کاهووی سەوزی تازە",
-      description: "کاهووی سەوزی تازە بۆ زەڵاتە و خواردنی تەندروست.",
-    },
-    ar: {
-      name: "خس روماني طازج",
-      description: "أوراق خس خضراء طازجة ومقرمشة للسلطات والسندويشات.",
-    },
-  },
   "fresh-salad-veggie-box": {
     ku: {
       name: "سەبەتەی سەوزەی زەڵاتە",
