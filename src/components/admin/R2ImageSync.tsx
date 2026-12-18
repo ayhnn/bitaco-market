@@ -68,6 +68,7 @@ export function R2ImageSync({
 
     let uploadedCount = 0;
     let failedCount = 0;
+    let processedCount = 0;
 
     try {
       const initial = await getR2SyncStatus();
@@ -94,9 +95,31 @@ export function R2ImageSync({
             if (cancelRequestedRef.current) return;
             try {
               const assetUrl = resolveProductImage(localItem.image);
-              const response = await fetch(assetUrl);
-              if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+              let response: Response | null = null;
+              let lastError: unknown = null;
+              for (let attempt = 0; attempt < 3; attempt += 1) {
+                try {
+                  response = await fetch(assetUrl, {
+                    signal: AbortSignal.timeout(20_000),
+                    cache: "force-cache",
+                  });
+                  if (response.ok) break;
+                  if (response.status !== 429 && response.status < 500) {
+                    throw new Error(`HTTP ${response.status}`);
+                  }
+                  lastError = new Error(`HTTP ${response.status}`);
+                } catch (error) {
+                  lastError = error;
+                  if (error instanceof Error && /HTTP 4\\d\\d/.test(error.message) && !/HTTP 429/.test(error.message)) {
+                    throw error;
+                  }
+                }
+                if (attempt < 2) {
+                  await new Promise((resolve) => setTimeout(resolve, 350 * (2 ** attempt)));
+                }
+              }
+              if (!response?.ok) {
+                throw lastError instanceof Error ? lastError : new Error("Image request failed after retries");
               }
               const blob = await response.blob();
               const folder =
@@ -118,13 +141,15 @@ export function R2ImageSync({
                 },
               });
               uploadedCount += 1;
+              processedCount += 1;
             } catch (error) {
               console.error("Could not transfer local asset to R2", { localItem, error });
               failedCount += 1;
+              processedCount += 1;
             }
           }),
         );
-        setProgressDone(uploadedCount + failedCount);
+        setProgressDone(processedCount);
         setProgressFailed(failedCount);
       }
 
@@ -144,7 +169,8 @@ export function R2ImageSync({
 
         uploadedCount += result.uploaded;
         failedCount += result.failed;
-        setProgressDone(uploadedCount + failedCount);
+        processedCount += result.processed;
+        setProgressDone(processedCount);
         setProgressFailed(failedCount);
 
         if (result.remaining === 0 || result.processed === 0) {
