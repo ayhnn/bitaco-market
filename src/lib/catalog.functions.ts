@@ -308,7 +308,7 @@ export const getShopProducts = createServerFn({ method: "POST" })
       const terms = data.query
         .normalize("NFKC")
         .toLocaleLowerCase()
-        .split(/\\s+/)
+        .split(/\s+/)
         .filter(Boolean)
         .slice(0, 5);
 
