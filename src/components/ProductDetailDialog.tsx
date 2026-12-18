@@ -34,7 +34,6 @@ import {
   type Product,
 } from "@/data/products";
 import { useAdminEdit } from "@/lib/admin-edit";
-import { useAdminI18n } from "@/lib/admin-i18n";
 import { storefrontQueryOptions } from "@/lib/catalog";
 import { useCartActions } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
@@ -57,8 +56,7 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
   const { addItem } = useCartActions();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { locale, t } = useI18n();
-  const { ta } = useAdminI18n();
-  const { isAdmin, busyId, openProductEditor, quickToggleProductFlag, requestDeleteProduct } =
+  const { isAdmin, busyId, ta, openProductEditor, quickToggleProductFlag, requestDeleteProduct } =
     useAdminEdit();
   const { data: storefront } = useQuery(storefrontQueryOptions);
 
@@ -145,14 +143,16 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
     <Dialog open={Boolean(product)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         hideCloseButton
+        onCloseAutoFocus={(event) => event.preventDefault()}
         className="w-[calc(100%-1.5rem)] max-w-sm gap-0 overflow-hidden rounded-3xl border-border/70 p-0 shadow-2xl sm:grid sm:max-w-xl sm:grid-cols-[0.95fr_1.05fr]"
       >
-        <div className="relative h-48 w-full overflow-hidden bg-surface min-[400px]:h-52 sm:h-full sm:min-h-[21rem]">
+        <div className="relative h-48 w-full overflow-hidden border-b border-border/60 bg-white p-3 min-[400px]:h-52 sm:h-full sm:min-h-[21rem] sm:border-b-0 sm:border-e sm:p-4">
           <ProductImage
             src={resolveProductImage(currentBase.image)}
             alt={displayName}
+            sizes="(max-width: 640px) 92vw, 360px"
             loading="eager"
-            className={`h-full w-full object-cover ${orderable ? "" : "grayscale-[30%]"}`}
+            className={`h-full w-full object-contain mix-blend-multiply ${orderable ? "" : "grayscale-[30%]"}`}
           />
           {discountPercentage !== null && (
             <span className="absolute start-3 top-3 rounded-md bg-primary px-2.5 py-1 text-xs font-extrabold text-white shadow-sm">
@@ -409,7 +409,8 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
                           <ProductImage
                             src={resolveProductImage(alt.image)}
                             alt={altName}
-                            className="aspect-square w-full rounded-lg object-cover"
+                            sizes="96px"
+                            className="aspect-square w-full rounded-lg bg-white object-contain p-1 mix-blend-multiply ring-1 ring-inset ring-black/[0.04]"
                           />
                           <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-foreground">
                             {altName}

@@ -13,13 +13,14 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportClientError } from "../lib/client-error-reporting";
 import { CartDrawer } from "@/components/CartDrawer";
-import { SiteFooter, SiteHeader } from "@/components/Layout";
+import { BackToTopButton, SiteFooter, SiteHeader } from "@/components/Layout";
 import { OfflineIndicator } from "@/components/PWAInstallBanner";
 import { Toaster } from "@/components/ui/sonner";
-import { AdminEditProvider } from "@/lib/admin-edit";
-import { CartProvider } from "@/lib/cart";
-import { I18nProvider, useI18n } from "@/lib/i18n";
-import { FavoritesProvider } from "@/lib/favorites";
+import { AdminEditProvider } from "@/components/providers/AdminEditProvider";
+import { CartProvider } from "@/components/providers/CartProvider";
+import { FavoritesProvider } from "@/components/providers/FavoritesProvider";
+import { I18nProvider } from "@/components/providers/I18nProvider";
+import { useI18n } from "@/lib/i18n";
 
 function NotFoundView() {
   const { t } = useI18n();
@@ -124,7 +125,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap",
       },
       {
         rel: "stylesheet",
@@ -198,6 +199,7 @@ function RootComponent() {
                 </main>
                 <SiteFooter />
               </div>
+              <BackToTopButton />
               <CartDrawer />
               <OfflineIndicator />
               <Toaster position="top-center" />

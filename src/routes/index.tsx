@@ -25,9 +25,8 @@ import {
   type PromoOffer,
 } from "@/data/products";
 import { useAdminEdit } from "@/lib/admin-edit";
-import { useAdminI18n } from "@/lib/admin-i18n";
 import { useStorefront } from "@/lib/catalog";
-import { SEED_HERO_SLIDES, SEED_PROMO_OFFERS } from "@/lib/catalog-seed";
+import { SEED_HERO_SLIDES, SEED_PROMO_OFFERS } from "@/data/storefront-defaults";
 import { localizeCategoryName, useI18n } from "@/lib/i18n";
 import { useHorizontalDragScroll } from "@/lib/use-horizontal-drag-scroll";
 
@@ -56,8 +55,7 @@ const DEFAULT_HOME_CATEGORIES_LIMIT = 10;
 function HomePage() {
   const { data } = useStorefront();
   const { locale, t } = useI18n();
-  const { ta } = useAdminI18n();
-  const { editMode, openCategoryEditor, openNewCategoryEditor } = useAdminEdit();
+  const { editMode, ta, openCategoryEditor, openNewCategoryEditor } = useAdminEdit();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const { containerRef: homeCategoryScrollRef, scrollProps: homeCategoryScrollProps } =

@@ -272,6 +272,29 @@
   }
 }
 
+[dir="rtl"] body {
+  font-family: "Noto Sans Arabic", var(--font-sans);
+}
+
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4 {
+  font-family: "Noto Sans Arabic", var(--font-display);
+  letter-spacing: 0;
+  line-height: 1.38;
+}
+
+[dir="rtl"] .section-eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.72rem;
+}
+
+[dir="rtl"] .tabular-nums {
+  unicode-bidi: isolate;
+}
+
 [dir="rtl"] .hero-overlay {
   transform: scaleX(-1);
 }

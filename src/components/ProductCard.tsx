@@ -12,7 +12,6 @@ import {
   type Product,
 } from "@/data/products";
 import { useAdminEdit } from "@/lib/admin-edit";
-import { useAdminI18n } from "@/lib/admin-i18n";
 import { getCartItemQuantity, useCart } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
@@ -26,9 +25,8 @@ interface ProductCardProps {
 export function ProductCard({ product, onSelect }: ProductCardProps) {
   const { items, addItem, updateQuantity } = useCart();
   const { locale, t } = useI18n();
-  const { ta } = useAdminI18n();
   const { isFavorite, toggleFavorite } = useFavorites();
-  const { editMode, busyId, openProductEditor, quickToggleProductFlag, requestDeleteProduct } =
+  const { editMode, busyId, ta, openProductEditor, quickToggleProductFlag, requestDeleteProduct } =
     useAdminEdit();
 
   const variants = product.variants ?? [];
@@ -75,11 +73,11 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           : "border-border/70 hover:border-primary/35"
       } ${orderable ? "" : "opacity-80"}`}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-surface sm:aspect-[5/4]">
+      <div className="relative aspect-square w-full overflow-hidden bg-white ring-1 ring-inset ring-black/[0.04] sm:aspect-[5/4]">
         <button
           type="button"
           onClick={handleCardSelect}
-          className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="block h-full w-full p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-2"
           aria-label={
             editMode
               ? `${ta("editProduct")}: ${displayName}`
@@ -89,8 +87,9 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           <ProductImage
             src={resolveProductImage(product.image)}
             alt={`${displayName} (${displayUnit})`}
+            sizes="(max-width: 640px) 34vw, 220px"
             loading="lazy"
-            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+            className={`h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105 ${
               orderable ? "" : "grayscale-[30%]"
             }`}
           />
@@ -165,7 +164,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         ) : (
           <>
             {discountPercentage !== null && (
-              <span className="absolute start-1 top-1 rounded bg-primary px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-xs sm:start-1.5 sm:top-1.5 sm:text-[10px]">
+              <span className="pointer-events-none absolute start-1.5 top-1.5 rounded-md bg-primary/95 px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-2xs sm:text-[10px]">
                 -{discountPercentage}%
               </span>
             )}
@@ -175,7 +174,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
               onClick={() => toggleFavorite(product.id)}
               aria-label={`${favorite ? t("removeFavorite") : t("addFavorite")}: ${displayName}`}
               aria-pressed={favorite}
-              className="absolute end-1 top-1 z-10 flex h-6.5 w-6.5 items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:text-primary sm:end-1.5 sm:top-1.5 sm:h-7.5 sm:w-7.5"
+              className="absolute end-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/85 text-muted-foreground/80 shadow-2xs ring-1 ring-black/[0.05] backdrop-blur-xs transition-colors hover:text-primary sm:h-7 sm:w-7"
             >
               <Heart
                 className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${favorite ? "fill-primary text-primary" : ""}`}
@@ -185,18 +184,18 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-1.5 sm:p-2.5">
+      <div className="flex flex-1 flex-col p-2 sm:p-2.5">
         <button
           type="button"
           onClick={handleCardSelect}
-          className="line-clamp-2 min-h-[1.7rem] text-start text-[11px] font-semibold leading-tight text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:min-h-8 sm:text-xs"
+          className="line-clamp-2 min-h-[1.75rem] text-start text-[11px] font-semibold leading-tight text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:min-h-8 sm:text-xs"
         >
           {displayName}
         </button>
 
         {variants.length > 1 ? (
           <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label={t("selectPackSize")}>
-            {variants.slice(0, 3).map((variant) => {
+            {variants.slice(0, 3).map((variant, index) => {
               const selected = variant.id === activeVariantId;
               return (
                 <button
@@ -204,7 +203,9 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
                   type="button"
                   onClick={() => setSelectedVariantId(variant.id)}
                   aria-pressed={selected}
-                  className={`rounded-md border px-1.5 py-0.5 text-[9px] font-bold leading-none transition-colors sm:text-[10px] ${
+                  className={`${
+                    index === 2 ? "hidden sm:inline-flex" : "inline-flex"
+                  } rounded-md border px-1.5 py-0.5 text-[9px] font-bold leading-none transition-colors sm:text-[10px] ${
                     selected
                       ? "border-primary bg-secondary text-primary"
                       : "border-border/80 bg-surface text-muted-foreground hover:border-primary/40 hover:text-foreground"
@@ -232,15 +233,15 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
               </span>
             </div>
             {discountPercentage !== null && (
-              <del className="mt-0.5 block text-[9px] font-medium tabular-nums text-muted-foreground sm:text-[10px]">
-                {formatIqd(activeProduct.originalPriceIqd ?? activeProduct.priceIqd, locale)}{" "}
-                {t("currencyIqd")}
+              <del className="mt-0.5 block text-[9px] font-medium tabular-nums text-muted-foreground/80 sm:text-[10px]">
+                {formatIqd(activeProduct.originalPriceIqd ?? activeProduct.priceIqd, locale)}
+                <span className="hidden sm:inline"> {t("currencyIqd")}</span>
               </del>
             )}
           </div>
 
           {!orderable ? (
-            <span className="text-[10px] font-semibold text-muted-foreground sm:text-xs">
+            <span className="truncate rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground sm:bg-transparent sm:p-0 sm:text-xs">
               {t("unavailable")}
             </span>
           ) : cartQuantity > 0 ? (

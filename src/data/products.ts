@@ -20,10 +20,7 @@ import halloumiCheeseImg from "@/assets/images/prod_halloumi_cheese_179743906857
 import mountainHoneyImg from "@/assets/images/prod_mountain_honey_1797439069372.webp";
 import romaineLettuceImg from "@/assets/prod-romaine-lettuce.webp";
 import bellPeppersImg from "@/assets/prod-bell-peppers.webp";
-import { DEMO_LOCAL_IMAGES } from "@/data/demo-products";
-import { PDF_LOCAL_IMAGES } from "@/data/pdf-products";
-import { PDF2_LOCAL_IMAGES } from "@/data/pdf2-products";
-import { PRODUCE_LOCAL_IMAGES } from "@/data/produce-products";
+import { BUNDLED_PRODUCT_LOCAL_IMAGES } from "@/data/local-images";
 import { CATEGORY_LOCAL_IMAGES } from "@/data/category-images";
 
 export interface Category {
@@ -143,10 +140,7 @@ const LOCAL_IMAGES: Record<string, string> = {
   "prod-mountain-honey.jpg": mountainHoneyImg,
   "prod-romaine-lettuce.jpg": romaineLettuceImg,
   "prod-bell-peppers.jpg": bellPeppersImg,
-  ...DEMO_LOCAL_IMAGES,
-  ...PDF_LOCAL_IMAGES,
-  ...PDF2_LOCAL_IMAGES,
-  ...PRODUCE_LOCAL_IMAGES,
+  ...BUNDLED_PRODUCT_LOCAL_IMAGES,
   ...CATEGORY_LOCAL_IMAGES,
 };
 

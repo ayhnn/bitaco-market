@@ -1,5 +1,5 @@
 import type { Category, Product } from "@/data/products";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale-types";
 
 import tomatoesImg from "@/assets/produce/tomatoes.webp";
 import cucumbersImg from "@/assets/produce/cucumbers.webp";

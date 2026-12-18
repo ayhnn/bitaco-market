@@ -52,8 +52,8 @@ function canvasToBlob(
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-export async function encodeCanvasToWebp(canvas: HTMLCanvasElement): Promise<Blob> {
-  const nativeWebp = await canvasToBlob(canvas, "image/webp", 0.9);
+export async function encodeCanvasToWebp(canvas: HTMLCanvasElement, quality = 0.9): Promise<Blob> {
+  const nativeWebp = await canvasToBlob(canvas, "image/webp", quality);
   if (nativeWebp?.type === "image/webp") return nativeWebp;
 
   const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -63,9 +63,47 @@ export async function encodeCanvasToWebp(canvas: HTMLCanvasElement): Promise<Blo
 
   const { encode } = await import("@jsquash/webp");
   const encoded = await encode(context.getImageData(0, 0, canvas.width, canvas.height), {
-    quality: 90,
+    quality: Math.round(quality * 100),
   });
   return new Blob([encoded], { type: "image/webp" });
+}
+
+export async function createResizedWebpThumbnail(
+  source: Blob,
+  targetSize = 360,
+): Promise<Blob | null> {
+  if (typeof document === "undefined" || typeof URL === "undefined") {
+    return null;
+  }
+  const objectUrl = URL.createObjectURL(source);
+  try {
+    const image = await loadImage(objectUrl);
+    if (!image.naturalWidth || !image.naturalHeight) return null;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetSize;
+    canvas.height = targetSize;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, targetSize, targetSize);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    const scale = Math.min(targetSize / image.naturalWidth, targetSize / image.naturalHeight);
+    const drawWidth = Math.max(1, Math.round(image.naturalWidth * scale));
+    const drawHeight = Math.max(1, Math.round(image.naturalHeight * scale));
+    const dx = Math.round((targetSize - drawWidth) / 2);
+    const dy = Math.round((targetSize - drawHeight) / 2);
+    context.drawImage(image, dx, dy, drawWidth, drawHeight);
+
+    const webp = await encodeCanvasToWebp(canvas, 0.84);
+    return webp.type === "image/webp" ? webp : null;
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export async function normalizeProductImage(

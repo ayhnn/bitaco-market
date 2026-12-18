@@ -1,5 +1,5 @@
 import type { Category, Product } from "@/data/products";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale-types";
 
 import smartEnergyImg from "@/assets/pdf/smart-original-energy-330ml.webp";
 import ulkerBiskremImg from "@/assets/pdf/ulker-biskrem-60g.webp";

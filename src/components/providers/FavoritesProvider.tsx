@@ -1,22 +1,5 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-
-const STORAGE_KEY = "bitaco-market-favorites-v1";
-
-interface FavoritesContextValue {
-  favoriteIds: readonly string[];
-  isFavorite: (productId: string) => boolean;
-  toggleFavorite: (productId: string) => void;
-}
-
-const FavoritesContext = createContext<FavoritesContextValue | null>(null);
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FAVORITES_STORAGE_KEY, FavoritesContext } from "@/lib/favorites";
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
@@ -24,7 +7,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
@@ -42,7 +25,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(favoriteIds));
+      window.localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favoriteIds));
     } catch {
       // The current session can still use favorites when browser storage is unavailable.
     }
@@ -66,10 +49,4 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   );
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
-}
-
-export function useFavorites(): FavoritesContextValue {
-  const context = useContext(FavoritesContext);
-  if (!context) throw new Error("useFavorites must be used within a FavoritesProvider");
-  return context;
 }

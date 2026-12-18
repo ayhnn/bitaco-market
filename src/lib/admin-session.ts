@@ -74,6 +74,7 @@ export function setStoredAdminEditMode(enabled: boolean): void {
 
 export async function uploadAdminImage(options: {
   blob: Blob;
+  thumbBlob?: Blob | null;
   folder: "products" | "categories" | "banners" | "products/studio" | "products/imported";
   filename?: string;
   extension?: string;
@@ -98,6 +99,12 @@ export async function uploadAdminImage(options: {
 
   const formData = new FormData();
   formData.append("file", file);
+  if (options.thumbBlob && options.thumbBlob.size > 0) {
+    const thumbFile = new File([options.thumbBlob], "thumb.webp", {
+      type: options.thumbBlob.type || "image/webp",
+    });
+    formData.append("thumb", thumbFile);
+  }
   formData.append("folder", options.folder);
   if (options.filename) {
     formData.append("filename", options.filename);

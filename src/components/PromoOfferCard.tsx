@@ -87,14 +87,15 @@ export function PromoOfferCard({
           {displayCta} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
         </span>
       </div>
-      <div className="relative z-10 aspect-square w-full overflow-hidden rounded-lg shadow-md sm:rounded-xl">
+      <div className="relative z-10 aspect-square w-full overflow-hidden rounded-lg bg-white p-1 shadow-md ring-1 ring-inset ring-black/[0.04] sm:rounded-xl sm:p-1.5">
         <ProductImage
           src={resolveProductImage(product.image)}
           alt={displayTitle}
           width={160}
           height={160}
+          sizes="96px"
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-contain mix-blend-multiply transition-transform duration-300 group-hover:scale-105"
         />
       </div>
     </>

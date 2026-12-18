@@ -1,20 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import type {
-  Category,
-  HeroAccentColor,
-  HeroOverlayStrength,
-  HeroSlide,
-  HeroTextAlign,
-  Product,
-  PromoAccentColor,
-  PromoOffer,
-  StoreSettings,
-} from "@/data/products";
+import type { Category, HeroSlide, Product, PromoOffer, StoreSettings } from "@/data/products";
 import { getLezzooSourceUrlByR2Key } from "@/data/lezzoo-products";
-import { parseProductVariants } from "@/data/products";
-import { SEED_SETTINGS } from "@/lib/catalog-seed";
 import {
   claimInitialAdminCredentials,
   extractBearerToken,
@@ -31,6 +19,18 @@ import {
   getRuntimeEnvVar,
   sanitizeImageObjectKey,
 } from "@/lib/cloudflare.server";
+import {
+  mapCategoryRow,
+  mapHeroSlideRow,
+  mapProductRow,
+  mapPromoOfferRow,
+  mapSettingsRow,
+  type D1CategoryRow,
+  type D1HeroSlideRow,
+  type D1ProductRow,
+  type D1PromoOfferRow,
+  type D1SettingsRow,
+} from "@/lib/db-mappers.server";
 import { ALLOWED_IMAGE_MIME_TYPES, detectImageMimeType } from "@/lib/image-validation";
 import { invalidateCatalogCache } from "@/lib/catalog-cache.server";
 import { createManualOrderSchema, updateOrderStatusSchema, type StoreOrder } from "@/lib/orders";
@@ -232,75 +232,6 @@ export const promoOfferInputSchema = z.object({
   isActive: z.boolean(),
 });
 
-interface D1CategoryRow {
-  id: string;
-  name: string;
-  description: string;
-  image: string;
-  sort_order: number;
-  is_active: number;
-}
-
-interface D1ProductRow {
-  id: string;
-  category_id: string;
-  name: string;
-  unit: string;
-  price_iqd: number;
-  original_price_iqd: number | null;
-  description: string;
-  image: string;
-  available: number;
-  stock_quantity: number | null;
-  featured: number;
-  sort_order: number;
-  variants_json?: string | null;
-  created_at?: string | null;
-}
-
-interface D1SettingsRow {
-  whatsapp_number: string;
-  delivery_fee_iqd: number | null;
-  delivery_zones: string;
-  minimum_order_iqd: number;
-  delivery_window: string;
-  store_phone: string;
-  store_address: string;
-  opening_hours: string;
-  delivery_open?: number | null;
-  delivery_closed_note?: string | null;
-  free_delivery_threshold_iqd?: number | null;
-}
-
-interface D1HeroSlideRow {
-  id: string;
-  badge_text: string;
-  title_top: string;
-  title_accent: string;
-  subtitle: string;
-  cta_label: string;
-  cta_href: string;
-  image: string;
-  accent_color: string;
-  overlay_strength: string;
-  text_align: string;
-  sort_order: number;
-  is_active: number;
-  starts_at: string | null;
-  ends_at: string | null;
-}
-
-interface D1PromoOfferRow {
-  id: string;
-  eyebrow: string;
-  product_id: string;
-  custom_title: string;
-  cta_label: string;
-  accent_color: string;
-  sort_order: number;
-  is_active: number;
-}
-
 async function getSessionFromRequest(): Promise<AdminSessionPayload | null> {
   const header = getRequestHeader("authorization");
   const token = extractBearerToken(header);
@@ -316,79 +247,6 @@ async function requireAdminSession(): Promise<AdminSessionPayload> {
     throw new Error("You are not authorized to manage the market. Please sign in.");
   }
   return session;
-}
-
-function mapProduct(row: D1ProductRow, categoryName: string): Product {
-  const variants = parseProductVariants(row.variants_json);
-  return {
-    id: row.id,
-    categoryId: row.category_id,
-    category: categoryName,
-    name: row.name,
-    unit: row.unit,
-    priceIqd: Number(row.price_iqd),
-    originalPriceIqd:
-      row.original_price_iqd === null || row.original_price_iqd === undefined
-        ? null
-        : Number(row.original_price_iqd),
-    description: row.description,
-    image: row.image,
-    available: Boolean(row.available),
-    stockQuantity:
-      row.stock_quantity === null || row.stock_quantity === undefined
-        ? null
-        : Number(row.stock_quantity),
-    featured: Boolean(row.featured),
-    sortOrder: Number(row.sort_order),
-    variants: variants.length > 0 ? variants : undefined,
-    createdAt: row.created_at ?? undefined,
-  };
-}
-
-function mapHeroSlide(row: D1HeroSlideRow): HeroSlide {
-  const accentColor: HeroAccentColor =
-    row.accent_color === "amber" || row.accent_color === "emerald" || row.accent_color === "white"
-      ? row.accent_color
-      : "lime";
-  const overlayStrength: HeroOverlayStrength =
-    row.overlay_strength === "light" || row.overlay_strength === "dark"
-      ? row.overlay_strength
-      : "medium";
-  const textAlign: HeroTextAlign = row.text_align === "center" ? "center" : "start";
-
-  return {
-    id: row.id,
-    badgeText: row.badge_text,
-    titleTop: row.title_top,
-    titleAccent: row.title_accent,
-    subtitle: row.subtitle,
-    ctaLabel: row.cta_label,
-    ctaHref: row.cta_href,
-    image: row.image,
-    accentColor,
-    overlayStrength,
-    textAlign,
-    sortOrder: Number(row.sort_order),
-    isActive: Boolean(row.is_active),
-    startsAt: row.starts_at ?? null,
-    endsAt: row.ends_at ?? null,
-  };
-}
-
-function mapPromoOffer(row: D1PromoOfferRow): PromoOffer {
-  const accentColor: PromoAccentColor =
-    row.accent_color === "amber" || row.accent_color === "emerald" ? row.accent_color : "lime";
-
-  return {
-    id: row.id,
-    eyebrow: row.eyebrow,
-    productId: row.product_id,
-    customTitle: row.custom_title,
-    ctaLabel: row.cta_label,
-    accentColor,
-    sortOrder: Number(row.sort_order),
-    isActive: Boolean(row.is_active),
-  };
 }
 
 export const getAdminSetup = createServerFn({ method: "GET" }).handler(async () => {
@@ -462,46 +320,14 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
       .all<D1PromoOfferRow>(),
   ]);
 
-  const categories: Category[] = categoriesRes.results.map((row) => ({
-    id: row.id,
-    name: row.name,
-    description: row.description,
-    image: row.image,
-    sortOrder: Number(row.sort_order),
-    isActive: Boolean(row.is_active),
-  }));
+  const categories: Category[] = categoriesRes.results.map(mapCategoryRow);
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
   const products = productsRes.results.map((row) =>
-    mapProduct(row, categoryNames.get(row.category_id) ?? ""),
+    mapProductRow(row, categoryNames.get(row.category_id) ?? ""),
   );
-  const heroSlides = heroRes.results.map(mapHeroSlide);
-  const promoOffers = promoRes.results.map(mapPromoOffer);
-
-  const settings: StoreSettings = settingsRow
-    ? {
-        whatsappNumber: settingsRow.whatsapp_number,
-        deliveryFeeIqd:
-          settingsRow.delivery_fee_iqd === null || settingsRow.delivery_fee_iqd === undefined
-            ? null
-            : Number(settingsRow.delivery_fee_iqd),
-        deliveryZones: settingsRow.delivery_zones,
-        minimumOrderIqd: Number(settingsRow.minimum_order_iqd),
-        deliveryWindow: settingsRow.delivery_window,
-        storePhone: settingsRow.store_phone,
-        storeAddress: settingsRow.store_address,
-        openingHours: settingsRow.opening_hours,
-        deliveryOpen:
-          settingsRow.delivery_open === null || settingsRow.delivery_open === undefined
-            ? true
-            : Boolean(settingsRow.delivery_open),
-        deliveryClosedNote: settingsRow.delivery_closed_note ?? "",
-        freeDeliveryThresholdIqd:
-          settingsRow.free_delivery_threshold_iqd === null ||
-          settingsRow.free_delivery_threshold_iqd === undefined
-            ? null
-            : Number(settingsRow.free_delivery_threshold_iqd),
-      }
-    : SEED_SETTINGS;
+  const heroSlides = heroRes.results.map(mapHeroSlideRow);
+  const promoOffers = promoRes.results.map(mapPromoOfferRow);
+  const settings = mapSettingsRow(settingsRow);
 
   return {
     isAdmin: true,

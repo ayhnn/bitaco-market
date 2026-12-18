@@ -44,6 +44,8 @@ import { useAdminI18n } from "@/lib/admin-i18n";
 import { localizeProductName, useI18n } from "@/lib/i18n";
 import type { OrderStatus, StoreOrder } from "@/lib/orders";
 
+import { computeSalesAnalytics, parseSqliteDate } from "@/lib/sales-analytics";
+
 interface SalesOrdersManagerProps {
   products: Product[];
   disabled?: boolean;
@@ -52,12 +54,6 @@ interface SalesOrdersManagerProps {
 
 type DateRange = "today" | "7d" | "30d" | "all";
 type StatusFilter = "all" | OrderStatus;
-
-function parseSqliteDate(value: string): Date {
-  const iso = value.includes("T") ? value : value.replace(" ", "T") + "Z";
-  const parsed = new Date(iso);
-  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-}
 
 function getStatusBadgeClasses(status: OrderStatus): string {
   if (status === "delivered") return "bg-emerald-100 text-emerald-900";
@@ -124,71 +120,10 @@ export function SalesOrdersManager({
     return orders.filter((order) => parseSqliteDate(order.createdAt).getTime() >= cutoff);
   }, [orders, range]);
 
-  const analytics = useMemo(() => {
-    const activeOrders = ordersInRange.filter((o) => o.status !== "cancelled");
-    const revenueIqd = activeOrders.reduce((sum, o) => sum + o.totalIqd, 0);
-    const pendingCount = ordersInRange.filter((o) => o.status === "pending").length;
-    const avgOrderIqd = activeOrders.length > 0 ? Math.round(revenueIqd / activeOrders.length) : 0;
-
-    // 7-day daily revenue bars (always from all active orders in the last 7 days)
-    const now = new Date();
-    const dayBuckets: Array<{ label: string; key: string; revenue: number; count: number }> = [];
-    for (let offset = 6; offset >= 0; offset -= 1) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      const label = d.toLocaleDateString(
-        locale === "en" ? "en-US" : locale === "ar" ? "ar-IQ" : "ckb-IQ",
-        {
-          weekday: "short",
-        },
-      );
-      dayBuckets.push({ label, key, revenue: 0, count: 0 });
-    }
-    const bucketMap = new Map(dayBuckets.map((b) => [b.key, b]));
-    for (const order of orders) {
-      if (order.status === "cancelled") continue;
-      const d = parseSqliteDate(order.createdAt);
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      const bucket = bucketMap.get(key);
-      if (bucket) {
-        bucket.revenue += order.totalIqd;
-        bucket.count += 1;
-      }
-    }
-    const maxDayRevenue = Math.max(1, ...dayBuckets.map((b) => b.revenue));
-
-    // Top ordered products
-    const productStats = new Map<
-      string,
-      { productId: string; name: string; quantity: number; revenue: number }
-    >();
-    for (const order of activeOrders) {
-      for (const item of order.items) {
-        const current = productStats.get(item.productId) ?? {
-          productId: item.productId,
-          name: item.name,
-          quantity: 0,
-          revenue: 0,
-        };
-        current.quantity += item.quantity;
-        current.revenue += item.priceIqd * item.quantity;
-        productStats.set(item.productId, current);
-      }
-    }
-    const topProducts = Array.from(productStats.values())
-      .sort((a, b) => b.revenue - a.revenue || b.quantity - a.quantity)
-      .slice(0, 5);
-
-    return {
-      totalOrders: ordersInRange.length,
-      revenueIqd,
-      pendingCount,
-      avgOrderIqd,
-      dayBuckets,
-      maxDayRevenue,
-      topProducts,
-    };
-  }, [orders, ordersInRange, locale]);
+  const analytics = useMemo(
+    () => computeSalesAnalytics(orders, ordersInRange, locale),
+    [orders, ordersInRange, locale],
+  );
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -366,8 +301,38 @@ export function SalesOrdersManager({
           ))}
         </div>
 
+        {/* Daily & Weekly Revenue Summary + Range KPIs */}
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+            <div>
+              <p className="text-xs font-semibold text-emerald-900">
+                {ta("salesTodayRevenueLabel")}
+              </p>
+              <p className="mt-0.5 text-lg font-extrabold text-emerald-950 tabular-nums sm:text-xl">
+                {formatIqd(analytics.todayRevenueIqd, locale)}{" "}
+                <span className="text-xs font-semibold">{t("currencyIqd")}</span>
+              </p>
+            </div>
+            <span className="rounded-lg bg-white/90 px-2.5 py-1 text-xs font-bold text-emerald-900 tabular-nums">
+              {ta("salesOrdersShort", { count: analytics.todayOrdersCount })}
+            </span>
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-primary/25 bg-primary/5 px-4 py-3">
+            <div>
+              <p className="text-xs font-semibold text-foreground">{ta("sales7dRevenueLabel")}</p>
+              <p className="mt-0.5 text-lg font-extrabold text-primary tabular-nums sm:text-xl">
+                {formatIqd(analytics.sevenDayRevenueIqd, locale)}{" "}
+                <span className="text-xs font-semibold">{t("currencyIqd")}</span>
+              </p>
+            </div>
+            <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-foreground tabular-nums">
+              {ta("salesOrdersShort", { count: analytics.sevenDayOrdersCount })}
+            </span>
+          </div>
+        </div>
+
         {/* KPI Cards */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <div className="rounded-xl border border-border bg-background p-3.5">
             <p className="text-xs font-medium text-muted-foreground">{ta("salesRevenueLabel")}</p>
             <p className="mt-1 text-lg font-extrabold text-primary tabular-nums sm:text-xl">
@@ -397,41 +362,86 @@ export function SalesOrdersManager({
         </div>
       </section>
 
-      {/* 7-Day Revenue Bar Chart + Top Products */}
+      {/* 7-Day Revenue Bar Chart + Busiest Neighborhoods + Top 10 Products */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-border bg-white p-4 sm:p-5">
-          <h3 className="text-sm font-bold text-foreground">{ta("salesDailyChartTitle")}</h3>
-          <div className="mt-4 flex h-36 items-end gap-2">
-            {analytics.dayBuckets.map((bucket) => {
-              const heightPct =
-                bucket.revenue > 0
-                  ? Math.max(10, Math.round((bucket.revenue / analytics.maxDayRevenue) * 100))
-                  : 4;
-              return (
-                <div key={bucket.key} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
-                    {bucket.count > 0 ? `${bucket.count}` : ""}
-                  </span>
-                  <div className="flex h-24 w-full items-end">
-                    <div
-                      title={`${formatIqd(bucket.revenue, locale)} ${t("currencyIqd")}`}
-                      className={`w-full rounded-t-md transition-all ${
-                        bucket.revenue > 0 ? "bg-primary" : "bg-muted"
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
+        <div className="space-y-4">
+          <section className="rounded-xl border border-border bg-white p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-foreground">{ta("salesDailyChartTitle")}</h3>
+            <div className="mt-4 flex h-36 items-end gap-2">
+              {analytics.dayBuckets.map((bucket) => {
+                const heightPct =
+                  bucket.revenue > 0
+                    ? Math.max(10, Math.round((bucket.revenue / analytics.maxDayRevenue) * 100))
+                    : 4;
+                return (
+                  <div key={bucket.key} className="flex flex-1 flex-col items-center gap-1.5">
+                    <span className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+                      {bucket.count > 0 ? `${bucket.count}` : ""}
+                    </span>
+                    <div className="flex h-24 w-full items-end">
+                      <div
+                        title={`${formatIqd(bucket.revenue, locale)} ${t("currencyIqd")}`}
+                        className={`w-full rounded-t-md transition-all ${
+                          bucket.revenue > 0 ? "bg-primary" : "bg-muted"
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      {bucket.label}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-medium text-muted-foreground">
-                    {bucket.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-border bg-white p-4 sm:p-5">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+              <MapPin className="h-4 w-4 text-primary" />
+              {ta("salesTopNeighborhoodsTitle")}
+            </h3>
+            {analytics.topNeighborhoods.length === 0 ? (
+              <p className="mt-5 text-center text-xs text-muted-foreground">{ta("salesEmpty")}</p>
+            ) : (
+              <div className="mt-3 space-y-2.5">
+                {analytics.topNeighborhoods.map((area, idx) => {
+                  const maxAreaOrders = analytics.topNeighborhoods[0]?.orderCount || 1;
+                  const barPct = Math.max(12, Math.round((area.orderCount / maxAreaOrders) * 100));
+                  return (
+                    <div key={`${area.neighborhood}-${idx}`} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate font-semibold text-foreground">
+                          {idx + 1}. {area.neighborhood}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground tabular-nums">
+                          <strong className="text-foreground">
+                            {ta("salesNeighborhoodOrders", { count: area.orderCount })}
+                          </strong>{" "}
+                          · {formatIqd(area.revenueIqd, locale)} {t("currencyIqd")}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-primary/80"
+                          style={{ width: `${barPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
 
         <section className="rounded-xl border border-border bg-white p-4 sm:p-5">
-          <h3 className="text-sm font-bold text-foreground">{ta("salesTopProductsTitle")}</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-foreground">{ta("salesTopProductsTitle")}</h3>
+            <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-bold text-primary">
+              {ta("salesTopProductsCountHint")}
+            </span>
+          </div>
           {analytics.topProducts.length === 0 ? (
             <p className="mt-6 text-center text-xs text-muted-foreground">{ta("salesEmpty")}</p>
           ) : (

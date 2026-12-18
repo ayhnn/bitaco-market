@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -19,7 +19,6 @@ import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
 import { resolveProductImage, type Product } from "@/data/products";
 import { useAdminEdit } from "@/lib/admin-edit";
-import { useAdminI18n } from "@/lib/admin-i18n";
 import { useStorefront } from "@/lib/catalog";
 import { getShopProducts } from "@/lib/catalog.functions";
 import { localizeCategoryName, useI18n } from "@/lib/i18n";
@@ -54,8 +53,7 @@ export function CatalogBrowser({
 }: CatalogBrowserProps) {
   const { data } = useStorefront();
   const { locale, t } = useI18n();
-  const { ta } = useAdminI18n();
-  const { editMode, openCategoryEditor, openNewCategoryEditor, openNewProductEditor } =
+  const { editMode, ta, openCategoryEditor, openNewCategoryEditor, openNewProductEditor } =
     useAdminEdit();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("featured");
@@ -63,6 +61,7 @@ export function CatalogBrowser({
   const { containerRef: categoryScrollRef, scrollProps: categoryScrollProps } =
     useHorizontalDragScroll(!expanded);
 
+  const queryClient = useQueryClient();
   const activeCategoryObj = data.categories.find((item) => item.id === activeCategoryId);
   const activeCategory = activeCategoryObj?.id;
 
@@ -81,7 +80,67 @@ export function CatalogBrowser({
       }),
     getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
     staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
   });
+
+  const scrollStorageKey = `bitaco-shop-scroll:${activeCategory ?? "all"}:${searchQuery}:${sortBy}`;
+  const restoredForKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saveScroll = () => {
+      try {
+        window.sessionStorage.setItem(scrollStorageKey, String(Math.round(window.scrollY)));
+      } catch {
+        // Ignore storage quota errors.
+      }
+    };
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    window.addEventListener("pagehide", saveScroll);
+    return () => {
+      saveScroll();
+      window.removeEventListener("scroll", saveScroll);
+      window.removeEventListener("pagehide", saveScroll);
+    };
+  }, [scrollStorageKey]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (productsQuery.isPending) return;
+    if (restoredForKeyRef.current === scrollStorageKey) return;
+    restoredForKeyRef.current = scrollStorageKey;
+
+    try {
+      const saved = window.sessionStorage.getItem(scrollStorageKey);
+      const targetY = saved ? Number(saved) : 0;
+      if (Number.isFinite(targetY) && targetY > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, behavior: "auto" });
+        });
+      }
+    } catch {
+      // Ignore storage read errors.
+    }
+  }, [productsQuery.isPending, scrollStorageKey]);
+
+  const prefetchCategoryTab = (categoryId: string | undefined) => {
+    void queryClient.prefetchInfiniteQuery({
+      queryKey: ["catalog-browser-products", categoryId ?? "", searchQuery, sortBy],
+      initialPageParam: 0,
+      queryFn: ({ pageParam }) =>
+        getShopProducts({
+          data: {
+            categoryId,
+            query: searchQuery,
+            sortBy,
+            limit: PAGE_SIZE,
+            offset: pageParam,
+          },
+        }),
+      staleTime: 5 * 60_000,
+      gcTime: 15 * 60_000,
+    });
+  };
 
   const queryProducts = productsQuery.data?.pages.flatMap((page) => page.products);
   const fallbackProducts =
@@ -158,6 +217,8 @@ export function CatalogBrowser({
               role="tab"
               draggable={false}
               aria-selected={!activeCategory}
+              onMouseEnter={() => prefetchCategoryTab(undefined)}
+              onFocus={() => prefetchCategoryTab(undefined)}
               onClick={() => handleSelect(undefined)}
               className={`category-scroll-item group flex flex-col items-center rounded-xl border p-1 text-center transition-colors sm:rounded-2xl sm:p-1.5 ${
                 !activeCategory
@@ -195,6 +256,8 @@ export function CatalogBrowser({
                     role="tab"
                     draggable={false}
                     aria-selected={isSelected}
+                    onMouseEnter={() => prefetchCategoryTab(isSelected ? undefined : category.id)}
+                    onFocus={() => prefetchCategoryTab(isSelected ? undefined : category.id)}
                     onClick={() => handleSelect(isSelected ? undefined : category.id)}
                     className={`category-scroll-item group flex h-full w-full flex-col items-center rounded-xl border p-1 text-center transition-colors sm:rounded-2xl sm:p-1.5 ${
                       isSelected

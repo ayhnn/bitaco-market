@@ -1,5 +1,5 @@
 import type { Product } from "@/data/products";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale-types";
 
 import sorbonImg from "@/assets/pdf2/sorbon-dark-cocoa-250g.webp";
 import kinderBuenoWhiteImg from "@/assets/pdf2/kinder-bueno-white-39g.webp";

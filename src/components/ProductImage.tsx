@@ -8,7 +8,15 @@ interface ProductImageProps {
   loading?: "eager" | "lazy";
   width?: number;
   height?: number;
+  sizes?: string;
   draggable?: boolean;
+}
+
+function buildResponsiveSrcSet(src: string): string | undefined {
+  if (!src.startsWith("/api/images/") || src.includes("?")) {
+    return undefined;
+  }
+  return `${src}?w=360 360w, ${src} 800w`;
 }
 
 export function ProductImage({
@@ -18,6 +26,7 @@ export function ProductImage({
   loading = "lazy",
   width,
   height,
+  sizes = "(max-width: 640px) 34vw, 220px",
   draggable = false,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
@@ -40,9 +49,13 @@ export function ProductImage({
     );
   }
 
+  const srcSet = buildResponsiveSrcSet(src);
+
   return (
     <img
       src={src}
+      srcSet={srcSet}
+      sizes={srcSet ? sizes : undefined}
       alt={alt}
       width={width}
       height={height}

@@ -1,13 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -57,6 +48,7 @@ import {
   type Product,
   type ProductVariant,
 } from "@/data/products";
+import { AdminEditContext } from "@/lib/admin-edit";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import {
   deleteCategory,
@@ -100,40 +92,6 @@ interface PendingDelete {
   name: string;
 }
 
-interface AdminEditContextValue {
-  isAdmin: boolean;
-  editMode: boolean;
-  busyId: string | null;
-  setEditMode: (enabled: boolean) => void;
-  toggleEditMode: () => void;
-  openProductEditor: (product: Product) => void;
-  openNewProductEditor: (defaultCategoryId?: string) => void;
-  openCategoryEditor: (category: Category) => void;
-  openNewCategoryEditor: () => void;
-  requestDeleteProduct: (product: Product) => void;
-  requestDeleteCategory: (category: Category) => void;
-  quickToggleProductFlag: (product: Product, field: "featured" | "available") => Promise<void>;
-  quickToggleCategoryFlag: (category: Category) => Promise<void>;
-}
-
-const DEFAULT_CONTEXT: AdminEditContextValue = {
-  isAdmin: false,
-  editMode: false,
-  busyId: null,
-  setEditMode: () => {},
-  toggleEditMode: () => {},
-  openProductEditor: () => {},
-  openNewProductEditor: () => {},
-  openCategoryEditor: () => {},
-  openNewCategoryEditor: () => {},
-  requestDeleteProduct: () => {},
-  requestDeleteCategory: () => {},
-  quickToggleProductFlag: async () => {},
-  quickToggleCategoryFlag: async () => {},
-};
-
-const AdminEditContext = createContext<AdminEditContextValue>(DEFAULT_CONTEXT);
-
 function slugify(value: string) {
   return value
     .trim()
@@ -165,7 +123,7 @@ function isAuthErrorMessage(message: string): boolean {
   );
 }
 
-export function AdminEditProvider({ children }: { children: ReactNode }) {
+export function AdminEditRuntime({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { ta } = useAdminI18n();
   const { locale, direction, t } = useI18n();
@@ -183,8 +141,10 @@ export function AdminEditProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [editMode, setEditModeState] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(() => Boolean(getAdminToken()));
+  const [editMode, setEditModeState] = useState(() =>
+    getAdminToken() ? getStoredAdminEditMode() : false,
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
@@ -555,6 +515,7 @@ export function AdminEditProvider({ children }: { children: ReactNode }) {
         isAdmin,
         editMode,
         busyId,
+        ta,
         setEditMode,
         toggleEditMode,
         openProductEditor,
@@ -1255,8 +1216,4 @@ export function AdminEditProvider({ children }: { children: ReactNode }) {
       </AlertDialog>
     </AdminEditContext.Provider>
   );
-}
-
-export function useAdminEdit() {
-  return useContext(AdminEditContext);
 }

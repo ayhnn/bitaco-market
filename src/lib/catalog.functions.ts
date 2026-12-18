@@ -1,102 +1,29 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type {
-  Category,
-  HeroAccentColor,
-  HeroOverlayStrength,
-  HeroSlide,
-  HeroTextAlign,
-  Product,
-  PromoAccentColor,
-  PromoOffer,
-  StoreSettings,
-  StorefrontData,
-} from "@/data/products";
-import {
-  SEED_CATEGORIES,
-  SEED_HERO_SLIDES,
-  SEED_PRODUCTS,
-  SEED_PROMO_OFFERS,
-  SEED_SETTINGS,
-} from "@/lib/catalog-seed";
-import { parseProductVariants } from "@/data/products";
+import type { Category, HeroSlide, Product, StorefrontData } from "@/data/products";
+import { SEED_HERO_SLIDES, SEED_PROMO_OFFERS, SEED_SETTINGS } from "@/data/storefront-defaults";
+import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/lib/catalog-seed";
 import { getCachedCatalogValue, invalidateCatalogCache } from "@/lib/catalog-cache.server";
 import { getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
+import {
+  mapCategoryRow,
+  mapHeroSlideRow,
+  mapProductRow,
+  mapPromoOfferRow,
+  mapSettingsRow,
+  type D1CategoryRow,
+  type D1HeroSlideRow,
+  type D1ProductRow,
+  type D1PromoOfferRow,
+  type D1SettingsRow,
+} from "@/lib/db-mappers.server";
 import { signImagePaths } from "@/lib/images.server";
+import { hasNonAsciiCharacters, searchCatalogFallback } from "@/lib/catalog-search.server";
 import { deductOrderStockSchema } from "@/lib/stock-deduction";
 import { deductOrderStockInDb, type DeductOrderStockResult } from "@/lib/stock-deduction.server";
 import { recordCustomerOrderSchema } from "@/lib/orders";
 import { recordOrderInDb } from "@/lib/orders.server";
 import type { D1Database } from "@/lib/cloudflare.server";
-
-interface D1CategoryRow {
-  id: string;
-  name: string;
-  description: string;
-  image: string;
-  sort_order: number;
-  is_active: number;
-}
-
-interface D1ProductRow {
-  id: string;
-  category_id: string;
-  name: string;
-  unit: string;
-  price_iqd: number;
-  original_price_iqd: number | null;
-  description: string;
-  image: string;
-  available: number;
-  stock_quantity: number | null;
-  featured: number;
-  sort_order: number;
-  variants_json?: string;
-  created_at?: string;
-}
-
-interface D1SettingsRow {
-  whatsapp_number: string;
-  delivery_fee_iqd: number | null;
-  delivery_zones: string;
-  minimum_order_iqd: number;
-  delivery_window: string;
-  store_phone: string;
-  store_address: string;
-  opening_hours: string;
-  delivery_open?: number;
-  delivery_closed_note?: string;
-  free_delivery_threshold_iqd?: number | null;
-}
-
-interface D1HeroSlideRow {
-  id: string;
-  badge_text: string;
-  title_top: string;
-  title_accent: string;
-  subtitle: string;
-  cta_label: string;
-  cta_href: string;
-  image: string;
-  accent_color: string;
-  overlay_strength: string;
-  text_align: string;
-  sort_order: number;
-  is_active: number;
-  starts_at: string | null;
-  ends_at: string | null;
-}
-
-interface D1PromoOfferRow {
-  id: string;
-  eyebrow: string;
-  product_id: string;
-  custom_title: string;
-  cta_label: string;
-  accent_color: string;
-  sort_order: number;
-  is_active: number;
-}
 
 interface CachedCategoryEntry extends Category {
   totalCount: number;
@@ -132,8 +59,9 @@ function buildFtsMatchQuery(rawQuery: string): string {
   return tokens.map((token) => `"${token.replace(/"/g, "")}"*`).join(" ");
 }
 
-async function getCategoryIndexSummary(db: D1Database): Promise<CategoryIndexSummary> {
+async function getCategoryIndexSummary(providedDb?: D1Database): Promise<CategoryIndexSummary> {
   return getCachedCatalogValue("category-index", async () => {
+    const db = providedDb ?? (await getD1());
     const [categoriesRes, countsRes] = await Promise.all([
       db
         .prepare(
@@ -167,12 +95,7 @@ async function getCategoryIndexSummary(db: D1Database): Promise<CategoryIndexSum
 
     const signedCategories = await signImagePaths(
       categoriesRes.results.map((row): CachedCategoryEntry => ({
-        id: row.id,
-        name: row.name,
-        description: row.description,
-        image: row.image,
-        sortOrder: Number(row.sort_order),
-        isActive: Boolean(row.is_active),
+        ...mapCategoryRow(row),
         productCount: orderableByCategory.get(row.id) ?? 0,
         totalCount: totalByCategory.get(row.id) ?? 0,
       })),
@@ -196,100 +119,7 @@ async function getCategoryIndexSummary(db: D1Database): Promise<CategoryIndexSum
   });
 }
 
-function mapProduct(row: D1ProductRow, categoryName: string): Product {
-  return {
-    id: row.id,
-    name: row.name,
-    unit: row.unit,
-    categoryId: row.category_id,
-    category: categoryName,
-    priceIqd: Number(row.price_iqd),
-    originalPriceIqd:
-      row.original_price_iqd === null || row.original_price_iqd === undefined
-        ? null
-        : Number(row.original_price_iqd),
-    description: row.description,
-    image: row.image,
-    available: Boolean(row.available),
-    stockQuantity:
-      row.stock_quantity === null || row.stock_quantity === undefined
-        ? null
-        : Number(row.stock_quantity),
-    featured: Boolean(row.featured),
-    sortOrder: Number(row.sort_order),
-    variants: parseProductVariants(row.variants_json),
-    createdAt: row.created_at ?? undefined,
-  };
-}
-
-function mapSettings(row: D1SettingsRow | null): StoreSettings {
-  if (!row) return SEED_SETTINGS;
-  return {
-    whatsappNumber: row.whatsapp_number,
-    deliveryFeeIqd:
-      row.delivery_fee_iqd === null || row.delivery_fee_iqd === undefined
-        ? null
-        : Number(row.delivery_fee_iqd),
-    deliveryZones: row.delivery_zones,
-    minimumOrderIqd: Number(row.minimum_order_iqd),
-    deliveryWindow: row.delivery_window,
-    storePhone: row.store_phone,
-    storeAddress: row.store_address,
-    openingHours: row.opening_hours,
-    deliveryOpen: row.delivery_open === undefined ? true : Boolean(row.delivery_open),
-    deliveryClosedNote: row.delivery_closed_note ?? "",
-    freeDeliveryThresholdIqd:
-      row.free_delivery_threshold_iqd === null || row.free_delivery_threshold_iqd === undefined
-        ? null
-        : Number(row.free_delivery_threshold_iqd),
-  };
-}
-
-function mapHeroSlide(row: D1HeroSlideRow): HeroSlide {
-  const accentColor: HeroAccentColor =
-    row.accent_color === "amber" || row.accent_color === "emerald" || row.accent_color === "white"
-      ? row.accent_color
-      : "lime";
-  const overlayStrength: HeroOverlayStrength =
-    row.overlay_strength === "light" || row.overlay_strength === "dark"
-      ? row.overlay_strength
-      : "medium";
-  const textAlign: HeroTextAlign = row.text_align === "center" ? "center" : "start";
-
-  return {
-    id: row.id,
-    badgeText: row.badge_text,
-    titleTop: row.title_top,
-    titleAccent: row.title_accent,
-    subtitle: row.subtitle,
-    ctaLabel: row.cta_label,
-    ctaHref: row.cta_href,
-    image: row.image,
-    accentColor,
-    overlayStrength,
-    textAlign,
-    sortOrder: Number(row.sort_order),
-    isActive: Boolean(row.is_active),
-    startsAt: row.starts_at ?? null,
-    endsAt: row.ends_at ?? null,
-  };
-}
-
-function mapPromoOffer(row: D1PromoOfferRow): PromoOffer {
-  const accentColor: PromoAccentColor =
-    row.accent_color === "amber" || row.accent_color === "emerald" ? row.accent_color : "lime";
-
-  return {
-    id: row.id,
-    eyebrow: row.eyebrow,
-    productId: row.product_id,
-    customTitle: row.custom_title,
-    ctaLabel: row.cta_label,
-    accentColor,
-    sortOrder: Number(row.sort_order),
-    isActive: Boolean(row.is_active),
-  };
-}
+export type { CategoryIndexSummary };
 
 function isHeroSlideScheduledNow(slide: HeroSlide, nowMs: number): boolean {
   if (!slide.isActive) return false;
@@ -307,8 +137,8 @@ function isHeroSlideScheduledNow(slide: HeroSlide, nowMs: number): boolean {
 export const getStorefrontData = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontData> => {
     try {
-      const db = await getD1();
       const cached = await getCachedCatalogValue("storefront", async () => {
+        const db = await getD1();
         const categorySummary = await getCategoryIndexSummary(db);
         const activeCatFilter = categorySummary.hasInactiveCategories
           ? "WHERE EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)"
@@ -363,16 +193,16 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
         );
         const products = await signImagePaths(
           productsRes.results.map((row) =>
-            mapProduct(row, categoryNames.get(row.category_id) ?? ""),
+            mapProductRow(row, categoryNames.get(row.category_id) ?? ""),
           ),
         );
-        const heroSlides = await signImagePaths(heroRes.results.map(mapHeroSlide));
-        const promoOffers = promoRes.results.map(mapPromoOffer);
+        const heroSlides = await signImagePaths(heroRes.results.map(mapHeroSlideRow));
+        const promoOffers = promoRes.results.map(mapPromoOfferRow);
 
         return {
           categories: activeCategories,
           products,
-          settings: mapSettings(settingsRow),
+          settings: mapSettingsRow(settingsRow),
           heroSlides,
           promoOffers,
         };
@@ -417,24 +247,47 @@ export const getShopProducts = createServerFn({ method: "POST" })
   .inputValidator((input) => shopProductsInputSchema.parse(input))
   .handler(async ({ data }) => {
     try {
-      const db = await getD1();
       const trimmedCategoryId = data.categoryId?.trim() || undefined;
       const trimmedQuery = data.query.trim();
-      const ftsQuery = trimmedQuery ? buildFtsMatchQuery(trimmedQuery) : "";
+      const isMultilingualQuery = Boolean(trimmedQuery && hasNonAsciiCharacters(trimmedQuery));
+      const ftsQuery = trimmedQuery && !isMultilingualQuery ? buildFtsMatchQuery(trimmedQuery) : "";
 
-      if (trimmedQuery && !ftsQuery) {
+      if (trimmedQuery && !isMultilingualQuery && !ftsQuery) {
         return { products: [] as Product[], total: 0, nextOffset: null as number | null };
       }
 
       const executeQuery = async () => {
+        const db = await getD1();
         const categorySummary = await getCategoryIndexSummary(db);
         const categoryEntryById = new Map(categorySummary.categories.map((cat) => [cat.id, cat]));
+        const categoryNames = new Map(categorySummary.categories.map((cat) => [cat.id, cat.name]));
+        const activeCategoryIds = new Set(
+          categorySummary.categories.filter((cat) => cat.isActive).map((cat) => cat.id),
+        );
 
         if (trimmedCategoryId) {
           const matchedCat = categoryEntryById.get(trimmedCategoryId);
           if (!matchedCat || !matchedCat.isActive) {
             return { products: [] as Product[], total: 0, nextOffset: null as number | null };
           }
+        }
+
+        if (isMultilingualQuery) {
+          const fallback = await searchCatalogFallback({
+            db,
+            query: trimmedQuery,
+            categoryId: trimmedCategoryId,
+            activeCategoryIds,
+            categoryNames,
+            sortBy: data.sortBy,
+            limit: data.limit,
+            offset: data.offset,
+          });
+          const nextOffset =
+            data.offset + fallback.products.length < fallback.total
+              ? data.offset + fallback.products.length
+              : null;
+          return { products: fallback.products, total: fallback.total, nextOffset };
         }
 
         const orderBy = buildShopOrderBy(data.sortBy);
@@ -473,13 +326,39 @@ export const getShopProducts = createServerFn({ method: "POST" })
           .bind(...values, data.limit, data.offset)
           .all<D1ProductRow>();
 
+        const ftsProducts = await signImagePaths(
+          productsRes.results.map((row) =>
+            mapProductRow(row, categoryEntryById.get(row.category_id)?.name ?? ""),
+          ),
+        );
+
+        // If FTS returns fewer than a full page on the first page (including 0 hits on typos),
+        // enrich with typo-tolerant / synonym search matches.
+        if (ftsQuery && data.offset === 0 && ftsProducts.length < data.limit) {
+          const seenIds = new Set(ftsProducts.map((p) => p.id));
+          const remaining = data.limit - ftsProducts.length;
+          const fuzzy = await searchCatalogFallback({
+            db,
+            query: trimmedQuery,
+            categoryId: trimmedCategoryId,
+            activeCategoryIds,
+            categoryNames,
+            sortBy: data.sortBy,
+            limit: remaining,
+            offset: 0,
+            excludeIds: seenIds,
+          });
+          const merged = [...ftsProducts, ...fuzzy.products];
+          const total = ftsProducts.length + fuzzy.total;
+          const nextOffset = merged.length < total ? merged.length : null;
+          return { products: merged, total, nextOffset };
+        }
+
         let total: number;
         if (!ftsQuery) {
           total = trimmedCategoryId
             ? (categoryEntryById.get(trimmedCategoryId)?.totalCount ?? 0)
             : categorySummary.activeTotalCount;
-        } else if (data.offset === 0 && productsRes.results.length < data.limit) {
-          total = productsRes.results.length;
         } else {
           const countRow = await db
             .prepare(`SELECT COUNT(*) AS total ${fromSql} ${whereSql}`)
@@ -488,26 +367,21 @@ export const getShopProducts = createServerFn({ method: "POST" })
           total = Number(countRow?.total ?? 0);
         }
 
-        const products = await signImagePaths(
-          productsRes.results.map((row) =>
-            mapProduct(row, categoryEntryById.get(row.category_id)?.name ?? ""),
-          ),
-        );
         const nextOffset =
-          data.offset + products.length < total ? data.offset + products.length : null;
-        return { products, total, nextOffset };
+          data.offset + ftsProducts.length < total ? data.offset + ftsProducts.length : null;
+        return { products: ftsProducts, total, nextOffset };
       };
 
-      if (!ftsQuery && data.offset <= 192) {
+      if (!trimmedQuery && data.offset <= 192) {
         return await getCachedCatalogValue(
           `shop:v1:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${data.offset}`,
           executeQuery,
         );
       }
 
-      if (ftsQuery && data.offset === 0) {
+      if (trimmedQuery && data.offset === 0) {
         return await getCachedCatalogValue(
-          `search:v1:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${ftsQuery}`,
+          `search:v2:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${trimmedQuery.toLocaleLowerCase()}`,
           executeQuery,
           { memoryTtlMs: 60_000, edgeTtlSeconds: 120 },
         );
@@ -564,7 +438,7 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
       return signImagePaths(
         productsRes.results.map((row) => {
           const cat = categoryMap.get(row.category_id);
-          const mapped = mapProduct(row, cat?.name ?? "");
+          const mapped = mapProductRow(row, cat?.name ?? "");
           if (!cat?.isActive) {
             return { ...mapped, available: false };
           }

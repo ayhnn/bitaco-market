@@ -1,5 +1,5 @@
 import type { Category, Product } from "@/data/products";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale-types";
 
 function getLezzooImageExt(sourceUrl: string): "webp" | "png" | "jpg" {
   try {

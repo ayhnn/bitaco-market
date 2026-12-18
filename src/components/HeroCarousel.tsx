@@ -9,7 +9,7 @@ import {
   type HeroOverlayStrength,
   type HeroSlide,
 } from "@/data/products";
-import { SEED_HERO_SLIDES } from "@/lib/catalog-seed";
+import { SEED_HERO_SLIDES } from "@/data/storefront-defaults";
 import { useI18n } from "@/lib/i18n";
 
 const ACCENT_TEXT_CLASSES: Record<HeroAccentColor, string> = {

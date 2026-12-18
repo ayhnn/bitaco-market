@@ -1,6 +1,9 @@
-const CACHE_VERSION = "bitaco-market-v3";
+const CACHE_VERSION = "bitaco-market-v4";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
+const ASSETS_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
+const MAX_MEDIA_ENTRIES = 260;
+
 const PRECACHE_URLS = [
   "/",
   "/shop",
@@ -12,6 +15,18 @@ const PRECACHE_URLS = [
   "/pwa-512x512.png",
   "/apple-touch-icon.png",
 ];
+
+async function trimCacheEntries(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length <= maxEntries) return;
+    const excess = keys.length - maxEntries;
+    await Promise.all(keys.slice(0, excess).map((req) => cache.delete(req)));
+  } catch {
+    // Ignore storage cleanup errors.
+  }
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -44,38 +59,67 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache admin routes or authenticated API responses.
-  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/api/admin")) {
+  // Never cache Service Worker itself, admin routes, or mutating/order endpoints.
+  if (
+    url.pathname === "/sw.js" ||
+    url.pathname.startsWith("/admin") ||
+    url.pathname.startsWith("/api/admin") ||
+    url.pathname.startsWith("/api/orders")
+  ) {
     return;
   }
 
-  // Network-first for build assets so an old app bundle can never mask a new deployment.
-  // The v2 cache namespace also removes previously cached v1 shell and JS/CSS files on activation.
-  if (
-    url.pathname.startsWith("/assets/") ||
-    url.pathname.startsWith("/api/images/") ||
-    /\.(png|jpg|jpeg|webp|svg|ico|woff2?|css|js)$/i.test(url.pathname)
-  ) {
+  // Hashed Vite build assets (/assets/*.js, *.css, fonts) are immutable — serve Cache-First.
+  if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(MEDIA_CACHE);
-        try {
-          const response = await fetch(request, { cache: "no-store" });
-          if (response && response.ok) {
-            await cache.put(request, response.clone());
-          }
-          return response;
-        } catch (error) {
-          const cached = await cache.match(request);
-          if (cached) return cached;
-          throw error;
+        const cache = await caches.open(ASSETS_CACHE);
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response && response.ok) {
+          await cache.put(request, response.clone());
         }
+        return response;
       })(),
     );
     return;
   }
 
-  // Network-first with offline cache fallback for HTML page navigations & storefront reads.
+  // Product photos, category thumbnails, icons, and fonts: Stale-While-Revalidate with bounded cache.
+  if (
+    url.pathname.startsWith("/api/images/") ||
+    /\.(png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname)
+  ) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(MEDIA_CACHE);
+        const cached = await cache.match(request);
+
+        const networkFetch = fetch(request)
+          .then(async (response) => {
+            if (response && response.ok) {
+              await cache.put(request, response.clone());
+              void trimCacheEntries(MEDIA_CACHE, MAX_MEDIA_ENTRIES);
+            }
+            return response;
+          })
+          .catch(() => undefined);
+
+        if (cached) {
+          event.waitUntil(networkFetch);
+          return cached;
+        }
+
+        const fresh = await networkFetch;
+        if (fresh) return fresh;
+        return new Response("", { status: 504, statusText: "Offline" });
+      })(),
+    );
+    return;
+  }
+
+  // Network-first with offline cache fallback for HTML page navigations.
   if (request.mode === "navigate" || request.headers.get("accept")?.includes("text/html")) {
     event.respondWith(
       fetch(request)

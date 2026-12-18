@@ -37,18 +37,21 @@ function ShopPage() {
         void navigate({
           search: { category: nextCategory, q: q || undefined },
           replace: true,
+          resetScroll: false,
         })
       }
       onClearSearch={() =>
         void navigate({
           search: { category, q: undefined },
           replace: true,
+          resetScroll: false,
         })
       }
       onResetFilters={() =>
         void navigate({
           search: { category: undefined, q: undefined },
           replace: true,
+          resetScroll: false,
         })
       }
     />

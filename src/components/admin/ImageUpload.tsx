@@ -7,6 +7,7 @@ import { resolveProductImage } from "@/data/products";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import { uploadAdminImage } from "@/lib/admin-session";
 import {
+  createResizedWebpThumbnail,
   normalizeBannerImage,
   normalizeImage,
   normalizeProductImage,
@@ -144,8 +145,11 @@ export function ImageUpload({
     try {
       const processed =
         folder === "banners" ? await normalizeBannerImage(file) : await normalizeImage(file);
+      const thumbBlob =
+        folder === "categories" ? await createResizedWebpThumbnail(processed.blob, 360) : null;
       const uploaded = await uploadAdminImage({
         blob: processed.blob,
+        thumbBlob,
         folder,
         extension: processed.extension,
       });
@@ -165,8 +169,10 @@ export function ImageUpload({
 
     setUploading(true);
     try {
+      const thumbBlob = await createResizedWebpThumbnail(reviewBlob, 360);
       const uploaded = await uploadAdminImage({
         blob: reviewBlob,
+        thumbBlob,
         folder: "products",
         extension: "webp",
       });

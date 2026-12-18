@@ -17,9 +17,15 @@ import {
 } from "./lib/image-validation";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { registerLocaleBundle } from "./lib/i18n";
+import { arBundle } from "./lib/i18n/ar";
+import { kuBundle } from "./lib/i18n/ku";
 import { recordCustomerOrderSchema } from "./lib/orders";
 import { recordOrderInDb } from "./lib/orders.server";
 import { deductOrderStockInDb } from "./lib/stock-deduction.server";
+
+registerLocaleBundle("ku", kuBundle);
+registerLocaleBundle("ar", arBundle);
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -55,8 +61,11 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     }
 
     const bucket = await getR2();
+    const requestedWidth = url.searchParams.get("w");
+    const thumbKey = requestedWidth === "360" ? sanitizeImageObjectKey(`thumbs/360/${key}`) : null;
+
     if (request.method === "HEAD" && typeof bucket.head === "function") {
-      const headObj = await bucket.head(key);
+      const headObj = (thumbKey ? await bucket.head(thumbKey) : null) ?? (await bucket.head(key));
       if (headObj) {
         const headers = new Headers();
         headers.set("content-type", headObj.httpMetadata?.contentType ?? "image/webp");
@@ -66,6 +75,9 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
         );
         headers.set("x-content-type-options", "nosniff");
         headers.set("x-r2-cache", "hit");
+        if (thumbKey && headObj.key === thumbKey) {
+          headers.set("x-image-variant", "thumb-360");
+        }
         if (headObj.httpEtag) {
           headers.set("etag", headObj.httpEtag);
           const ifNoneMatch = request.headers.get("if-none-match");
@@ -77,7 +89,8 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       }
     }
 
-    const obj = await bucket.get(key);
+    const thumbObj = thumbKey ? await bucket.get(thumbKey) : null;
+    const obj = thumbObj ?? (await bucket.get(key));
     if (!obj) {
       const upstreamUrl = getLezzooSourceUrlByR2Key(key);
       if (!upstreamUrl) {
@@ -128,6 +141,9 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     );
     headers.set("x-content-type-options", "nosniff");
     headers.set("x-r2-cache", "hit");
+    if (thumbObj) {
+      headers.set("x-image-variant", "thumb-360");
+    }
     if (obj.httpEtag) {
       headers.set("etag", obj.httpEtag);
       const ifNoneMatch = request.headers.get("if-none-match");
@@ -170,11 +186,18 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       return Response.json({ error: "Invalid multipart form payload." }, { status: 400 });
     }
 
+    const isUploadedFileLike = (value: unknown): value is Blob =>
+      typeof value === "object" &&
+      value !== null &&
+      typeof (value as { arrayBuffer?: unknown }).arrayBuffer === "function" &&
+      typeof (value as { size?: unknown }).size === "number" &&
+      typeof (value as { type?: unknown }).type === "string";
+
     const file = formData.get("file");
     const folderInput = String(formData.get("folder") ?? "products");
     const customNameInput = String(formData.get("filename") ?? "").trim();
 
-    if (!(file instanceof File)) {
+    if (!isUploadedFileLike(file)) {
       return Response.json({ error: "Image file is required." }, { status: 400 });
     }
     if (file.size === 0 || file.size > MAX_R2_IMAGE_BYTES) {
@@ -214,6 +237,7 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
         : crypto.randomUUID();
     const key = sanitizeImageObjectKey(`${folder}/${safeBaseName}.${ext}`);
 
+    const thumb = formData.get("thumb");
     const bucket = await getR2();
     await bucket.put(key, payloadBytes, {
       httpMetadata: {
@@ -222,7 +246,25 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       },
     });
 
-    return Response.json({ key, url: `/api/images/${key}` }, { status: 201 });
+    let hasThumb = false;
+    if (isUploadedFileLike(thumb) && thumb.size > 0 && thumb.size <= MAX_R2_IMAGE_BYTES) {
+      const thumbExt = ALLOWED_IMAGE_MIME_TYPES.get(thumb.type);
+      if (thumbExt) {
+        const thumbBytes = new Uint8Array(await thumb.arrayBuffer());
+        if (matchesImageMagicBytes(thumbBytes, thumb.type)) {
+          const thumbKey = sanitizeImageObjectKey(`thumbs/360/${key}`);
+          await bucket.put(thumbKey, thumbBytes, {
+            httpMetadata: {
+              contentType: thumb.type,
+              cacheControl: "public, max-age=31536000, immutable",
+            },
+          });
+          hasThumb = true;
+        }
+      }
+    }
+
+    return Response.json({ key, url: `/api/images/${key}`, hasThumb }, { status: 201 });
   }
 
   if (pathname === "/api/orders/whatsapp" && request.method === "POST") {

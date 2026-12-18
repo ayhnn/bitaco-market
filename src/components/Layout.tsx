@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowUp,
   ChevronDown,
   Heart,
   Home,
@@ -12,7 +13,9 @@ import {
   Plus,
   Search,
   Send,
+  ShieldCheck,
   ShoppingCart,
+  UserRound,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +31,7 @@ import {
   resolveProductVariant,
   type Product,
 } from "@/data/products";
+import { getAdminToken, subscribeAdminSession } from "@/lib/admin-session";
 import { useCart } from "@/lib/cart";
 import { getShopProducts } from "@/lib/catalog.functions";
 import { localizeProductName, localizeUnit, useI18n, type Locale } from "@/lib/i18n";
@@ -64,6 +68,9 @@ function BrandMark({ darkSurface = true }: { darkSurface?: boolean }) {
 export function SiteHeader() {
   const { itemCount, setIsOpen, addItem } = useCart();
   const { locale, direction, setLocale, t } = useI18n();
+  const hasAdminSession = Boolean(
+    useSyncExternalStore(subscribeAdminSession, getAdminToken, () => null),
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
@@ -87,7 +94,7 @@ export function SiteHeader() {
     }
     const timer = setTimeout(() => {
       setDebouncedQuery(trimmed);
-    }, 300);
+    }, 200);
     return () => clearTimeout(timer);
   }, [query]);
 
@@ -95,7 +102,7 @@ export function SiteHeader() {
     queryKey: ["header-search-suggestions", debouncedQuery],
     queryFn: () =>
       getShopProducts({
-        data: { query: debouncedQuery, sortBy: "featured", limit: 5, offset: 0 },
+        data: { query: debouncedQuery, sortBy: "featured", limit: 6, offset: 0 },
       }),
     enabled: dropdownOpen && debouncedQuery.length >= 2,
     staleTime: 2 * 60_000,
@@ -144,7 +151,21 @@ export function SiteHeader() {
   };
 
   const searchForm = (mobile = false) => {
-    const showSuggestions = dropdownOpen && query.trim().length > 0 && searchSuggestions.length > 0;
+    const trimmedQuery = query.trim();
+    const isSearching =
+      dropdownOpen &&
+      trimmedQuery.length >= 2 &&
+      (suggestionsQuery.isFetching || debouncedQuery !== trimmedQuery);
+    const hasNoResults =
+      dropdownOpen &&
+      debouncedQuery.length >= 2 &&
+      debouncedQuery === trimmedQuery &&
+      !suggestionsQuery.isFetching &&
+      searchSuggestions.length === 0;
+    const showDropdown =
+      dropdownOpen &&
+      trimmedQuery.length >= 2 &&
+      (searchSuggestions.length > 0 || isSearching || hasNoResults);
     return (
       <form
         ref={mobile ? mobileSearchRef : desktopSearchRef}
@@ -186,76 +207,93 @@ export function SiteHeader() {
           )}
         </div>
 
-        {showSuggestions && (
+        {showDropdown && (
           <div
             className={`absolute z-50 mt-1.5 overflow-hidden rounded-2xl border border-border bg-white text-foreground shadow-xl ${
               mobile ? "inset-x-4" : "inset-x-0"
             }`}
           >
-            <ul className="divide-y divide-border/70">
-              {searchSuggestions.map((product) => {
-                const defaultVariant = product.variants?.[0];
-                const active = defaultVariant
-                  ? resolveProductVariant(product, defaultVariant.id)
-                  : product;
-                const displayName = localizeProductName(product.id, product.name, locale);
-                const displayUnit = localizeUnit(active.unit, locale);
-                const orderable = isProductOrderable(active);
-                return (
-                  <li
-                    key={product.id}
-                    className="flex items-center gap-2.5 px-3 py-2 hover:bg-surface/80"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        void navigate({
-                          to: "/shop",
-                          search: { category: product.categoryId, q: product.name },
-                        });
-                      }}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 text-start"
-                    >
-                      <ProductImage
-                        src={resolveProductImage(product.image)}
-                        alt={displayName}
-                        className="h-10 w-10 shrink-0 rounded-lg bg-surface object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-foreground">{displayName}</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {displayUnit} ·{" "}
-                          <span className="font-bold text-primary">
-                            {formatIqd(active.priceIqd, locale)} {t("currencyIqd")}
-                          </span>
-                        </p>
-                      </div>
-                    </button>
-                    {orderable ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSuggestionQuickAdd(product)}
-                        aria-label={`${t("quickAdd")}: ${displayName}`}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105"
+            {searchSuggestions.length > 0 ? (
+              <>
+                <ul className="divide-y divide-border/70">
+                  {searchSuggestions.map((product) => {
+                    const defaultVariant = product.variants?.[0];
+                    const active = defaultVariant
+                      ? resolveProductVariant(product, defaultVariant.id)
+                      : product;
+                    const displayName = localizeProductName(product.id, product.name, locale);
+                    const displayUnit = localizeUnit(active.unit, locale);
+                    const orderable = isProductOrderable(active);
+                    return (
+                      <li
+                        key={product.id}
+                        className="flex items-center gap-2.5 px-3 py-2 hover:bg-surface/80"
                       >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    ) : (
-                      <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
-                        {t("unavailable")}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-1 border-t border-border bg-surface px-3 py-2 text-xs font-bold text-primary hover:bg-secondary/70"
-            >
-              {t("seeAllResults")} ({query.trim()})
-            </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDropdownOpen(false);
+                            void navigate({
+                              to: "/shop",
+                              search: { category: product.categoryId, q: product.name },
+                            });
+                          }}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-start"
+                        >
+                          <ProductImage
+                            src={resolveProductImage(product.image)}
+                            alt={displayName}
+                            sizes="48px"
+                            className="h-10 w-10 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-inset ring-black/[0.04]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-foreground">
+                              {displayName}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {displayUnit} ·{" "}
+                              <span className="font-bold text-primary">
+                                {formatIqd(active.priceIqd, locale)} {t("currencyIqd")}
+                              </span>
+                            </p>
+                          </div>
+                        </button>
+                        {orderable ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSuggestionQuickAdd(product)}
+                            aria-label={`${t("quickAdd")}: ${displayName}`}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-xs transition-transform hover:scale-105"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
+                            {t("unavailable")}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <button
+                  type="submit"
+                  className="flex w-full items-center justify-center gap-1 border-t border-border bg-surface px-3 py-2 text-xs font-bold text-primary hover:bg-secondary/70"
+                >
+                  {t("seeAllResults")} ({trimmedQuery})
+                </button>
+              </>
+            ) : isSearching ? (
+              <div className="space-y-2 p-3">
+                <div className="h-8 animate-pulse rounded-lg bg-muted/60" />
+                <div className="h-8 animate-pulse rounded-lg bg-muted/40" />
+              </div>
+            ) : (
+              <div className="px-4 py-3 text-center">
+                <p className="text-xs font-semibold text-foreground">{t("noProducts")}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">{t("trySearch")}</p>
+              </div>
+            )}
           </div>
         )}
       </form>
@@ -342,8 +380,42 @@ export function SiteHeader() {
                       {t("contact")}
                     </Link>
                   </nav>
+                  <div className="mt-4 border-t border-border pt-4">
+                    <p className="mb-1.5 px-3 text-xs font-semibold text-muted-foreground">
+                      {t("accountSection")}
+                    </p>
+                    <Link
+                      to="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground/85 transition-colors hover:bg-secondary hover:text-primary [&.active]:bg-secondary [&.active]:text-primary"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                          {hasAdminSession ? (
+                            <ShieldCheck className="h-4 w-4" />
+                          ) : (
+                            <UserRound className="h-4 w-4" />
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">
+                            {t("adminPanelAccess")}
+                          </span>
+                          <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                            {hasAdminSession ? t("adminSignedInBadge") : t("adminSignInHint")}
+                          </span>
+                        </span>
+                      </span>
+                      {hasAdminSession && (
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                        />
+                      )}
+                    </Link>
+                  </div>
                   <PWAInstallButton variant="drawer" />
-                  <div className="mt-6 border-t border-border pt-4">
+                  <div className="mt-4 border-t border-border pt-4">
                     <label
                       htmlFor="mobile-site-language"
                       className="mb-2 block text-xs font-semibold text-muted-foreground"
@@ -418,6 +490,25 @@ export function SiteHeader() {
                 className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/80"
               />
             </div>
+
+            <Link
+              to="/admin"
+              aria-label={t("adminPanelAccess")}
+              title={t("adminPanelAccess")}
+              className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 lg:flex"
+            >
+              {hasAdminSession ? (
+                <ShieldCheck className="h-5 w-5 text-lime-300" />
+              ) : (
+                <UserRound className="h-5 w-5" />
+              )}
+              {hasAdminSession && (
+                <span
+                  aria-hidden="true"
+                  className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-lime-400 ring-2 ring-green-950"
+                />
+              )}
+            </Link>
 
             <button
               type="button"
@@ -513,6 +604,9 @@ export function SiteFooter() {
           <Link to="/contact" className="hover:text-lime-300">
             {t("contact")}
           </Link>
+          <Link to="/admin" className="hover:text-lime-300">
+            {t("accountSection")}
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2.5 text-white/80">
@@ -538,5 +632,34 @@ export function SiteFooter() {
         </p>
       </div>
     </footer>
+  );
+}
+
+export function BackToTopButton() {
+  const { t } = useI18n();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onScroll = () => {
+      setVisible(window.scrollY > 360);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      aria-label={t("backToTop")}
+      title={t("backToTop")}
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] end-3.5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-border/80 bg-white/95 text-primary shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:bottom-6 lg:end-6"
+    >
+      <ArrowUp className="h-4 w-4" />
+    </button>
   );
 }

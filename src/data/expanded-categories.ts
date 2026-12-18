@@ -1,5 +1,5 @@
 import type { Category } from "@/data/products";
-import type { Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/locale-types";
 
 export const EXPANDED_CATEGORIES: Category[] = [
   {
