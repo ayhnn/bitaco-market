@@ -242,7 +242,9 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
             )
             SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image,
               available, stock_quantity, featured, sort_order, variants_json, created_at
-            FROM products WHERE id IN (SELECT id FROM selected_ids)
+            FROM products
+            WHERE id IN (SELECT id FROM selected_ids)
+              AND category_id IN (SELECT id FROM categories WHERE is_active = 1)
             ORDER BY featured DESC, sort_order ASC, name ASC LIMIT 60`,
           )
           .all<D1ProductRow>(),
