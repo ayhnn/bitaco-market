@@ -54,7 +54,7 @@ interface ProductDetailDialogProps {
 }
 
 export function ProductDetailDialog({ product, onClose }: ProductDetailDialogProps) {
-  const { addItem, setIsOpen } = useCartActions();
+  const { addItem } = useCartActions();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { locale, t } = useI18n();
   const { ta } = useAdminI18n();
@@ -128,7 +128,6 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
     addItem(currentBase, quantity, activeVariantId);
     toast.success(`${quantity} × ${displayName} (${displayUnit}) · ${t("addToCart")}`);
     onClose();
-    setIsOpen(true);
   };
 
   const selectVariant = (variantId: string) => {

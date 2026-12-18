@@ -1,7 +1,9 @@
 import "./lib/error-capture";
 
 import { extractBearerToken, verifyAdminToken } from "./lib/admin-auth.server";
+import { invalidateCatalogCache } from "./lib/catalog-cache.server";
 import {
+  getD1,
   getR2,
   getRuntimeEnvVar,
   runWithCloudflareEnv,
@@ -15,6 +17,9 @@ import {
 } from "./lib/image-validation";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { recordCustomerOrderSchema } from "./lib/orders";
+import { recordOrderInDb } from "./lib/orders.server";
+import { deductOrderStockInDb } from "./lib/stock-deduction.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -218,6 +223,59 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
     });
 
     return Response.json({ key, url: `/api/images/${key}` }, { status: 201 });
+  }
+
+  if (pathname === "/api/orders/whatsapp" && request.method === "POST") {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
+
+    const parsed = recordCustomerOrderSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: "Invalid order payload." }, { status: 400 });
+    }
+
+    if (getRuntimeEnvVar("PREVIEW_READ_ONLY") === "true") {
+      return Response.json({ ok: true, orderId: parsed.data.id, deducted: false });
+    }
+
+    try {
+      const db = await getD1();
+      const [, stockResult] = await Promise.all([
+        recordOrderInDb(db, {
+          id: parsed.data.id,
+          orderCode: parsed.data.orderCode,
+          customerName: parsed.data.customerName,
+          phoneNumber: parsed.data.phoneNumber,
+          deliveryAddress: parsed.data.deliveryAddress,
+          items: parsed.data.items,
+          source: "whatsapp",
+          status: "pending",
+        }),
+        deductOrderStockInDb(db, {
+          orderKey: parsed.data.id,
+          orderCode: parsed.data.orderCode,
+          items: parsed.data.items,
+        }),
+      ]);
+
+      if (stockResult.deducted) {
+        await invalidateCatalogCache();
+      }
+
+      return Response.json({
+        ok: true,
+        orderId: parsed.data.id,
+        deducted: stockResult.deducted,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not record WhatsApp order.";
+      const status = message.includes("No valid catalog products") ? 400 : 500;
+      return Response.json({ error: message }, { status });
+    }
   }
 
   return null;

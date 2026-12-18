@@ -24,11 +24,7 @@ import {
   getCartLineKey,
   useCart,
 } from "@/lib/cart";
-import {
-  deductOrderStock,
-  getCheckoutProducts,
-  recordCustomerOrder,
-} from "@/lib/catalog.functions";
+import { getCheckoutProducts } from "@/lib/catalog.functions";
 import { useStorefront } from "@/lib/catalog";
 import { reconcileCheckoutCart } from "@/lib/checkout-reconciliation";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/checkout-schema";
@@ -114,8 +110,7 @@ function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [minimumOrderError, setMinimumOrderError] = useState("");
   const [launchedOrder, setLaunchedOrder] = useState<LaunchedOrderFallback | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const deductedOrderKeysRef = useRef<Set<string>>(new Set());
+  const reconciledSignatureRef = useRef<string>("");
 
   useEffect(() => {
     const saved = loadSavedCustomerProfile();
@@ -126,6 +121,40 @@ function CheckoutPage() {
       setHasSavedProfile(Boolean(saved.customerName || saved.phoneNumber || saved.deliveryAddress));
     }
   }, []);
+
+  // Reconcile live catalog prices and stock in the background on entry so clicking WhatsApp is instant.
+  const cartSignature = items
+    .map((item) => `${getCartLineKey(item)}:${item.product.priceIqd}:${item.quantity}`)
+    .join("|");
+
+  useEffect(() => {
+    if (!isHydrated || items.length === 0) return;
+    if (reconciledSignatureRef.current === cartSignature) return;
+    reconciledSignatureRef.current = cartSignature;
+
+    let cancelled = false;
+    void getCheckoutProducts({
+      data: { ids: Array.from(new Set(items.map(({ product }) => product.id))) },
+    })
+      .then((latestProducts) => {
+        if (cancelled) return;
+        const reconciliation = reconcileCheckoutCart(items, latestProducts);
+        if (reconciliation.hasChanges) {
+          reconciledSignatureRef.current = reconciliation.items
+            .map((item) => `${getCartLineKey(item)}:${item.product.priceIqd}:${item.quantity}`)
+            .join("|");
+          replaceItems(reconciliation.items);
+          toast.warning(t("cartUpdatedReview"));
+        }
+      })
+      .catch(() => {
+        // Silent fallback: cached cart items remain orderable without blocking the button.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isHydrated, cartSignature, items, replaceItems, t]);
 
   const settings = data.settings;
   const deliveryOpen = settings.deliveryOpen !== false;
@@ -164,9 +193,8 @@ function CheckoutPage() {
     }
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting) return;
 
     const parsed = checkoutSchema.safeParse({ customerName, phoneNumber, deliveryAddress });
     if (!parsed.success) {
@@ -190,118 +218,81 @@ function CheckoutPage() {
 
     setErrors({});
     setMinimumOrderError("");
-    setIsSubmitting(true);
 
-    try {
-      // Never trust product prices or stock saved in localStorage at checkout.
-      const latestProducts = await getCheckoutProducts({
-        data: { ids: Array.from(new Set(items.map(({ product }) => product.id))) },
-      });
-      const reconciliation = reconcileCheckoutCart(items, latestProducts);
+    if (items.length === 0) {
+      toast.error(t("noAvailableProducts"));
+      return;
+    }
 
-      if (reconciliation.hasChanges) {
-        replaceItems(reconciliation.items);
-        toast.warning(t("cartUpdatedReview"));
-        return;
-      }
+    const currentSubtotalIqd = calculateSubtotal(items);
+    if (minimumOrderIqd > 0 && currentSubtotalIqd < minimumOrderIqd) {
+      setMinimumOrderError(
+        `${t("minimumOrder")}: ${formatIqd(minimumOrderIqd, locale)} ${t("currencyIqd")}.`,
+      );
+      return;
+    }
 
-      if (reconciliation.items.length === 0) {
-        toast.error(t("noAvailableProducts"));
-        return;
-      }
+    const { feeIqd: finalDeliveryFee } = getEffectiveDeliveryFee(currentSubtotalIqd, settings);
+    const snapshot: OrderSnapshot = {
+      code: generateOrderCode(),
+      customer: parsed.data,
+      items,
+      subtotalIqd: currentSubtotalIqd,
+      deliveryFeeIqd: finalDeliveryFee,
+      totalIqd: calculateOrderTotal(currentSubtotalIqd, finalDeliveryFee),
+    };
 
-      const currentSubtotalIqd = calculateSubtotal(reconciliation.items);
-      if (minimumOrderIqd > 0 && currentSubtotalIqd < minimumOrderIqd) {
-        setMinimumOrderError(
-          `${t("minimumOrder")}: ${formatIqd(minimumOrderIqd, locale)} ${t("currencyIqd")}.`,
-        );
-        return;
-      }
+    const message = buildOrderMessage(snapshot, locale);
+    if (!isValidWhatsappNumber(whatsappNumber)) {
+      toast.error(t("storeWhatsappNotConfigured"));
+      void copyOrderMessage(message);
+      return;
+    }
 
-      const { feeIqd: finalDeliveryFee } = getEffectiveDeliveryFee(currentSubtotalIqd, settings);
-      const snapshot: OrderSnapshot = {
-        code: generateOrderCode(),
-        customer: parsed.data,
-        items: reconciliation.items,
-        subtotalIqd: currentSubtotalIqd,
-        deliveryFeeIqd: finalDeliveryFee,
-        totalIqd: calculateOrderTotal(currentSubtotalIqd, finalDeliveryFee),
-      };
+    const whatsappUrl = buildWhatsAppUrl(whatsappNumber, message);
 
-      const message = buildOrderMessage(snapshot, locale);
-      if (!isValidWhatsappNumber(whatsappNumber)) {
-        toast.error(t("storeWhatsappNotConfigured"));
-        await copyOrderMessage(message);
-        return;
-      }
+    if (rememberDetails) {
+      saveCustomerProfile(parsed.data);
+      setHasSavedProfile(true);
+    }
+    saveOrderToHistory(snapshot);
 
-      const whatsappUrl = buildWhatsAppUrl(whatsappNumber, message);
-
-      if (rememberDetails) {
-        saveCustomerProfile(parsed.data);
-        setHasSavedProfile(true);
-      }
-      saveOrderToHistory(snapshot);
-
-      const uniqueSuffix =
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      const orderId = `${snapshot.code}-${uniqueSuffix}`;
-      const orderItemsPayload = snapshot.items.map((item) => ({
+    const uniqueSuffix =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const orderId = `${snapshot.code}-${uniqueSuffix}`;
+    const payloadJson = JSON.stringify({
+      id: orderId,
+      orderCode: snapshot.code,
+      customerName: snapshot.customer.customerName,
+      phoneNumber: snapshot.customer.phoneNumber,
+      deliveryAddress: snapshot.customer.deliveryAddress,
+      items: snapshot.items.map((item) => ({
         productId: item.product.id,
         ...(item.variantId ? { variantId: item.variantId } : {}),
         quantity: item.quantity,
-      }));
+      })),
+    });
 
-      setLaunchedOrder({ code: snapshot.code, whatsappUrl, message });
+    // Fire-and-forget with keepalive so WhatsApp opens at 0ms while D1 saves reliably across navigation.
+    void fetch("/api/orders/whatsapp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: payloadJson,
+      keepalive: payloadJson.length < 60_000,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = (await response.json().catch(() => null)) as { deducted?: boolean } | null;
+        if (result?.deducted) {
+          void queryClient.invalidateQueries({ queryKey: ["storefront"] });
+        }
+      })
+      .catch(() => undefined);
 
-      // Persist order record and stock deduction before launching WhatsApp navigation.
-      const persistencePromises: Promise<unknown>[] = [
-        recordCustomerOrder({
-          data: {
-            id: orderId,
-            orderCode: snapshot.code,
-            customerName: snapshot.customer.customerName,
-            phoneNumber: snapshot.customer.phoneNumber,
-            deliveryAddress: snapshot.customer.deliveryAddress,
-            items: orderItemsPayload,
-          },
-        }).catch(() => undefined),
-      ];
-
-      if (!deductedOrderKeysRef.current.has(orderId)) {
-        deductedOrderKeysRef.current.add(orderId);
-        persistencePromises.push(
-          deductOrderStock({
-            data: {
-              orderKey: orderId,
-              orderCode: snapshot.code,
-              items: orderItemsPayload,
-            },
-          })
-            .then((result) => {
-              if (result.deducted) {
-                void queryClient.invalidateQueries({ queryKey: ["storefront"] });
-              }
-            })
-            .catch(() => {
-              deductedOrderKeysRef.current.delete(orderId);
-            }),
-        );
-      }
-
-      await Promise.race([
-        Promise.allSettled(persistencePromises),
-        new Promise((resolve) => setTimeout(resolve, 1500)),
-      ]);
-
-      openWhatsAppDirectly(whatsappUrl);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("checkoutCheckFailed"));
-    } finally {
-      setIsSubmitting(false);
-    }
+    setLaunchedOrder({ code: snapshot.code, whatsappUrl, message });
+    openWhatsAppDirectly(whatsappUrl);
   };
 
   if (!isHydrated) {
@@ -398,7 +389,12 @@ function CheckoutPage() {
                     name="customerName"
                     autoComplete="name"
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (errors.customerName) {
+                        setErrors((prev) => ({ ...prev, customerName: undefined }));
+                      }
+                    }}
                     placeholder={t("fullNamePlaceholder")}
                     aria-invalid={Boolean(errors.customerName)}
                     className="h-11 ps-9 text-sm"
@@ -422,7 +418,12 @@ function CheckoutPage() {
                     inputMode="tel"
                     autoComplete="tel"
                     value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      if (errors.phoneNumber) {
+                        setErrors((prev) => ({ ...prev, phoneNumber: undefined }));
+                      }
+                    }}
                     placeholder={t("phonePlaceholder")}
                     aria-invalid={Boolean(errors.phoneNumber)}
                     className="h-11 ps-9 text-sm"
@@ -446,7 +447,12 @@ function CheckoutPage() {
                   rows={2}
                   autoComplete="street-address"
                   value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  onChange={(e) => {
+                    setDeliveryAddress(e.target.value);
+                    if (errors.deliveryAddress) {
+                      setErrors((prev) => ({ ...prev, deliveryAddress: undefined }));
+                    }
+                  }}
                   placeholder={t("addressPlaceholder")}
                   aria-invalid={Boolean(errors.deliveryAddress)}
                   className="min-h-14 ps-9 text-sm"
@@ -481,13 +487,10 @@ function CheckoutPage() {
             <Button
               type="submit"
               size="lg"
-              disabled={isSubmitting}
               className="h-12 w-full rounded-full bg-brand-deep text-sm font-bold text-white hover:bg-brand-deep/90"
             >
               <MessageCircle className="h-4 w-4" />
-              {isSubmitting
-                ? t("checkingProducts")
-                : `${t("prepareOrder")} · ${formatIqd(totalIqd, locale)} ${t("currencyIqd")}`}
+              {`${t("prepareOrder")} · ${formatIqd(totalIqd, locale)} ${t("currencyIqd")}`}
             </Button>
 
             {launchedOrder && (
