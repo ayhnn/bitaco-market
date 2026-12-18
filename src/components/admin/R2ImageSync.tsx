@@ -120,30 +120,25 @@ export function R2ImageSync({
         setProgressFailed(failedCount);
       }
 
-      // 2. Mirror remote & Lezzoo catalog URLs server-side in small batches (10 per Worker call).
-      const skipKeys: string[] = [];
+      // 2. Mirror remote & Lezzoo catalog URLs in short, resumable cursor batches.
+      let cursor = 0;
       while (!cancelRequestedRef.current) {
         const result = await syncR2ImageBatch({
           data: {
-            limit: 10,
-            skipKeys: skipKeys.slice(-250),
+            limit: 3,
+            cursor,
           },
         });
 
         uploadedCount += result.uploaded;
         failedCount += result.failed;
-        for (const failedKey of result.failedKeys) {
-          if (!skipKeys.includes(failedKey)) {
-            skipKeys.push(failedKey);
-          }
-        }
-
         setProgressDone(uploadedCount + failedCount);
         setProgressFailed(failedCount);
 
-        if (result.processed === 0 || result.remaining === 0) {
+        if (result.nextCursor === null || result.processed === 0) {
           break;
         }
+        cursor = result.nextCursor;
       }
 
       const finalStatus = await getR2SyncStatus();

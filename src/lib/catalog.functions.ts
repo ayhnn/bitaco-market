@@ -225,7 +225,27 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
           .all<D1CategoryRow>(),
         db
           .prepare(
-            "SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) ORDER BY sort_order ASC, name ASC",
+            `WITH selected_ids AS (
+              SELECT id FROM (
+                SELECT id FROM products
+                WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) AND featured = 1
+                ORDER BY sort_order ASC, name ASC LIMIT 24
+              )
+              UNION
+              SELECT id FROM (
+                SELECT id FROM products
+                WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)
+                ORDER BY created_at DESC, sort_order ASC LIMIT 12
+              )
+              UNION
+              SELECT product_id AS id FROM promo_offers WHERE is_active = 1
+            )
+            SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image,
+              available, stock_quantity, featured, sort_order, variants_json, created_at
+            FROM products
+            WHERE id IN (SELECT id FROM selected_ids)
+              AND category_id IN (SELECT id FROM categories WHERE is_active = 1)
+            ORDER BY featured DESC, sort_order ASC, name ASC LIMIT 60`,
           )
           .all<D1ProductRow>(),
         db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
@@ -265,6 +285,109 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
     }
   },
 );
+
+const shopProductsInputSchema = z.object({
+  categoryId: z.string().trim().max(120).optional(),
+  query: z.string().trim().max(120).default(""),
+  sortBy: z.enum(["featured", "price-asc", "price-desc"]).default("featured"),
+  limit: z.number().int().min(1).max(48).default(48),
+  offset: z.number().int().min(0).max(100_000).default(0),
+});
+
+export const getShopProducts = createServerFn({ method: "POST" })
+  .inputValidator((input) => shopProductsInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    try {
+      const db = await getD1();
+      const where: string[] = ["c.is_active = 1"];
+      const values: Array<string | number> = [];
+
+      if (data.categoryId) {
+        where.push("p.category_id = ?");
+        values.push(data.categoryId);
+      }
+
+      const terms = data.query
+        .normalize("NFKC")
+        .toLocaleLowerCase()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 5);
+
+      for (const term of terms) {
+        const safeTerm = term.replace(/[%_]/g, "");
+        if (!safeTerm) continue;
+        const pattern = `%${safeTerm}%`;
+        where.push(
+          "(lower(p.name) LIKE ? OR lower(p.id) LIKE ? OR lower(p.description) LIKE ? OR lower(c.name) LIKE ? OR lower(p.unit) LIKE ?)",
+        );
+        values.push(pattern, pattern, pattern, pattern, pattern);
+      }
+
+      const whereSql = where.join(" AND ");
+      const orderBy =
+        data.sortBy === "price-asc"
+          ? "CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END ASC, p.price_iqd ASC, p.sort_order ASC, p.name ASC"
+          : data.sortBy === "price-desc"
+            ? "CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END ASC, p.price_iqd DESC, p.sort_order ASC, p.name ASC"
+            : "CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END ASC, p.featured DESC, p.sort_order ASC, p.name ASC";
+
+      const [countRow, productsRes, categoriesRes] = await Promise.all([
+        db
+          .prepare(
+            `SELECT COUNT(*) AS total FROM products p
+             INNER JOIN categories c ON c.id = p.category_id
+             WHERE ${whereSql}`,
+          )
+          .bind(...values)
+          .first<{ total: number }>(),
+        db
+          .prepare(
+            `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd,
+              p.description, p.image, p.available, p.stock_quantity, p.featured, p.sort_order,
+              p.variants_json, p.created_at
+             FROM products p
+             INNER JOIN categories c ON c.id = p.category_id
+             WHERE ${whereSql}
+             ORDER BY ${orderBy}
+             LIMIT ? OFFSET ?`,
+          )
+          .bind(...values, data.limit, data.offset)
+          .all<D1ProductRow>(),
+        db
+          .prepare("SELECT id, name FROM categories WHERE is_active = 1 LIMIT 100")
+          .all<{ id: string; name: string }>(),
+      ]);
+
+      const categoryNames = new Map(categoriesRes.results.map((row) => [row.id, row.name]));
+      const products = await signImagePaths(
+        productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
+      );
+      const total = Number(countRow?.total ?? 0);
+      const nextOffset = data.offset + products.length < total ? data.offset + products.length : null;
+      return { products, total, nextOffset };
+    } catch (error) {
+      console.error("[Cloudflare D1] Shop product page failed", error);
+      const filtered = SEED_PRODUCTS.filter((product) => {
+        if (data.categoryId && product.categoryId !== data.categoryId) return false;
+        const query = data.query.toLocaleLowerCase();
+        return !query || product.name.toLocaleLowerCase().includes(query) || product.id.includes(query);
+      });
+      const sorted = [...filtered].sort((a, b) =>
+        data.sortBy === "price-asc"
+          ? a.priceIqd - b.priceIqd
+          : data.sortBy === "price-desc"
+            ? b.priceIqd - a.priceIqd
+            : Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder,
+      );
+      const products = sorted.slice(data.offset, data.offset + data.limit);
+      return {
+        products,
+        total: sorted.length,
+        nextOffset: data.offset + products.length < sorted.length ? data.offset + products.length : null,
+      };
+    }
+  });
 
 export const getCheckoutProducts = createServerFn({ method: "POST" })
   .inputValidator((input) =>

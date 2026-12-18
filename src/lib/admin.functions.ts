@@ -1169,8 +1169,8 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        limit: z.number().int().min(1).max(15).default(10),
-        skipKeys: z.array(z.string().min(1).max(300)).max(250).default([]),
+        limit: z.number().int().min(1).max(4).default(3),
+        cursor: z.number().int().min(0).max(100_000).default(0),
       })
       .parse(input),
   )
@@ -1181,93 +1181,113 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
     }
 
     const [db, bucket] = await Promise.all([getD1(), getR2()]);
-    const skipSet = new Set(data.skipKeys);
-    const state = await collectR2SyncState(db, bucket, skipSet);
-    const batch = state.remoteCandidates.slice(0, data.limit);
+    const rowsRes = await db
+      .prepare(
+        `SELECT kind, id, name, image
+         FROM (
+           SELECT 'product' AS kind, id, name, image FROM products
+             WHERE image != '' AND image NOT LIKE 'local:%'
+           UNION ALL
+           SELECT 'category' AS kind, id, name, image FROM categories
+             WHERE image != '' AND image NOT LIKE 'local:%'
+           UNION ALL
+           SELECT 'hero' AS kind, id, title_top AS name, image FROM hero_slides
+             WHERE image != '' AND image NOT LIKE 'local:%'
+         )
+         ORDER BY kind ASC, id ASC
+         LIMIT ? OFFSET ?`,
+      )
+      .bind(data.limit, data.cursor)
+      .all<{ kind: CatalogImageTargetKind; id: string; name: string; image: string }>();
 
-    if (batch.length === 0) {
-      return {
-        processed: 0,
-        uploaded: 0,
-        failed: 0,
-        failedKeys: [] as string[],
-        remaining: 0,
-      };
-    }
-
-    const dbStatements: D1PreparedStatement[] = [];
+    const rows = rowsRes.results;
     const failedKeys: string[] = [];
     let uploaded = 0;
+    let failed = 0;
 
-    // Fetch up to 4 images concurrently per micro-wave to keep Cloudflare Worker subrequests <= ~25.
-    for (let i = 0; i < batch.length; i += 4) {
-      const wave = batch.slice(i, i + 4);
-      await Promise.all(
-        wave.map(async (item) => {
-          try {
-            let finalKey = item.targetKey;
-            if (!state.existingR2Keys.has(item.targetKey)) {
-              const response = await fetch(item.sourceUrl, {
-                headers: { Accept: "image/webp,image/jpeg,image/png,image/*;q=0.8" },
-                signal: AbortSignal.timeout(8_000),
-              });
-              if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-              }
-              const bytes = new Uint8Array(await response.arrayBuffer());
-              if (bytes.length === 0 || bytes.length > MAX_R2_SYNC_BYTES) {
-                throw new Error("Invalid image payload size");
-              }
-              const detectedMime = detectImageMimeType(bytes);
-              if (!detectedMime) {
-                throw new Error("Unsupported image format");
-              }
-              const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
-              if (item.needsDbUpdate) {
-                const baseWithoutExt = item.targetKey.replace(/\.(webp|png|jpg|jpeg)$/i, "");
-                finalKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
-              }
-              await bucket.put(finalKey, bytes, {
-                httpMetadata: {
-                  contentType: detectedMime,
-                  cacheControl: "public, max-age=31536000, immutable",
-                },
-              });
-            }
+    // Keep each invocation small. Network waits do not count toward Worker CPU time.
+    for (const row of rows) {
+      const image = row.image.trim();
+      let targetKey: string | null = null;
+      let sourceUrl: string | null = null;
+      let needsDbUpdate = false;
 
-            if (item.needsDbUpdate) {
-              const table =
-                item.kind === "category"
-                  ? "categories"
-                  : item.kind === "hero"
-                    ? "hero_slides"
-                    : "products";
-              dbStatements.push(
-                db
-                  .prepare(
-                    `UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`,
-                  )
-                  .bind(finalKey, item.id),
-              );
-            }
-            uploaded += 1;
-          } catch {
-            failedKeys.push(item.targetKey);
+      if (image.startsWith("https://")) {
+        const folder =
+          row.kind === "category" ? "categories" : row.kind === "hero" ? "banners" : "products";
+        const safeId = row.id.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+        targetKey = sanitizeImageObjectKey(
+          `${folder}/${safeId}.${getExtFromRemoteImageUrl(image)}`,
+        );
+        sourceUrl = image;
+        needsDbUpdate = true;
+      } else {
+        const existingKey = extractR2KeyFromImageRef(image);
+        if (!existingKey) continue;
+        targetKey = existingKey;
+        sourceUrl = getLezzooSourceUrlByR2Key(existingKey);
+        if (!sourceUrl) continue;
+      }
+
+      try {
+        const alreadyStored = await bucket.get(targetKey);
+        if (!alreadyStored) {
+          if (!sourceUrl) continue;
+          const response = await fetch(sourceUrl, {
+            headers: { Accept: "image/webp,image/jpeg,image/png,image/*;q=0.8" },
+            signal: AbortSignal.timeout(8_000),
+          });
+          if (!response.ok) {
+            throw new Error(`Image source returned HTTP ${response.status}`);
           }
-        }),
-      );
+
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (bytes.length === 0 || bytes.length > MAX_R2_SYNC_BYTES) {
+            throw new Error("Invalid image payload size");
+          }
+          const detectedMime = detectImageMimeType(bytes);
+          if (!detectedMime) {
+            throw new Error("Unsupported image format");
+          }
+
+          const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
+          if (needsDbUpdate) {
+            const baseWithoutExt = targetKey.slice(0, targetKey.lastIndexOf("."));
+            targetKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
+          }
+
+          await bucket.put(targetKey, bytes, {
+            httpMetadata: {
+              contentType: detectedMime,
+              cacheControl: "public, max-age=31536000, immutable",
+            },
+          });
+          uploaded += 1;
+        }
+
+        if (needsDbUpdate) {
+          const table =
+            row.kind === "category" ? "categories" : row.kind === "hero" ? "hero_slides" : "products";
+          await db
+            .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
+            .bind(targetKey, row.id)
+            .run();
+        }
+      } catch (error) {
+        console.warn("R2 image sync failed", { id: row.id, targetKey, error });
+        failed += 1;
+        failedKeys.push(targetKey);
+      }
     }
 
-    if (dbStatements.length > 0) {
-      await db.batch(dbStatements);
-    }
-
+    const nextCursor = rows.length === data.limit ? data.cursor + rows.length : null;
     return {
-      processed: batch.length,
+      processed: rows.length,
       uploaded,
-      failed: failedKeys.length,
+      failed,
       failedKeys,
-      remaining: Math.max(0, state.remoteCandidates.length - batch.length),
+      remaining: nextCursor === null ? 0 : 1,
+      nextCursor,
     };
   });
 

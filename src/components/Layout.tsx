@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -29,8 +29,7 @@ import {
   type Product,
 } from "@/data/products";
 import { useCart } from "@/lib/cart";
-import { storefrontQueryOptions } from "@/lib/catalog";
-import { matchesCatalogSearch } from "@/lib/catalog-search";
+import { getShopProducts } from "@/lib/catalog.functions";
 import { localizeProductName, localizeUnit, useI18n, type Locale } from "@/lib/i18n";
 
 const linkStyle =
@@ -65,7 +64,6 @@ function BrandMark({ darkSurface = true }: { darkSurface?: boolean }) {
 export function SiteHeader() {
   const { itemCount, setIsOpen, addItem } = useCart();
   const { locale, direction, setLocale, t } = useI18n();
-  const { data: storefront } = useQuery(storefrontQueryOptions);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
@@ -79,6 +77,16 @@ export function SiteHeader() {
     },
   });
   const [query, setQuery] = useState(urlSearchQuery);
+
+  const suggestionsQuery = useQuery({
+    queryKey: ["header-search-suggestions", query.trim()],
+    queryFn: () =>
+      getShopProducts({
+        data: { query: query.trim(), sortBy: "featured", limit: 5, offset: 0 },
+      }),
+    enabled: dropdownOpen && query.trim().length >= 2,
+    staleTime: 30_000,
+  });
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -104,14 +112,7 @@ export function SiteHeader() {
     };
   }, []);
 
-  const searchSuggestions = useMemo(() => {
-    const trimmed = query.trim();
-    if (!trimmed || !storefront?.products) return [];
-    const matches = storefront.products.filter((product) => matchesCatalogSearch(product, trimmed));
-    return [...matches]
-      .sort((a, b) => Number(isProductOrderable(b)) - Number(isProductOrderable(a)))
-      .slice(0, 5);
-  }, [query, storefront?.products]);
+  const searchSuggestions = suggestionsQuery.data?.products ?? [];
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

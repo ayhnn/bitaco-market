@@ -15,6 +15,7 @@ import {
 } from "@/data/products";
 import { calculateOrderTotal, getCartLineKey, useCart } from "@/lib/cart";
 import { useStorefront } from "@/lib/catalog";
+import { getCheckoutProducts } from "@/lib/catalog.functions";
 import { localizeProductName, localizeUnit, useI18n } from "@/lib/i18n";
 import { clearOrderHistory, loadOrderHistory, type SavedOrderRecord } from "@/lib/order-history";
 
@@ -45,8 +46,16 @@ function CartPage() {
   );
   const totalIqd = calculateOrderTotal(subtotalIqd, deliveryFee);
 
-  const handleReorder = (order: SavedOrderRecord) => {
-    const productById = new Map(data.products.map((product) => [product.id, product]));
+  const handleReorder = async (order: SavedOrderRecord) => {
+    const productIds = [...new Set(order.items.map((item) => item.productId))];
+    const liveProducts: Array<Awaited<ReturnType<typeof getCheckoutProducts>>[number]> = [];
+    for (let index = 0; index < productIds.length; index += 100) {
+      const page = productIds.slice(index, index + 100);
+      if (page.length > 0) {
+        liveProducts.push(...(await getCheckoutProducts({ data: { ids: page } })));
+      }
+    }
+    const productById = new Map(liveProducts.map((product) => [product.id, product]));
     let addedCount = 0;
     let adjustedOrSkipped = false;
 

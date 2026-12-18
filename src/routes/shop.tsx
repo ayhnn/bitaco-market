@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Search, X } from "lucide-react";
 import { z } from "zod";
@@ -6,9 +7,9 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isProductOrderable, type Product } from "@/data/products";
+import type { Product } from "@/data/products";
 import { useStorefront } from "@/lib/catalog";
-import { matchesCatalogSearch } from "@/lib/catalog-search";
+import { getShopProducts } from "@/lib/catalog.functions";
 import { localizeCategoryName, useI18n } from "@/lib/i18n";
 
 const shopSearchSchema = z.object({ category: z.string().optional(), q: z.string().optional() });
@@ -44,34 +45,31 @@ function ShopPage() {
   const { locale, t } = useI18n();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>("featured");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const activeCategory = data.categories.some((item) => item.id === category)
     ? category
     : undefined;
   const searchQuery = q ?? "";
 
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [activeCategory, searchQuery, sortBy]);
+  const productsQuery = useInfiniteQuery({
+    queryKey: ["shop-products", activeCategory ?? "", searchQuery, sortBy],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      getShopProducts({
+        data: {
+          categoryId: activeCategory,
+          query: searchQuery,
+          sortBy,
+          limit: PAGE_SIZE,
+          offset: pageParam,
+        },
+      }),
+    getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
+    staleTime: 30_000,
+  });
 
-  const filteredProducts = useMemo(() => {
-    const matches = data.products.filter((product) => {
-      if (activeCategory && product.categoryId !== activeCategory) return false;
-      return matchesCatalogSearch(product, searchQuery);
-    });
-    return [...matches].sort((a, b) => {
-      const aOrderable = isProductOrderable(a) ? 0 : 1;
-      const bOrderable = isProductOrderable(b) ? 0 : 1;
-      if (aOrderable !== bOrderable) return aOrderable - bOrderable;
-      if (sortBy === "price-asc") {
-        return a.priceIqd - b.priceIqd || a.sortOrder - b.sortOrder;
-      }
-      if (sortBy === "price-desc") {
-        return b.priceIqd - a.priceIqd || a.sortOrder - b.sortOrder;
-      }
-      return 0;
-    });
-  }, [activeCategory, data.products, searchQuery, sortBy]);
+  const filteredProducts = productsQuery.data?.pages.flatMap((page) => page.products) ?? [];
+  const totalProducts = productsQuery.data?.pages[0]?.total ?? 0;
 
   const setCategory = (nextCategory: string | undefined) =>
     void navigate({
@@ -92,7 +90,7 @@ function ShopPage() {
           <div>
             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{t("shop")}</h1>
             <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
-              {filteredProducts.length} {t("products")}
+              {totalProducts} {t("products")}
             </p>
           </div>
 
@@ -176,7 +174,7 @@ function ShopPage() {
           ))}
         </div>
 
-        {filteredProducts.length === 0 ? (
+        {!productsQuery.isPending && filteredProducts.length === 0 ? (
           <div className="mt-6 rounded-xl border border-border px-5 py-10 text-center">
             <h2 className="text-base font-semibold text-foreground">{t("noProducts")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{t("trySearch")}</p>
@@ -195,19 +193,21 @@ function ShopPage() {
         ) : (
           <>
             <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
-              {filteredProducts.slice(0, visibleCount).map((product) => (
+              {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}
             </div>
-            {visibleCount < filteredProducts.length && (
+            {productsQuery.hasNextPage && (
               <div className="mt-6 flex justify-center">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  disabled={productsQuery.isFetchingNextPage}
+                  onClick={() => void productsQuery.fetchNextPage()}
                   className="min-h-10 rounded-full px-6 font-semibold"
                 >
-                  {t("showMoreProducts")} ({filteredProducts.length - visibleCount})
+                  {t("showMoreProducts")} (
+                  {Math.max(0, totalProducts - filteredProducts.length)})
                 </Button>
               </div>
             )}
