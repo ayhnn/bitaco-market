@@ -1,4 +1,4 @@
-const CACHE_VERSION = "bitaco-market-v1";
+const CACHE_VERSION = "bitaco-market-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const PRECACHE_URLS = [
@@ -49,25 +49,28 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for static assets, PWA icons, built JS/CSS chunks, and product images.
+  // Network-first for build assets so an old app bundle can never mask a new deployment.
+  // The v2 cache namespace also removes previously cached v1 shell and JS/CSS files on activation.
   if (
     url.pathname.startsWith("/assets/") ||
     url.pathname.startsWith("/api/images/") ||
     /\.(png|jpg|jpeg|webp|svg|ico|woff2?|css|js)$/i.test(url.pathname)
   ) {
     event.respondWith(
-      caches.open(MEDIA_CACHE).then(async (cache) => {
-        const cached = await cache.match(request);
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || networkPromise;
-      }),
+      (async () => {
+        const cache = await caches.open(MEDIA_CACHE);
+        try {
+          const response = await fetch(request, { cache: "no-store" });
+          if (response && response.ok) {
+            await cache.put(request, response.clone());
+          }
+          return response;
+        } catch (error) {
+          const cached = await cache.match(request);
+          if (cached) return cached;
+          throw error;
+        }
+      })(),
     );
     return;
   }
