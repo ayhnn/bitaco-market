@@ -54,12 +54,11 @@ export function R2ImageSync({
   }, [ta]);
 
   useEffect(() => {
-    void loadStatus();
     return () => {
       cancelRequestedRef.current = true;
       abortControllerRef.current?.abort();
     };
-  }, [loadStatus]);
+  }, []);
 
   const handlePause = () => {
     cancelRequestedRef.current = true;
@@ -286,7 +285,9 @@ export function R2ImageSync({
             <Button
               type="button"
               className="min-h-11 flex-1 sm:flex-initial"
-              disabled={disabled || checking || previewReadOnly || pendingTotal === 0}
+              disabled={
+                disabled || checking || previewReadOnly || (status !== null && pendingTotal === 0)
+              }
               onClick={() => void handleStartSync()}
             >
               <Play className="h-4 w-4" />

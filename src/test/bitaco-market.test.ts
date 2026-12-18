@@ -39,6 +39,11 @@ import {
   verifyAdminToken,
 } from "@/lib/admin-auth.server";
 import { adminTranslations, formatAdminMessage } from "@/lib/admin-i18n";
+import {
+  getCachedCatalogValue,
+  invalidateCatalogCache,
+  setCatalogCachingForTests,
+} from "@/lib/catalog-cache.server";
 import { formatR2PublicUrl, getD1, getR2, sanitizeImageObjectKey } from "@/lib/cloudflare.server";
 import { localizeCategoryName, localizeProductName, localizeUnit } from "@/lib/i18n";
 import { detectImageMimeType, matchesImageMagicBytes } from "@/lib/image-validation";
@@ -758,6 +763,125 @@ describe("Bitaco Market storefront rules", () => {
       expect(persisted?.items[0]?.priceIqd).toBe(realPrice);
     } finally {
       await db.prepare("DELETE FROM orders WHERE id = ?").bind(orderId).run();
+    }
+  });
+
+  it("creates composite expression indexes, FTS5 search table/triggers, and executes index-backed query plans", async () => {
+    const db = await getD1();
+
+    const marker = await db
+      .prepare("SELECT 1 AS ok FROM seed_markers WHERE key = 'd1-read-opt-v1'")
+      .first<{ ok: number }>();
+    expect(marker?.ok).toBe(1);
+
+    const indexesRes = await db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type IN ('index', 'table') AND name IN ('products_created_order_idx', 'products_orderable_featured_idx', 'products_orderable_price_asc_idx', 'products_orderable_price_desc_idx', 'products_cat_orderable_featured_idx', 'products_cat_orderable_price_asc_idx', 'products_cat_orderable_price_desc_idx', 'products_fts')",
+      )
+      .all<{ name: string }>();
+    expect(indexesRes.results.length).toBe(8);
+
+    const allPlan = await db
+      .prepare(
+        `EXPLAIN QUERY PLAN
+         SELECT p.id FROM products p
+         ORDER BY (CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END) ASC, p.featured DESC, p.sort_order ASC, p.name ASC
+         LIMIT 48 OFFSET 0`,
+      )
+      .all<{ detail: string }>();
+    const allDetails = allPlan.results.map((r) => r.detail).join(" | ");
+    expect(allDetails).toContain("products_orderable_featured_idx");
+    expect(allDetails).not.toContain("TEMP B-TREE");
+
+    const catPlan = await db
+      .prepare(
+        `EXPLAIN QUERY PLAN
+         SELECT p.id FROM products p
+         WHERE p.category_id = 'chips-snacks'
+         ORDER BY (CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END) ASC, p.price_iqd DESC, p.sort_order ASC, p.name ASC
+         LIMIT 48 OFFSET 0`,
+      )
+      .all<{ detail: string }>();
+    const catDetails = catPlan.results.map((r) => r.detail).join(" | ");
+    expect(catDetails).toContain("products_cat_orderable_price_desc_idx");
+    expect(catDetails).not.toContain("TEMP B-TREE");
+
+    const ftsMatches = await db
+      .prepare(
+        `SELECT p.id FROM products_fts f
+         INNER JOIN products p ON p.rowid = f.rowid
+         WHERE products_fts MATCH '"albeni"* "25g"*'
+         LIMIT 5`,
+      )
+      .all<{ id: string }>();
+    expect(ftsMatches.results.some((row) => row.id === "ulker-albeni-bar-25g")).toBe(true);
+
+    const tempId = `test-fts-${Date.now()}`;
+    try {
+      await db
+        .prepare(
+          "INSERT INTO products (id, category_id, name, unit, price_iqd, description, image) VALUES (?, 'chips-snacks', 'ZestUniqueCrunch99', '99 g', 1500, 'Trigger test item', '')",
+        )
+        .bind(tempId)
+        .run();
+
+      const afterInsert = await db
+        .prepare(
+          `SELECT p.id FROM products_fts f INNER JOIN products p ON p.rowid = f.rowid WHERE products_fts MATCH '"zestuniquecrunch99"*'`,
+        )
+        .all<{ id: string }>();
+      expect(afterInsert.results.map((r) => r.id)).toEqual([tempId]);
+
+      await db
+        .prepare("UPDATE products SET name = 'ZestUpdatedCrunch88' WHERE id = ?")
+        .bind(tempId)
+        .run();
+
+      const afterUpdateOld = await db
+        .prepare(
+          `SELECT p.id FROM products_fts f INNER JOIN products p ON p.rowid = f.rowid WHERE products_fts MATCH '"zestuniquecrunch99"*'`,
+        )
+        .all<{ id: string }>();
+      expect(afterUpdateOld.results).toHaveLength(0);
+
+      const afterUpdateNew = await db
+        .prepare(
+          `SELECT p.id FROM products_fts f INNER JOIN products p ON p.rowid = f.rowid WHERE products_fts MATCH '"zestupdatedcrunch88"*'`,
+        )
+        .all<{ id: string }>();
+      expect(afterUpdateNew.results.map((r) => r.id)).toEqual([tempId]);
+    } finally {
+      await db.prepare("DELETE FROM products WHERE id = ?").bind(tempId).run();
+      const afterDelete = await db
+        .prepare(
+          `SELECT p.id FROM products_fts f INNER JOIN products p ON p.rowid = f.rowid WHERE products_fts MATCH '"zestupdatedcrunch88"*'`,
+        )
+        .all<{ id: string }>();
+      expect(afterDelete.results).toHaveLength(0);
+    }
+  });
+
+  it("caches catalog reads and busts entries immediately on invalidation", async () => {
+    setCatalogCachingForTests(true);
+    try {
+      let loadCalls = 0;
+      const loader = async () => {
+        loadCalls += 1;
+        return { count: loadCalls };
+      };
+
+      const first = await getCachedCatalogValue("test-key", loader);
+      const second = await getCachedCatalogValue("test-key", loader);
+      expect(first).toEqual({ count: 1 });
+      expect(second).toEqual({ count: 1 });
+      expect(loadCalls).toBe(1);
+
+      await invalidateCatalogCache();
+      const third = await getCachedCatalogValue("test-key", loader);
+      expect(third).toEqual({ count: 2 });
+      expect(loadCalls).toBe(2);
+    } finally {
+      setCatalogCachingForTests(null);
     }
   });
 });

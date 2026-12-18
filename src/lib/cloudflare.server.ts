@@ -536,13 +536,103 @@ const SCHEMA_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS products_created_order_idx ON products (created_at DESC, sort_order ASC)`,
+  `CREATE INDEX IF NOT EXISTS products_orderable_featured_idx ON products (
+    (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END),
+    featured DESC,
+    sort_order ASC,
+    name ASC
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_orderable_price_asc_idx ON products (
+    (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END),
+    price_iqd ASC,
+    sort_order ASC,
+    name ASC
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_orderable_price_desc_idx ON products (
+    (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END),
+    price_iqd DESC,
+    sort_order ASC,
+    name ASC
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_cat_orderable_featured_idx ON products (
+    category_id,
+    (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END),
+    featured DESC,
+    sort_order ASC,
+    name ASC
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_cat_orderable_price_asc_idx ON products (
+    category_id,
+    (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END),
+    price_iqd ASC,
+    sort_order ASC,
+    name ASC
+  )`,
+  `CREATE INDEX IF NOT EXISTS products_cat_orderable_price_desc_idx ON products (
+    category_id,
+    (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END),
+    price_iqd DESC,
+    sort_order ASC,
+    name ASC
+  )`,
   `CREATE TABLE IF NOT EXISTS seed_markers (
     key TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
 ];
 
+const FTS_SETUP_STATEMENTS = [
+  `CREATE VIRTUAL TABLE IF NOT EXISTS products_fts USING fts5(
+    name,
+    unit,
+    description,
+    category_name,
+    product_id,
+    tokenize='unicode61 remove_diacritics 2'
+  )`,
+  `DELETE FROM products_fts`,
+  `INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+   SELECT p.rowid, p.name, p.unit, p.description, COALESCE(c.name, ''), p.id
+   FROM products p
+   LEFT JOIN categories c ON c.id = p.category_id`,
+  `CREATE TRIGGER IF NOT EXISTS products_fts_ai AFTER INSERT ON products BEGIN
+    INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+    VALUES (
+      NEW.rowid,
+      NEW.name,
+      NEW.unit,
+      NEW.description,
+      COALESCE((SELECT name FROM categories WHERE id = NEW.category_id), ''),
+      NEW.id
+    );
+  END`,
+  `CREATE TRIGGER IF NOT EXISTS products_fts_ad AFTER DELETE ON products BEGIN
+    DELETE FROM products_fts WHERE rowid = OLD.rowid;
+  END`,
+  `CREATE TRIGGER IF NOT EXISTS products_fts_au AFTER UPDATE OF category_id, name, unit, description ON products BEGIN
+    DELETE FROM products_fts WHERE rowid = OLD.rowid;
+    INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+    VALUES (
+      NEW.rowid,
+      NEW.name,
+      NEW.unit,
+      NEW.description,
+      COALESCE((SELECT name FROM categories WHERE id = NEW.category_id), ''),
+      NEW.id
+    );
+  END`,
+  `CREATE TRIGGER IF NOT EXISTS categories_fts_au AFTER UPDATE OF name ON categories BEGIN
+    DELETE FROM products_fts WHERE rowid IN (SELECT rowid FROM products WHERE category_id = NEW.id);
+    INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+    SELECT p.rowid, p.name, p.unit, p.description, NEW.name, p.id
+    FROM products p
+    WHERE p.category_id = NEW.id;
+  END`,
+];
+
 const DEMO_SEED_MARKER = "catalog-v5-merged-produce-24cats";
+const D1_READ_OPT_MARKER = "d1-read-opt-v1";
 const PRODUCT_INSERT_CHUNK_ROWS = 6; // 6 rows * 13 columns = 78 bound params (< SQLite 100-param D1 limit)
 const PRODUCT_IMAGE_UPDATE_CHUNK_ROWS = 25; // 25 rows * 3 bound params (WHEN id, THEN image, IN id) = 75 <= 100 D1 param limit
 const D1_BATCH_STATEMENT_LIMIT = 50;
@@ -678,40 +768,46 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
   if (initializedDatabases.has(db)) return;
 
   // Fast path for already-migrated D1 / local SQLite databases: verify all tables,
-  // latest columns, and seed rows exist in one round-trip before falling back to DDL.
+  // latest columns, indexes/FTS, and seed markers exist in ~10 row reads (no COUNT(*) scans).
   try {
     const probe = await db
       .prepare(
         `SELECT
-          (SELECT COUNT(*) FROM categories) AS categories_count,
-          (SELECT COUNT(*) FROM hero_slides) AS hero_count,
-          (SELECT COUNT(*) FROM promo_offers) AS promo_count,
-          (SELECT COUNT(*) FROM order_stock_deductions) AS deductions_count,
-          (SELECT COUNT(*) FROM orders) AS orders_count,
+          EXISTS(SELECT 1 FROM categories) AS categories_ok,
+          EXISTS(SELECT 1 FROM hero_slides) AS hero_ok,
+          EXISTS(SELECT 1 FROM promo_offers) AS promo_ok,
+          EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'order_stock_deductions') AS deductions_ok,
+          EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'orders') AS orders_ok,
+          EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products_fts') AS fts_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS demo_seed_ok,
+          (SELECT 1 FROM seed_markers WHERE key = ?) AS read_opt_ok,
           (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
           (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
       )
-      .bind(DEMO_SEED_MARKER)
+      .bind(DEMO_SEED_MARKER, D1_READ_OPT_MARKER)
       .first<{
-        categories_count: number;
-        hero_count: number;
-        promo_count: number;
-        deductions_count: number;
-        orders_count: number;
+        categories_ok: number;
+        hero_ok: number;
+        promo_ok: number;
+        deductions_ok: number;
+        orders_ok: number;
+        fts_ok: number;
         demo_seed_ok: number | null;
+        read_opt_ok: number | null;
         settings_ok: number | null;
         variants_ok: number | null;
       }>();
 
     if (
       probe &&
-      Number(probe.categories_count) > 0 &&
-      Number(probe.hero_count) > 0 &&
-      Number(probe.promo_count) > 0 &&
-      Number(probe.deductions_count) >= 0 &&
-      Number(probe.orders_count) >= 0 &&
+      Number(probe.categories_ok) === 1 &&
+      Number(probe.hero_ok) === 1 &&
+      Number(probe.promo_ok) === 1 &&
+      Number(probe.deductions_ok) === 1 &&
+      Number(probe.orders_ok) === 1 &&
+      Number(probe.fts_ok) === 1 &&
       probe.demo_seed_ok === 1 &&
+      probe.read_opt_ok === 1 &&
       probe.settings_ok !== null &&
       probe.variants_ok !== null
     ) {
@@ -759,11 +855,11 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       .run();
   }
 
-  const categoryCount = await db
-    .prepare("SELECT COUNT(*) as total FROM categories")
-    .first<{ total: number }>();
+  const categoryExists = await db
+    .prepare("SELECT EXISTS(SELECT 1 FROM categories) AS has_rows")
+    .first<{ has_rows: number }>();
 
-  if (!categoryCount || Number(categoryCount.total) === 0) {
+  if (!categoryExists || Number(categoryExists.has_rows) === 0) {
     const seedStatements: D1PreparedStatement[] = [];
     for (const category of SEED_CATEGORIES) {
       seedStatements.push(
@@ -904,11 +1000,11 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     }
   }
 
-  const heroSlideCount = await db
-    .prepare("SELECT COUNT(*) as total FROM hero_slides")
-    .first<{ total: number }>();
+  const heroSlideExists = await db
+    .prepare("SELECT EXISTS(SELECT 1 FROM hero_slides) AS has_rows")
+    .first<{ has_rows: number }>();
 
-  if (!heroSlideCount || Number(heroSlideCount.total) === 0) {
+  if (!heroSlideExists || Number(heroSlideExists.has_rows) === 0) {
     const heroSeedStatements: D1PreparedStatement[] = SEED_HERO_SLIDES.map((slide) =>
       db
         .prepare(
@@ -938,11 +1034,11 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     await db.batch(heroSeedStatements);
   }
 
-  const promoOfferCount = await db
-    .prepare("SELECT COUNT(*) as total FROM promo_offers")
-    .first<{ total: number }>();
+  const promoOfferExists = await db
+    .prepare("SELECT EXISTS(SELECT 1 FROM promo_offers) AS has_rows")
+    .first<{ has_rows: number }>();
 
-  if (!promoOfferCount || Number(promoOfferCount.total) === 0) {
+  if (!promoOfferExists || Number(promoOfferExists.has_rows) === 0) {
     const promoSeedStatements: D1PreparedStatement[] = SEED_PROMO_OFFERS.map((offer) =>
       db
         .prepare(
@@ -965,6 +1061,25 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         ),
     );
     await db.batch(promoSeedStatements);
+  }
+
+  const readOptState = await db
+    .prepare(
+      `SELECT
+        (SELECT 1 FROM seed_markers WHERE key = ?) AS marker_ok,
+        EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products_fts') AS fts_ok`,
+    )
+    .bind(D1_READ_OPT_MARKER)
+    .first<{ marker_ok: number | null; fts_ok: number }>();
+
+  if (readOptState?.marker_ok !== 1 || Number(readOptState?.fts_ok) !== 1) {
+    for (const sql of FTS_SETUP_STATEMENTS) {
+      await db.prepare(sql).run();
+    }
+    await db
+      .prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)")
+      .bind(D1_READ_OPT_MARKER)
+      .run();
   }
 
   initializedDatabases.add(db);

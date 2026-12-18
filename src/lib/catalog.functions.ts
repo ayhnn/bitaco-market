@@ -20,12 +20,14 @@ import {
   SEED_SETTINGS,
 } from "@/lib/catalog-seed";
 import { parseProductVariants } from "@/data/products";
-import { formatR2PublicUrl, getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
+import { getCachedCatalogValue, invalidateCatalogCache } from "@/lib/catalog-cache.server";
+import { getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
 import { signImagePaths } from "@/lib/images.server";
 import { deductOrderStockSchema } from "@/lib/stock-deduction";
 import { deductOrderStockInDb, type DeductOrderStockResult } from "@/lib/stock-deduction.server";
 import { recordCustomerOrderSchema } from "@/lib/orders";
 import { recordOrderInDb } from "@/lib/orders.server";
+import type { D1Database } from "@/lib/cloudflare.server";
 
 interface D1CategoryRow {
   id: string;
@@ -96,17 +98,102 @@ interface D1PromoOfferRow {
   is_active: number;
 }
 
-function mapCategory(row: D1CategoryRow, productCount?: number, sampleImages?: string[]): Category {
-  return {
-    id: row.id,
-    name: row.name,
-    description: row.description,
-    image: row.image,
-    sortOrder: Number(row.sort_order),
-    isActive: Boolean(row.is_active),
-    productCount,
-    sampleImages,
-  };
+interface CachedCategoryEntry extends Category {
+  totalCount: number;
+}
+
+interface CategoryIndexSummary {
+  categories: CachedCategoryEntry[];
+  hasInactiveCategories: boolean;
+  activeTotalCount: number;
+}
+
+const ORDERABLE_EXPR =
+  "(CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END)";
+
+function buildShopOrderBy(sortBy: "featured" | "price-asc" | "price-desc"): string {
+  if (sortBy === "price-asc") {
+    return `${ORDERABLE_EXPR} ASC, p.price_iqd ASC, p.sort_order ASC, p.name ASC`;
+  }
+  if (sortBy === "price-desc") {
+    return `${ORDERABLE_EXPR} ASC, p.price_iqd DESC, p.sort_order ASC, p.name ASC`;
+  }
+  return `${ORDERABLE_EXPR} ASC, p.featured DESC, p.sort_order ASC, p.name ASC`;
+}
+
+function buildFtsMatchQuery(rawQuery: string): string {
+  const cleaned = rawQuery
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  if (!cleaned) return "";
+  const tokens = cleaned.split(/\s+/).filter(Boolean).slice(0, 5);
+  return tokens.map((token) => `"${token.replace(/"/g, "")}"*`).join(" ");
+}
+
+async function getCategoryIndexSummary(db: D1Database): Promise<CategoryIndexSummary> {
+  return getCachedCatalogValue("category-index", async () => {
+    const [categoriesRes, countsRes] = await Promise.all([
+      db
+        .prepare(
+          "SELECT id, name, description, image, sort_order, is_active FROM categories ORDER BY sort_order ASC, name ASC LIMIT 500",
+        )
+        .all<D1CategoryRow>(),
+      db
+        .prepare(
+          `SELECT
+            category_id,
+            (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END) AS unavailable,
+            COUNT(*) AS cnt
+           FROM products
+           GROUP BY category_id, (CASE WHEN available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) THEN 0 ELSE 1 END)`,
+        )
+        .all<{ category_id: string; unavailable: number; cnt: number }>(),
+    ]);
+
+    const orderableByCategory = new Map<string, number>();
+    const totalByCategory = new Map<string, number>();
+    for (const row of countsRes.results) {
+      const cnt = Number(row.cnt ?? 0);
+      totalByCategory.set(row.category_id, (totalByCategory.get(row.category_id) ?? 0) + cnt);
+      if (Number(row.unavailable) === 0) {
+        orderableByCategory.set(
+          row.category_id,
+          (orderableByCategory.get(row.category_id) ?? 0) + cnt,
+        );
+      }
+    }
+
+    const signedCategories = await signImagePaths(
+      categoriesRes.results.map((row): CachedCategoryEntry => ({
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        image: row.image,
+        sortOrder: Number(row.sort_order),
+        isActive: Boolean(row.is_active),
+        productCount: orderableByCategory.get(row.id) ?? 0,
+        totalCount: totalByCategory.get(row.id) ?? 0,
+      })),
+    );
+
+    let hasInactiveCategories = false;
+    let activeTotalCount = 0;
+    for (const cat of signedCategories) {
+      if (cat.isActive) {
+        activeTotalCount += cat.totalCount;
+      } else {
+        hasInactiveCategories = true;
+      }
+    }
+
+    return {
+      categories: signedCategories,
+      hasInactiveCategories,
+      activeTotalCount,
+    };
+  });
 }
 
 function mapProduct(row: D1ProductRow, categoryName: string): Product {
@@ -221,127 +308,93 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontData> => {
     try {
       const db = await getD1();
-      const [
-        categoriesRes,
-        categoryCountsRes,
-        categorySamplesRes,
-        productsRes,
-        settingsRow,
-        heroRes,
-        promoRes,
-      ] = await Promise.all([
-        db
-          .prepare(
-            "SELECT id, name, description, image, sort_order, is_active FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC LIMIT 500",
-          )
-          .all<D1CategoryRow>(),
-        db
-          .prepare(
-            "SELECT category_id, COUNT(*) AS total FROM products WHERE available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) GROUP BY category_id",
-          )
-          .all<{ category_id: string; total: number }>(),
-        db
-          .prepare(
-            `SELECT category_id, image FROM (
-              SELECT category_id, image,
-                ROW_NUMBER() OVER (
-                  PARTITION BY category_id
-                  ORDER BY featured DESC, sort_order ASC, name ASC
-                ) AS rn
-              FROM products
-              WHERE available = 1 AND image != ''
-                AND category_id IN (SELECT id FROM categories WHERE is_active = 1)
-            ) WHERE rn <= 8`,
-          )
-          .all<{ category_id: string; image: string }>(),
-        db
-          .prepare(
-            `WITH selected_ids AS (
-              SELECT id FROM (
-                SELECT id FROM products
-                WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1) AND featured = 1
-                ORDER BY sort_order ASC, name ASC LIMIT 24
+      const cached = await getCachedCatalogValue("storefront", async () => {
+        const categorySummary = await getCategoryIndexSummary(db);
+        const activeCatFilter = categorySummary.hasInactiveCategories
+          ? "WHERE EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)"
+          : "";
+
+        const [productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
+          db
+            .prepare(
+              `WITH selected_ids AS (
+                SELECT id FROM (
+                  SELECT p.id FROM products p
+                  ${activeCatFilter}
+                  ORDER BY ${ORDERABLE_EXPR} ASC, p.featured DESC, p.sort_order ASC, p.name ASC
+                  LIMIT 24
+                )
+                UNION
+                SELECT id FROM (
+                  SELECT p.id FROM products p
+                  ${activeCatFilter}
+                  ORDER BY p.created_at DESC, p.sort_order ASC
+                  LIMIT 12
+                )
+                UNION
+                SELECT product_id AS id FROM promo_offers WHERE is_active = 1
               )
-              UNION
-              SELECT id FROM (
-                SELECT id FROM products
-                WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)
-                ORDER BY created_at DESC, sort_order ASC LIMIT 12
-              )
-              UNION
-              SELECT product_id AS id FROM promo_offers WHERE is_active = 1
+              SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+              FROM products p
+              WHERE p.id IN (SELECT id FROM selected_ids)
+                ${categorySummary.hasInactiveCategories ? "AND EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)" : ""}
+              ORDER BY p.featured DESC, p.sort_order ASC, p.name ASC LIMIT 60`,
             )
-            SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image,
-              available, stock_quantity, featured, sort_order, variants_json, created_at
-            FROM products
-            WHERE id IN (SELECT id FROM selected_ids)
-              AND category_id IN (SELECT id FROM categories WHERE is_active = 1)
-            ORDER BY featured DESC, sort_order ASC, name ASC LIMIT 60`,
-          )
-          .all<D1ProductRow>(),
-        db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
-        db
-          .prepare(
-            "SELECT id, badge_text, title_top, title_accent, subtitle, cta_label, cta_href, image, accent_color, overlay_strength, text_align, sort_order, is_active, starts_at, ends_at FROM hero_slides WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 20",
-          )
-          .all<D1HeroSlideRow>(),
-        db
-          .prepare(
-            "SELECT id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active FROM promo_offers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 12",
-          )
-          .all<D1PromoOfferRow>(),
-      ]);
+            .all<D1ProductRow>(),
+          db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
+          db
+            .prepare(
+              "SELECT id, badge_text, title_top, title_accent, subtitle, cta_label, cta_href, image, accent_color, overlay_strength, text_align, sort_order, is_active, starts_at, ends_at FROM hero_slides WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 20",
+            )
+            .all<D1HeroSlideRow>(),
+          db
+            .prepare(
+              "SELECT id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active FROM promo_offers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 12",
+            )
+            .all<D1PromoOfferRow>(),
+        ]);
 
-      const countByCategoryId = new Map(
-        categoryCountsRes.results.map((row) => [row.category_id, Number(row.total)]),
-      );
-      const samplesByCategoryId = new Map<string, string[]>();
-      for (const row of categorySamplesRes.results) {
-        const formatted = formatR2PublicUrl(row.image);
-        if (!formatted) continue;
-        const list = samplesByCategoryId.get(row.category_id) ?? [];
-        if (list.length < 4 && !list.includes(formatted)) {
-          list.push(formatted);
-          samplesByCategoryId.set(row.category_id, list);
-        }
-      }
-      const categories = await signImagePaths(
-        categoriesRes.results.map((row) =>
-          mapCategory(row, countByCategoryId.get(row.id) ?? 0, samplesByCategoryId.get(row.id)),
-        ),
-      );
-      const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-      const products = await signImagePaths(
-        productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
-      );
+        const activeCategories: Category[] = categorySummary.categories
+          .filter((cat) => cat.isActive)
+          .map(({ totalCount: _totalCount, ...cat }) => cat);
+        const categoryNames = new Map(
+          activeCategories.map((category) => [category.id, category.name]),
+        );
+        const products = await signImagePaths(
+          productsRes.results.map((row) =>
+            mapProduct(row, categoryNames.get(row.category_id) ?? ""),
+          ),
+        );
+        const heroSlides = await signImagePaths(heroRes.results.map(mapHeroSlide));
+        const promoOffers = promoRes.results.map(mapPromoOffer);
+
+        return {
+          categories: activeCategories,
+          products,
+          settings: mapSettings(settingsRow),
+          heroSlides,
+          promoOffers,
+        };
+      });
+
       const nowMs = Date.now();
-      const heroSlides = await signImagePaths(
-        heroRes.results.map(mapHeroSlide).filter((slide) => isHeroSlideScheduledNow(slide, nowMs)),
-      );
-      const promoOffers = promoRes.results.map(mapPromoOffer);
-
-      return { categories, products, settings: mapSettings(settingsRow), heroSlides, promoOffers };
+      return {
+        ...cached,
+        heroSlides: cached.heroSlides.filter((slide) => isHeroSlideScheduledNow(slide, nowMs)),
+      };
     } catch (error) {
       console.warn("[Cloudflare D1] Storefront fetch failed — serving built-in catalog", error);
       const fallbackCounts = new Map<string, number>();
-      const fallbackSamples = new Map<string, string[]>();
       for (const product of SEED_PRODUCTS) {
         if (product.available && (product.stockQuantity === null || product.stockQuantity > 0)) {
           fallbackCounts.set(product.categoryId, (fallbackCounts.get(product.categoryId) ?? 0) + 1);
-          if (product.image) {
-            const list = fallbackSamples.get(product.categoryId) ?? [];
-            if (list.length < 4 && !list.includes(product.image)) {
-              list.push(product.image);
-              fallbackSamples.set(product.categoryId, list);
-            }
-          }
         }
       }
       return {
         categories: SEED_CATEGORIES.map((category) => ({
           ...category,
           productCount: fallbackCounts.get(category.id) ?? 0,
-          sampleImages: fallbackSamples.get(category.id),
         })),
         products: SEED_PRODUCTS,
         settings: SEED_SETTINGS,
@@ -365,74 +418,102 @@ export const getShopProducts = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     try {
       const db = await getD1();
-      const where: string[] = ["c.is_active = 1"];
-      const values: Array<string | number> = [];
+      const trimmedCategoryId = data.categoryId?.trim() || undefined;
+      const trimmedQuery = data.query.trim();
+      const ftsQuery = trimmedQuery ? buildFtsMatchQuery(trimmedQuery) : "";
 
-      if (data.categoryId) {
-        where.push("p.category_id = ?");
-        values.push(data.categoryId);
+      if (trimmedQuery && !ftsQuery) {
+        return { products: [] as Product[], total: 0, nextOffset: null as number | null };
       }
 
-      const terms = data.query
-        .normalize("NFKC")
-        .toLocaleLowerCase()
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 5);
+      const executeQuery = async () => {
+        const categorySummary = await getCategoryIndexSummary(db);
+        const categoryEntryById = new Map(categorySummary.categories.map((cat) => [cat.id, cat]));
 
-      for (const term of terms) {
-        const safeTerm = term.replace(/[%_]/g, "");
-        if (!safeTerm) continue;
-        const pattern = `%${safeTerm}%`;
-        where.push(
-          "(lower(p.name) LIKE ? OR lower(p.id) LIKE ? OR lower(p.description) LIKE ? OR lower(c.name) LIKE ? OR lower(p.unit) LIKE ?)",
-        );
-        values.push(pattern, pattern, pattern, pattern, pattern);
-      }
+        if (trimmedCategoryId) {
+          const matchedCat = categoryEntryById.get(trimmedCategoryId);
+          if (!matchedCat || !matchedCat.isActive) {
+            return { products: [] as Product[], total: 0, nextOffset: null as number | null };
+          }
+        }
 
-      const whereSql = where.join(" AND ");
-      const orderBy =
-        data.sortBy === "price-asc"
-          ? "CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END ASC, p.price_iqd ASC, p.sort_order ASC, p.name ASC"
-          : data.sortBy === "price-desc"
-            ? "CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END ASC, p.price_iqd DESC, p.sort_order ASC, p.name ASC"
-            : "CASE WHEN p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0) THEN 0 ELSE 1 END ASC, p.featured DESC, p.sort_order ASC, p.name ASC";
+        const orderBy = buildShopOrderBy(data.sortBy);
+        const where: string[] = [];
+        const values: Array<string | number> = [];
 
-      const [countRow, productsRes, categoriesRes] = await Promise.all([
-        db
-          .prepare(
-            `SELECT COUNT(*) AS total FROM products p
-             INNER JOIN categories c ON c.id = p.category_id
-             WHERE ${whereSql}`,
-          )
-          .bind(...values)
-          .first<{ total: number }>(),
-        db
+        if (ftsQuery) {
+          where.push("products_fts MATCH ?");
+          values.push(ftsQuery);
+        }
+
+        if (trimmedCategoryId) {
+          where.push("p.category_id = ?");
+          values.push(trimmedCategoryId);
+        } else if (categorySummary.hasInactiveCategories) {
+          where.push(
+            "EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)",
+          );
+        }
+
+        const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+        const fromSql = ftsQuery
+          ? "FROM products_fts f INNER JOIN products p ON p.rowid = f.rowid"
+          : "FROM products p";
+
+        const productsRes = await db
           .prepare(
             `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd,
               p.description, p.image, p.available, p.stock_quantity, p.featured, p.sort_order,
               p.variants_json, p.created_at
-             FROM products p
-             INNER JOIN categories c ON c.id = p.category_id
-             WHERE ${whereSql}
+             ${fromSql}
+             ${whereSql}
              ORDER BY ${orderBy}
              LIMIT ? OFFSET ?`,
           )
           .bind(...values, data.limit, data.offset)
-          .all<D1ProductRow>(),
-        db
-          .prepare("SELECT id, name FROM categories WHERE is_active = 1 LIMIT 100")
-          .all<{ id: string; name: string }>(),
-      ]);
+          .all<D1ProductRow>();
 
-      const categoryNames = new Map(categoriesRes.results.map((row) => [row.id, row.name]));
-      const products = await signImagePaths(
-        productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
-      );
-      const total = Number(countRow?.total ?? 0);
-      const nextOffset =
-        data.offset + products.length < total ? data.offset + products.length : null;
-      return { products, total, nextOffset };
+        let total: number;
+        if (!ftsQuery) {
+          total = trimmedCategoryId
+            ? (categoryEntryById.get(trimmedCategoryId)?.totalCount ?? 0)
+            : categorySummary.activeTotalCount;
+        } else if (data.offset === 0 && productsRes.results.length < data.limit) {
+          total = productsRes.results.length;
+        } else {
+          const countRow = await db
+            .prepare(`SELECT COUNT(*) AS total ${fromSql} ${whereSql}`)
+            .bind(...values)
+            .first<{ total: number }>();
+          total = Number(countRow?.total ?? 0);
+        }
+
+        const products = await signImagePaths(
+          productsRes.results.map((row) =>
+            mapProduct(row, categoryEntryById.get(row.category_id)?.name ?? ""),
+          ),
+        );
+        const nextOffset =
+          data.offset + products.length < total ? data.offset + products.length : null;
+        return { products, total, nextOffset };
+      };
+
+      if (!ftsQuery && data.offset <= 192) {
+        return await getCachedCatalogValue(
+          `shop:v1:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${data.offset}`,
+          executeQuery,
+        );
+      }
+
+      if (ftsQuery && data.offset === 0) {
+        return await getCachedCatalogValue(
+          `search:v1:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${ftsQuery}`,
+          executeQuery,
+          { memoryTtlMs: 60_000, edgeTtlSeconds: 120 },
+        );
+      }
+
+      return await executeQuery();
     } catch (error) {
       console.error("[Cloudflare D1] Shop product page failed", error);
       const filtered = SEED_PRODUCTS.filter((product) => {
@@ -467,20 +548,18 @@ export const getCheckoutProducts = createServerFn({ method: "POST" })
     try {
       const db = await getD1();
       const placeholders = data.ids.map(() => "?").join(", ");
-      const [productsRes, categoriesRes] = await Promise.all([
+      const [productsRes, categorySummary] = await Promise.all([
         db
           .prepare(
             `SELECT id, category_id, name, unit, price_iqd, original_price_iqd, description, image, available, stock_quantity, featured, sort_order, variants_json, created_at FROM products WHERE id IN (${placeholders}) LIMIT 100`,
           )
           .bind(...data.ids)
           .all<D1ProductRow>(),
-        db
-          .prepare("SELECT id, name, is_active FROM categories LIMIT 100")
-          .all<{ id: string; name: string; is_active: number }>(),
+        getCategoryIndexSummary(db),
       ]);
 
       const categoryMap = new Map(
-        categoriesRes.results.map((c) => [c.id, { name: c.name, isActive: Boolean(c.is_active) }]),
+        categorySummary.categories.map((c) => [c.id, { name: c.name, isActive: c.isActive }]),
       );
       return signImagePaths(
         productsRes.results.map((row) => {
@@ -511,7 +590,11 @@ export const deductOrderStock = createServerFn({ method: "POST" })
     }
 
     const db = await getD1();
-    return deductOrderStockInDb(db, data);
+    const result = await deductOrderStockInDb(db, data);
+    if (result.deducted) {
+      await invalidateCatalogCache();
+    }
+    return result;
   });
 
 export const recordCustomerOrder = createServerFn({ method: "POST" })

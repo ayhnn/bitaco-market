@@ -32,6 +32,7 @@ import {
   sanitizeImageObjectKey,
 } from "@/lib/cloudflare.server";
 import { ALLOWED_IMAGE_MIME_TYPES, detectImageMimeType } from "@/lib/image-validation";
+import { invalidateCatalogCache } from "@/lib/catalog-cache.server";
 import { createManualOrderSchema, updateOrderStatusSchema, type StoreOrder } from "@/lib/orders";
 import { listOrdersFromDb, recordOrderInDb } from "@/lib/orders.server";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "@/lib/whatsapp";
@@ -561,6 +562,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       console.error("Product save failed", error);
       throw new Error("The product could not be saved. Check its category and unique ID.");
     }
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -570,6 +572,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
     await requireAdminSession();
     const db = await getD1();
     await db.prepare("DELETE FROM products WHERE id = ?").bind(data.id).run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -603,6 +606,7 @@ export const saveCategory = createServerFn({ method: "POST" })
     } catch {
       throw new Error("The category could not be saved. Use a unique name and ID.");
     }
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -616,6 +620,7 @@ export const deleteCategory = createServerFn({ method: "POST" })
     } catch {
       throw new Error("Move or delete this category's products before deleting the category.");
     }
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -655,6 +660,7 @@ export const saveSettings = createServerFn({ method: "POST" })
         data.freeDeliveryThresholdIqd,
       )
       .run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -667,6 +673,7 @@ export const updateProductImagePath = createServerFn({ method: "POST" })
       .prepare("UPDATE products SET image = ?, updated_at = datetime('now') WHERE id = ?")
       .bind(data.image, data.id)
       .run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -754,6 +761,7 @@ export const bulkImportCatalog = createServerFn({ method: "POST" })
         "The catalog import could not be saved. Verify category IDs and unique names.",
       );
     }
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -816,6 +824,7 @@ export const bulkQuickUpdateProducts = createServerFn({ method: "POST" })
     });
 
     await runBatchInChunks(db, statements, 50);
+    await invalidateCatalogCache();
     return { updatedCount: statements.length };
   });
 
@@ -893,6 +902,7 @@ export const bulkManageProducts = createServerFn({ method: "POST" })
     }
 
     await runBatchInChunks(db, statements, 50);
+    await invalidateCatalogCache();
     return { updatedCount: uniqueIds.length };
   });
 
@@ -1325,6 +1335,9 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
     const failedKeys = results.flatMap((result) => (result.failedKey ? [result.failedKey] : []));
     const processedKeys = results.map((result) => result.processedKey);
     const uploaded = results.reduce((sum, result) => sum + result.uploaded, 0);
+    if (uploaded > 0 || batch.some((candidate) => candidate.needsDbUpdate)) {
+      await invalidateCatalogCache();
+    }
     return {
       processed: batch.length,
       uploaded,
@@ -1357,6 +1370,7 @@ export const updateCatalogImagePath = createServerFn({ method: "POST" })
       .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
       .bind(data.image, data.id)
       .run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1430,6 +1444,7 @@ export const saveHeroSlide = createServerFn({ method: "POST" })
       console.error("Hero slide save failed", error);
       throw new Error("The hero banner slide could not be saved.");
     }
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1439,6 +1454,7 @@ export const deleteHeroSlide = createServerFn({ method: "POST" })
     await requireAdminSession();
     const db = await getD1();
     await db.prepare("DELETE FROM hero_slides WHERE id = ?").bind(data.id).run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1459,6 +1475,7 @@ export const reorderHeroSlides = createServerFn({ method: "POST" })
         .bind((index + 1) * 10, id),
     );
     await db.batch(statements);
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1506,6 +1523,7 @@ export const savePromoOffer = createServerFn({ method: "POST" })
       console.error("Promo offer save failed", error);
       throw new Error("The promo banner could not be saved.");
     }
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1515,6 +1533,7 @@ export const deletePromoOffer = createServerFn({ method: "POST" })
     await requireAdminSession();
     const db = await getD1();
     await db.prepare("DELETE FROM promo_offers WHERE id = ?").bind(data.id).run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1537,6 +1556,7 @@ export const reorderPromoOffers = createServerFn({ method: "POST" })
         .bind((index + 1) * 10, id),
     );
     await db.batch(statements);
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1561,6 +1581,7 @@ export const quickUpdateProductFlags = createServerFn({ method: "POST" })
       )
       .bind(nextAvailable ? 1 : 0, nextFeatured ? 1 : 0, data.id)
       .run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1579,6 +1600,7 @@ export const updateProductDiscount = createServerFn({ method: "POST" })
       )
       .bind(data.priceIqd, normalizedOriginal, data.id)
       .run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1640,6 +1662,7 @@ export const applyBulkDiscount = createServerFn({ method: "POST" })
 
     if (statements.length > 0) {
       await runBatchInChunks(db, statements, 50);
+      await invalidateCatalogCache();
     }
     return { updatedCount: statements.length };
   });
@@ -1683,6 +1706,7 @@ export const clearBulkDiscounts = createServerFn({ method: "POST" })
         .run();
     }
 
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1703,6 +1727,7 @@ export const reorderCategories = createServerFn({ method: "POST" })
         .bind((index + 1) * 10, id),
     );
     await runBatchInChunks(db, statements, 50);
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1722,6 +1747,7 @@ export const quickToggleCategoryActive = createServerFn({ method: "POST" })
       .prepare("UPDATE categories SET is_active = ?, updated_at = datetime('now') WHERE id = ?")
       .bind(data.isActive ? 1 : 0, data.id)
       .run();
+    await invalidateCatalogCache();
     return { ok: true };
   });
 
@@ -1745,6 +1771,7 @@ export const reorderFeaturedProducts = createServerFn({ method: "POST" })
     );
     if (statements.length > 0) {
       await runBatchInChunks(db, statements, 50);
+      await invalidateCatalogCache();
     }
     return { ok: true };
   });

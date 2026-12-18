@@ -194,6 +194,15 @@ export function AdminConsole() {
 
   const [setupMode, setSetupMode] = useState<"env" | "claimed" | "unclaimed">("env");
 
+  const invalidateStorefrontQueries = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["storefront"] }),
+      queryClient.invalidateQueries({ queryKey: ["catalog-browser-products"] }),
+      queryClient.invalidateQueries({ queryKey: ["favorite-products"] }),
+      queryClient.invalidateQueries({ queryKey: ["header-search-suggestions"] }),
+    ]);
+  }, [queryClient]);
+
   const refreshAdminData = useCallback(async () => {
     const result = await getAdminData();
     if (!result.isAdmin || !result.settings) {
@@ -211,8 +220,8 @@ export function AdminConsole() {
       const next = prev.filter((id) => valid.has(id));
       return next.length === prev.length ? prev : next;
     });
-    await queryClient.invalidateQueries({ queryKey: ["storefront"] });
-  }, [queryClient, ta]);
+    await invalidateStorefrontQueries();
+  }, [invalidateStorefrontQueries, ta]);
 
   const categoryProductCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -311,13 +320,31 @@ export function AdminConsole() {
         })
         .filter((v): v is NonNullable<typeof v> => v !== null);
 
+      const savedPayload = {
+        ...productDraft,
+        variants: normalizedVariants,
+      };
       await saveProduct({
-        data: {
-          ...productDraft,
-          variants: normalizedVariants,
-        },
+        data: savedPayload,
       });
-      await refreshAdminData();
+      setAdminData((prev) => {
+        if (!prev) return prev;
+        const catName = prev.categories.find((c) => c.id === savedPayload.categoryId)?.name ?? "";
+        const nextProduct: Product = {
+          ...savedPayload,
+          category: catName,
+          variants: normalizedVariants.length > 0 ? normalizedVariants : undefined,
+        };
+        const exists = prev.products.some((item) => item.id === savedPayload.id);
+        const nextProducts = exists
+          ? prev.products.map((item) =>
+              item.id === savedPayload.id ? { ...item, ...nextProduct } : item,
+            )
+          : [...prev.products, nextProduct];
+        nextProducts.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+        return { ...prev, products: nextProducts };
+      });
+      await invalidateStorefrontQueries();
       setProductDraft(null);
       toast.success(ta("productSaved"));
     } catch (error) {
@@ -332,15 +359,26 @@ export function AdminConsole() {
     field: "available" | "featured",
   ) => {
     if (busy || previewReadOnly) return;
+    const nextValue = !product[field];
     setBusy(true);
     try {
       await quickUpdateProductFlags({
         data: {
           id: product.id,
-          [field]: !product[field],
+          [field]: nextValue,
         },
       });
-      await refreshAdminData();
+      setAdminData((prev) =>
+        prev
+          ? {
+              ...prev,
+              products: prev.products.map((item) =>
+                item.id === product.id ? { ...item, [field]: nextValue } : item,
+              ),
+            }
+          : prev,
+      );
+      await invalidateStorefrontQueries();
       toast.success(ta("quickUpdated"));
     } catch (error) {
       toast.error(messageOf(error));
@@ -379,7 +417,22 @@ export function AdminConsole() {
     setBusy(true);
     try {
       await saveCategory({ data: categoryDraft });
-      await refreshAdminData();
+      const savedCategory = { ...categoryDraft };
+      setAdminData((prev) => {
+        if (!prev) return prev;
+        const exists = prev.categories.some((c) => c.id === savedCategory.id);
+        const nextCategories = (
+          exists
+            ? prev.categories.map((c) => (c.id === savedCategory.id ? savedCategory : c))
+            : [...prev.categories, savedCategory]
+        ).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+        const nextProducts = prev.products.map((p) =>
+          p.categoryId === savedCategory.id ? { ...p, category: savedCategory.name } : p,
+        );
+        return { ...prev, categories: nextCategories, products: nextProducts };
+      });
+      setBulkTargetCategoryId((prev) => prev || savedCategory.id);
+      await invalidateStorefrontQueries();
       setCategoryDraft(null);
       toast.success(ta("categorySaved"));
     } catch (error) {
@@ -402,7 +455,18 @@ export function AdminConsole() {
     setBusy(true);
     try {
       await reorderCategories({ data: { orderedIds } });
-      await refreshAdminData();
+      setAdminData((prev) => {
+        if (!prev) return prev;
+        const byId = new Map(prev.categories.map((c) => [c.id, c]));
+        const nextCategories = orderedIds
+          .map((id, idx) => {
+            const cat = byId.get(id);
+            return cat ? { ...cat, sortOrder: (idx + 1) * 10 } : null;
+          })
+          .filter((cat): cat is Category => cat !== null);
+        return { ...prev, categories: nextCategories };
+      });
+      await invalidateStorefrontQueries();
       toast.success(ta("categoryOrderSaved"));
     } catch (error) {
       toast.error(messageOf(error));
@@ -413,12 +477,23 @@ export function AdminConsole() {
 
   const handleQuickToggleCategoryActive = async (category: Category) => {
     if (busy || previewReadOnly) return;
+    const nextActive = !category.isActive;
     setBusy(true);
     try {
       await quickToggleCategoryActive({
-        data: { id: category.id, isActive: !category.isActive },
+        data: { id: category.id, isActive: nextActive },
       });
-      await refreshAdminData();
+      setAdminData((prev) =>
+        prev
+          ? {
+              ...prev,
+              categories: prev.categories.map((c) =>
+                c.id === category.id ? { ...c, isActive: nextActive } : c,
+              ),
+            }
+          : prev,
+      );
+      await invalidateStorefrontQueries();
       toast.success(ta("quickUpdated"));
     } catch (error) {
       toast.error(messageOf(error));
@@ -436,12 +511,28 @@ export function AdminConsole() {
       if (target.type === "product") {
         await deleteProduct({ data: { id: target.id } });
         if (productDraft?.id === target.id) setProductDraft(null);
-        await refreshAdminData();
+        setSelectedProductIds((prev) => prev.filter((id) => id !== target.id));
+        setAdminData((prev) =>
+          prev
+            ? { ...prev, products: prev.products.filter((item) => item.id !== target.id) }
+            : prev,
+        );
+        await invalidateStorefrontQueries();
         toast.success(ta("productDeleted"));
       } else {
         await deleteCategory({ data: { id: target.id } });
         if (categoryDraft?.id === target.id) setCategoryDraft(null);
-        await refreshAdminData();
+        setAdminData((prev) => {
+          if (!prev) return prev;
+          const nextCategories = prev.categories.filter((c) => c.id !== target.id);
+          return { ...prev, categories: nextCategories };
+        });
+        setBulkTargetCategoryId((prev) =>
+          prev === target.id
+            ? (adminData?.categories.find((c) => c.id !== target.id)?.id ?? "")
+            : prev,
+        );
+        await invalidateStorefrontQueries();
         toast.success(ta("categoryDeleted"));
       }
     } catch (error) {
@@ -456,15 +547,18 @@ export function AdminConsole() {
     if (!settingsDraft) return;
     setBusy(true);
     try {
+      const nextSettings: StoreSettings = {
+        ...settingsDraft,
+        deliveryOpen: settingsDraft.deliveryOpen !== false,
+        deliveryClosedNote: settingsDraft.deliveryClosedNote ?? "",
+        freeDeliveryThresholdIqd: settingsDraft.freeDeliveryThresholdIqd ?? null,
+      };
       await saveSettings({
-        data: {
-          ...settingsDraft,
-          deliveryOpen: settingsDraft.deliveryOpen !== false,
-          deliveryClosedNote: settingsDraft.deliveryClosedNote ?? "",
-          freeDeliveryThresholdIqd: settingsDraft.freeDeliveryThresholdIqd ?? null,
-        },
+        data: nextSettings,
       });
-      await refreshAdminData();
+      setSettingsDraft(nextSettings);
+      setAdminData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
+      await invalidateStorefrontQueries();
       toast.success(ta("settingsSaved"));
     } catch (error) {
       toast.error(messageOf(error));
@@ -479,22 +573,25 @@ export function AdminConsole() {
     const nextOpen = baseSettings.deliveryOpen === false;
     setBusy(true);
     try {
+      const nextSettings: StoreSettings = {
+        whatsappNumber: baseSettings.whatsappNumber,
+        deliveryFeeIqd: baseSettings.deliveryFeeIqd,
+        deliveryZones: baseSettings.deliveryZones,
+        minimumOrderIqd: baseSettings.minimumOrderIqd,
+        deliveryWindow: baseSettings.deliveryWindow,
+        storePhone: baseSettings.storePhone,
+        storeAddress: baseSettings.storeAddress,
+        openingHours: baseSettings.openingHours,
+        deliveryOpen: nextOpen,
+        deliveryClosedNote: baseSettings.deliveryClosedNote ?? "",
+        freeDeliveryThresholdIqd: baseSettings.freeDeliveryThresholdIqd ?? null,
+      };
       await saveSettings({
-        data: {
-          whatsappNumber: baseSettings.whatsappNumber,
-          deliveryFeeIqd: baseSettings.deliveryFeeIqd,
-          deliveryZones: baseSettings.deliveryZones,
-          minimumOrderIqd: baseSettings.minimumOrderIqd,
-          deliveryWindow: baseSettings.deliveryWindow,
-          storePhone: baseSettings.storePhone,
-          storeAddress: baseSettings.storeAddress,
-          openingHours: baseSettings.openingHours,
-          deliveryOpen: nextOpen,
-          deliveryClosedNote: baseSettings.deliveryClosedNote ?? "",
-          freeDeliveryThresholdIqd: baseSettings.freeDeliveryThresholdIqd ?? null,
-        },
+        data: nextSettings,
       });
-      await refreshAdminData();
+      setSettingsDraft(nextSettings);
+      setAdminData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
+      await invalidateStorefrontQueries();
       toast.success(ta("deliveryStatusUpdated"));
     } catch (error) {
       toast.error(messageOf(error));

@@ -84,6 +84,7 @@ interface CartContextValue {
   items: readonly CartItem[];
   itemCount: number;
   subtotalIqd: number;
+  isHydrated: boolean;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   addItem: (product: Product, quantity?: number, variantId?: string) => void;
@@ -239,6 +240,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
       subtotalIqd: calculateSubtotal(items),
+      isHydrated: hydrated,
       isOpen,
       setIsOpen,
       addItem,
@@ -247,7 +249,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       replaceItems,
       clearCart,
     }),
-    [items, isOpen, addItem, updateQuantity, removeItem, replaceItems, clearCart],
+    [items, hydrated, isOpen, addItem, updateQuantity, removeItem, replaceItems, clearCart],
   );
 
   return (

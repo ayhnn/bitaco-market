@@ -80,7 +80,7 @@ export function CatalogBrowser({
         },
       }),
     getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-    staleTime: 30_000,
+    staleTime: 5 * 60_000,
   });
 
   const queryProducts = productsQuery.data?.pages.flatMap((page) => page.products);

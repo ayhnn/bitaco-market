@@ -32,7 +32,6 @@ export function CartDeliveryProgress({
     return null;
   }
 
-  // Prioritize minimum order bar if still below minimum order; otherwise show free delivery bar.
   const showMinBar = hasMinGoal && subtotalIqd < minOrder;
   const activeTarget = showMinBar
     ? minOrder
@@ -64,17 +63,15 @@ export function CartDeliveryProgress({
   }
 
   return (
-    <div className={compact ? "space-y-1.5" : "space-y-2.5"}>
+    <div className={compact ? "space-y-1.5" : "space-y-2"}>
       {deliveryClosed && (
         <div
           role="status"
-          className={`flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 text-xs text-amber-950 ${
-            compact ? "px-3 py-2" : "px-3.5 py-2.5"
-          }`}
+          className="flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50 px-3 py-2 text-xs text-amber-950"
         >
           <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div className="min-w-0">
-            <p className="font-bold">{t("deliveryClosedNow")}</p>
+            <p className="font-semibold">{t("deliveryClosedNow")}</p>
             <p className="mt-0.5 text-[11px] leading-snug text-amber-900/85">
               {settings.deliveryClosedNote?.trim() || t("deliveryClosedDefaultNote")}
             </p>
@@ -84,28 +81,24 @@ export function CartDeliveryProgress({
 
       {activeTarget > 0 && label && (
         <div
-          className={`rounded-2xl border ${compact ? "px-3 py-2" : "px-3.5 py-2.5"} ${
-            reached
-              ? "border-emerald-200 bg-emerald-50/80 text-emerald-950"
-              : "border-primary/20 bg-secondary/60 text-foreground"
+          className={`rounded-xl px-3 ${compact ? "py-2" : "py-2.5"} ${
+            reached ? "bg-emerald-50/90 text-emerald-950" : "bg-surface text-foreground"
           }`}
         >
-          <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-            <span className="flex items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium">
+            <span className="flex min-w-0 items-center gap-1.5">
               {reached ? (
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               ) : (
                 <Truck className="h-3.5 w-3.5 shrink-0 text-primary" />
               )}
-              <span>{label}</span>
+              <span className="truncate">{label}</span>
             </span>
             <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
               {progressPct}%
             </span>
           </div>
-          <div
-            className={`${compact ? "mt-1.5 h-1.5" : "mt-2 h-2"} w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-black/5`}
-          >
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-black/5">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
                 reached ? "bg-emerald-500" : "bg-primary"

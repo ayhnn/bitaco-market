@@ -2,16 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  CheckCircle2,
   Copy,
   Eraser,
-  Info,
   MapPin,
   MessageCircle,
   PauseCircle,
   Phone,
   ShoppingBag,
-  Truck,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -73,10 +70,41 @@ export const Route = createFileRoute("/checkout")({
 
 type FormErrors = Partial<Record<keyof CheckoutFormValues, string>>;
 
+interface LaunchedOrderFallback {
+  code: string;
+  whatsappUrl: string;
+  message: string;
+}
+
+function openWhatsAppDirectly(url: string) {
+  if (typeof window === "undefined") return;
+  const isEmbedded = (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+
+  if (isEmbedded) {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    return;
+  }
+
+  window.location.assign(url);
+}
+
 function CheckoutPage() {
   const queryClient = useQueryClient();
   const { data } = useStorefront();
-  const { items, subtotalIqd, clearCart, replaceItems } = useCart();
+  const { items, itemCount, subtotalIqd, isHydrated, clearCart, replaceItems } = useCart();
   const { locale, t } = useI18n();
   const [customerName, setCustomerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -85,10 +113,8 @@ function CheckoutPage() {
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [minimumOrderError, setMinimumOrderError] = useState("");
-  const [confirmedOrder, setConfirmedOrder] = useState<OrderSnapshot | null>(null);
-  const [confirmedOrderKey, setConfirmedOrderKey] = useState<string | null>(null);
-  const [whatsappOpened, setWhatsappOpened] = useState(false);
-  const [isCheckingCatalog, setIsCheckingCatalog] = useState(false);
+  const [launchedOrder, setLaunchedOrder] = useState<LaunchedOrderFallback | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const deductedOrderKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -108,11 +134,8 @@ function CheckoutPage() {
     subtotalIqd,
     settings,
   );
+  const totalIqd = calculateOrderTotal(subtotalIqd, deliveryFeeIqd);
   const minimumOrderIqd = settings.minimumOrderIqd || 0;
-  const whatsappUrl =
-    confirmedOrder && isValidWhatsappNumber(whatsappNumber)
-      ? buildWhatsAppUrl(whatsappNumber, buildOrderMessage(confirmedOrder, locale))
-      : null;
 
   const handleClearSavedDetails = () => {
     clearSavedCustomerProfile();
@@ -122,9 +145,28 @@ function CheckoutPage() {
     setHasSavedProfile(false);
   };
 
+  const copyOrderMessage = async (message: string) => {
+    try {
+      await navigator.clipboard.writeText(message);
+      toast.success(t("orderCopied"));
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = message;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand("copy");
+      textarea.remove();
+      if (copied) toast.success(t("orderCopied"));
+      else toast.error(t("orderCopyFailed"));
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isCheckingCatalog) return;
+    if (isSubmitting) return;
 
     const parsed = checkoutSchema.safeParse({ customerName, phoneNumber, deliveryAddress });
     if (!parsed.success) {
@@ -148,7 +190,8 @@ function CheckoutPage() {
 
     setErrors({});
     setMinimumOrderError("");
-    setIsCheckingCatalog(true);
+    setIsSubmitting(true);
+
     try {
       // Never trust product prices or stock saved in localStorage at checkout.
       const latestProducts = await getCheckoutProducts({
@@ -185,294 +228,90 @@ function CheckoutPage() {
         totalIqd: calculateOrderTotal(currentSubtotalIqd, finalDeliveryFee),
       };
 
+      const message = buildOrderMessage(snapshot, locale);
+      if (!isValidWhatsappNumber(whatsappNumber)) {
+        toast.error(t("storeWhatsappNotConfigured"));
+        await copyOrderMessage(message);
+        return;
+      }
+
+      const whatsappUrl = buildWhatsAppUrl(whatsappNumber, message);
+
       if (rememberDetails) {
         saveCustomerProfile(parsed.data);
         setHasSavedProfile(true);
       }
       saveOrderToHistory(snapshot);
+
       const uniqueSuffix =
         typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const orderId = `${snapshot.code}-${uniqueSuffix}`;
-      setConfirmedOrderKey(orderId);
-      setWhatsappOpened(false);
-      setConfirmedOrder(snapshot);
+      const orderItemsPayload = snapshot.items.map((item) => ({
+        productId: item.product.id,
+        ...(item.variantId ? { variantId: item.variantId } : {}),
+        quantity: item.quantity,
+      }));
 
-      void recordCustomerOrder({
-        data: {
-          id: orderId,
-          orderCode: snapshot.code,
-          customerName: snapshot.customer.customerName,
-          phoneNumber: snapshot.customer.phoneNumber,
-          deliveryAddress: snapshot.customer.deliveryAddress,
-          items: snapshot.items.map((item) => ({
-            productId: item.product.id,
-            ...(item.variantId ? { variantId: item.variantId } : {}),
-            quantity: item.quantity,
-          })),
-        },
-      }).catch(() => undefined);
+      setLaunchedOrder({ code: snapshot.code, whatsappUrl, message });
+
+      // Persist order record and stock deduction before launching WhatsApp navigation.
+      const persistencePromises: Promise<unknown>[] = [
+        recordCustomerOrder({
+          data: {
+            id: orderId,
+            orderCode: snapshot.code,
+            customerName: snapshot.customer.customerName,
+            phoneNumber: snapshot.customer.phoneNumber,
+            deliveryAddress: snapshot.customer.deliveryAddress,
+            items: orderItemsPayload,
+          },
+        }).catch(() => undefined),
+      ];
+
+      if (!deductedOrderKeysRef.current.has(orderId)) {
+        deductedOrderKeysRef.current.add(orderId);
+        persistencePromises.push(
+          deductOrderStock({
+            data: {
+              orderKey: orderId,
+              orderCode: snapshot.code,
+              items: orderItemsPayload,
+            },
+          })
+            .then((result) => {
+              if (result.deducted) {
+                void queryClient.invalidateQueries({ queryKey: ["storefront"] });
+              }
+            })
+            .catch(() => {
+              deductedOrderKeysRef.current.delete(orderId);
+            }),
+        );
+      }
+
+      await Promise.race([
+        Promise.allSettled(persistencePromises),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+
+      openWhatsAppDirectly(whatsappUrl);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("checkoutCheckFailed"));
     } finally {
-      setIsCheckingCatalog(false);
+      setIsSubmitting(false);
     }
   };
 
-  const handleOpenWhatsapp = () => {
-    setWhatsappOpened(true);
-    if (!confirmedOrder || !confirmedOrderKey) return;
-    if (deductedOrderKeysRef.current.has(confirmedOrderKey)) return;
-
-    const orderKey = confirmedOrderKey;
-    deductedOrderKeysRef.current.add(orderKey);
-
-    void deductOrderStock({
-      data: {
-        orderKey,
-        orderCode: confirmedOrder.code,
-        items: confirmedOrder.items.map((item) => ({
-          productId: item.product.id,
-          ...(item.variantId ? { variantId: item.variantId } : {}),
-          quantity: item.quantity,
-        })),
-      },
-    })
-      .then((result) => {
-        if (result.deducted) {
-          void queryClient.invalidateQueries({ queryKey: ["storefront"] });
-        }
-      })
-      .catch(() => {
-        deductedOrderKeysRef.current.delete(orderKey);
-      });
-  };
-
-  const copyOrderDetails = async () => {
-    if (!confirmedOrder) return;
-    const message = buildOrderMessage(confirmedOrder, locale);
-    try {
-      await navigator.clipboard.writeText(message);
-      toast.success(t("orderCopied"));
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = message;
-      textarea.setAttribute("readonly", "");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      const copied = document.execCommand("copy");
-      textarea.remove();
-      if (copied) toast.success(t("orderCopied"));
-      else toast.error(t("orderCopyFailed"));
-    }
-  };
-
-  const deliveryStatusBanner = (
-    <div
-      role="status"
-      className={`mt-2.5 flex items-center gap-2.5 rounded-2xl border px-3 py-2 shadow-2xs ${
-        deliveryOpen
-          ? "border-emerald-200 bg-emerald-50 text-emerald-950"
-          : "border-amber-300 bg-amber-50 text-amber-950"
-      }`}
-    >
-      <span
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-          deliveryOpen ? "bg-emerald-600 text-white" : "bg-amber-600 text-white"
-        }`}
-      >
-        {deliveryOpen ? <Truck className="h-3.5 w-3.5" /> : <PauseCircle className="h-3.5 w-3.5" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span
-            className={`inline-block h-1.5 w-1.5 rounded-full ${
-              deliveryOpen ? "bg-emerald-600 animate-pulse" : "bg-amber-600"
-            }`}
-          />
-          <p className="text-xs font-extrabold sm:text-sm">
-            {deliveryOpen ? t("deliveryOpenNow") : t("deliveryClosedNow")}
-          </p>
-        </div>
-        <p className="truncate text-[11px] leading-snug opacity-90">
-          {deliveryOpen
-            ? t("deliveryOpenSub").replace(
-                "{window}",
-                settings.deliveryWindow || t("deliveryWindowSameDayValue"),
-              )
-            : settings.deliveryClosedNote?.trim() || t("deliveryClosedDefaultNote")}
-        </p>
-      </div>
-    </div>
-  );
-
-  if (confirmedOrder) {
-    const deliveryFeeLabel =
-      confirmedOrder.deliveryFeeIqd === 0
-        ? t("free")
-        : confirmedOrder.deliveryFeeIqd === null
-          ? t("deliveryToConfirm")
-          : `${formatIqd(confirmedOrder.deliveryFeeIqd, locale)} ${t("currencyIqd")}`;
-    const totalLabel =
-      confirmedOrder.deliveryFeeIqd === null
-        ? `${formatIqd(confirmedOrder.subtotalIqd, locale)} ${t("currencyIqd")} ${t("deliveryNotIncluded")}`
-        : `${formatIqd(confirmedOrder.totalIqd, locale)} ${t("currencyIqd")}`;
-
+  if (!isHydrated) {
     return (
-      <div className="bg-background py-3 sm:py-8">
-        <div className="mx-auto max-w-2xl px-3.5 sm:px-6">
-          <div className="rounded-2xl border border-border/70 bg-white p-4 shadow-sm sm:rounded-3xl sm:p-6">
-            <div className="flex items-center gap-2.5 text-primary">
-              <CheckCircle2 className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
-              <h1 className="text-lg font-extrabold text-foreground sm:text-2xl">
-                {t("orderPrepared")}
-              </h1>
-            </div>
-
-            <div className="mt-3 rounded-2xl border border-primary/25 bg-secondary/75 p-3.5">
-              <h2 className="text-xs font-bold text-foreground sm:text-sm">
-                {t("sendOrderTitle")}
-              </h2>
-              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                {t("sendOrderNotice")}
-              </p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                {whatsappUrl ? (
-                  <Button
-                    asChild
-                    size="lg"
-                    className="h-11 w-full rounded-full bg-brand-deep font-bold text-white hover:bg-brand-deep/90 sm:w-auto sm:px-6"
-                  >
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={handleOpenWhatsapp}
-                    >
-                      <MessageCircle className="h-4 w-4" /> {t("openWhatsapp")}
-                    </a>
-                  </Button>
-                ) : (
-                  <p className="text-sm text-destructive">{t("storeWhatsappNotConfigured")}</p>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={copyOrderDetails}
-                  className="h-10 rounded-full"
-                >
-                  <Copy className="h-3.5 w-3.5" /> {t("copyOrder")}
-                </Button>
-              </div>
-              {whatsappOpened && (
-                <p className="mt-2 text-xs font-semibold text-primary">
-                  {t("whatsappOpenedNotice")}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-3.5 space-y-3 border-t border-border pt-3.5 text-xs sm:text-sm">
-              <h2 className="font-semibold text-foreground">{t("orderSummary")}</h2>
-              <ul className="divide-y divide-border">
-                {confirmedOrder.items.map((item) => {
-                  const { product, quantity } = item;
-                  return (
-                    <li
-                      key={getCartLineKey(item)}
-                      className="flex items-center justify-between gap-3 py-2"
-                    >
-                      <span className="min-w-0 text-foreground">
-                        {quantity} × {localizeProductName(product.id, product.name, locale)}{" "}
-                        <span className="text-muted-foreground">
-                          ({localizeUnit(product.unit, locale)})
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-medium tabular-nums text-foreground">
-                        {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <dl className="space-y-1.5 border-t border-border pt-2.5">
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">{t("subtotal")}</dt>
-                  <dd className="font-medium tabular-nums">
-                    {formatIqd(confirmedOrder.subtotalIqd, locale)} {t("currencyIqd")}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">{t("deliveryFee")}</dt>
-                  <dd className="text-end font-medium">{deliveryFeeLabel}</dd>
-                </div>
-                <div className="flex items-center justify-between text-sm font-bold sm:text-base">
-                  <dt>{t("total")}</dt>
-                  <dd className="tabular-nums">{totalLabel}</dd>
-                </div>
-              </dl>
-
-              <dl className="grid gap-1.5 rounded-xl bg-surface p-3 text-xs sm:grid-cols-2 sm:text-sm">
-                <div>
-                  <dt className="text-[11px] text-muted-foreground">{t("customer")}</dt>
-                  <dd className="font-medium text-foreground">
-                    {confirmedOrder.customer.customerName}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-muted-foreground">{t("phone")}</dt>
-                  <dd className="font-medium text-foreground">
-                    {confirmedOrder.customer.phoneNumber}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-[11px] text-muted-foreground">{t("address")}</dt>
-                  <dd className="font-medium text-foreground">
-                    {confirmedOrder.customer.deliveryAddress}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <div className="mt-3.5 flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-secondary/50 px-3.5 py-2.5">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                  {t("orderReference")}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-snug text-foreground/80">
-                  {t("submittedNotice")}
-                </p>
-              </div>
-              <p className="shrink-0 font-display text-2xl font-extrabold tracking-widest tabular-nums text-foreground">
-                #{confirmedOrder.code}
-              </p>
-            </div>
-
-            <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-full"
-                onClick={() => {
-                  clearCart();
-                  setConfirmedOrder(null);
-                  setConfirmedOrderKey(null);
-                  setWhatsappOpened(false);
-                }}
-              >
-                {t("clearCart")}
-              </Button>
-              <Button asChild size="sm" variant="ghost" className="h-9 rounded-full sm:ms-auto">
-                <Link to="/shop" search={{ category: undefined, q: undefined }}>
-                  {t("continueShopping")}
-                </Link>
-              </Button>
-            </div>
+      <div className="bg-background py-5 sm:py-8">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="h-8 w-40 animate-pulse rounded-lg bg-white/70" />
+          <div className="mt-5 grid gap-4 lg:grid-cols-12">
+            <div className="h-80 animate-pulse rounded-2xl border border-border/50 bg-white/70 lg:col-span-7" />
+            <div className="h-56 animate-pulse rounded-2xl border border-border/50 bg-white/70 lg:col-span-5" />
           </div>
         </div>
       </div>
@@ -490,7 +329,7 @@ function CheckoutPage() {
             {t("emptyCart")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">{t("addItemsBeforeCheckout")}</p>
-          <Button asChild className="mt-5 rounded-full px-6">
+          <Button asChild className="mt-5 h-10 rounded-full px-6">
             <Link to="/shop" search={{ category: undefined, q: undefined }}>
               {t("browse")}
             </Link>
@@ -501,30 +340,45 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="bg-background py-3.5 sm:py-8">
-      <div className="mx-auto max-w-5xl px-3.5 sm:px-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl font-extrabold text-foreground sm:text-3xl">
+    <div className="bg-background py-5 sm:py-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
             {t("checkoutTitle")}
           </h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">{t("noOnlinePayment")}</p>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            {t("cashOnDelivery")} · {settings.deliveryWindow || t("deliveryWindowSameDayValue")}
+          </p>
         </div>
 
-        {deliveryStatusBanner}
+        {!deliveryOpen && (
+          <div
+            role="status"
+            className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-300/80 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
+          >
+            <PauseCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div className="min-w-0">
+              <p className="font-semibold">{t("deliveryClosedNow")}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-amber-900/85">
+                {settings.deliveryClosedNote?.trim() || t("deliveryClosedDefaultNote")}
+              </p>
+            </div>
+          </div>
+        )}
 
-        <div className="mt-3.5 grid gap-4 sm:mt-5 sm:gap-6 lg:grid-cols-12">
+        <div className="mt-4 grid items-start gap-4 sm:mt-5 sm:gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-3 rounded-2xl border border-border/70 bg-white p-3.5 shadow-sm sm:rounded-3xl sm:p-6 lg:col-span-7"
+            className="min-w-0 space-y-4 rounded-2xl border border-border/70 bg-white p-4 sm:p-6 lg:col-span-7"
           >
             {hasSavedProfile && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-surface px-3 py-1.5 text-xs">
-                <span className="font-semibold text-primary">{t("savedDetailsApplied")}</span>
+              <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2.5 text-xs">
+                <span className="font-medium text-primary">{t("savedDetailsApplied")}</span>
                 <button
                   type="button"
                   onClick={handleClearSavedDetails}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold text-muted-foreground transition-colors hover:bg-white hover:text-destructive"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 font-medium text-muted-foreground transition-colors hover:bg-surface hover:text-destructive"
                 >
                   <Eraser className="h-3 w-3" />
                   {t("clearSavedDetails")}
@@ -532,9 +386,9 @@ function CheckoutPage() {
               </div>
             )}
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="customerName" className="text-xs sm:text-sm">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="customerName" className="text-xs font-semibold sm:text-sm">
                   {t("fullName")}
                 </Label>
                 <div className="relative">
@@ -547,16 +401,16 @@ function CheckoutPage() {
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder={t("fullNamePlaceholder")}
                     aria-invalid={Boolean(errors.customerName)}
-                    className="h-9 ps-9 text-sm sm:h-10"
+                    className="h-11 ps-9 text-sm"
                   />
                 </div>
                 {errors.customerName && (
-                  <p className="text-[11px] font-medium text-destructive">{errors.customerName}</p>
+                  <p className="text-xs font-medium text-destructive">{errors.customerName}</p>
                 )}
               </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="phoneNumber" className="text-xs sm:text-sm">
+              <div className="space-y-1.5">
+                <Label htmlFor="phoneNumber" className="text-xs font-semibold sm:text-sm">
                   {t("phone")}
                 </Label>
                 <div className="relative">
@@ -571,21 +425,21 @@ function CheckoutPage() {
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder={t("phonePlaceholder")}
                     aria-invalid={Boolean(errors.phoneNumber)}
-                    className="h-9 ps-9 text-sm sm:h-10"
+                    className="h-11 ps-9 text-sm"
                   />
                 </div>
                 {errors.phoneNumber && (
-                  <p className="text-[11px] font-medium text-destructive">{errors.phoneNumber}</p>
+                  <p className="text-xs font-medium text-destructive">{errors.phoneNumber}</p>
                 )}
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="deliveryAddress" className="text-xs sm:text-sm">
+            <div className="space-y-1.5">
+              <Label htmlFor="deliveryAddress" className="text-xs font-semibold sm:text-sm">
                 {t("address")}
               </Label>
               <div className="relative">
-                <MapPin className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <MapPin className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Textarea
                   id="deliveryAddress"
                   name="deliveryAddress"
@@ -595,30 +449,27 @@ function CheckoutPage() {
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder={t("addressPlaceholder")}
                   aria-invalid={Boolean(errors.deliveryAddress)}
-                  className="min-h-15 ps-9 text-sm"
+                  className="min-h-14 ps-9 text-sm"
                 />
               </div>
               {errors.deliveryAddress && (
-                <p className="text-[11px] font-medium text-destructive">{errors.deliveryAddress}</p>
+                <p className="text-xs font-medium text-destructive">{errors.deliveryAddress}</p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <label className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
-                <input
-                  type="checkbox"
-                  checked={rememberDetails}
-                  onChange={(e) => setRememberDetails(e.target.checked)}
-                  className="h-4 w-4 rounded border-border accent-primary"
-                />
-                <span>{t("rememberDeliveryDetails")}</span>
-              </label>
-              <span className="font-medium text-muted-foreground">{t("cashOnDelivery")}</span>
-            </div>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={rememberDetails}
+                onChange={(e) => setRememberDetails(e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-primary"
+              />
+              <span>{t("rememberDeliveryDetails")}</span>
+            </label>
 
-            {minimumOrderIqd > 0 && (
+            {minimumOrderIqd > 0 && subtotalIqd < minimumOrderIqd && !minimumOrderError && (
               <p className="text-xs text-muted-foreground">
-                {t("minimumOrder")}: {formatIqd(minimumOrderIqd, locale)} {t("currencyIqd")}.
+                {t("minimumOrder")}: {formatIqd(minimumOrderIqd, locale)} {t("currencyIqd")}
               </p>
             )}
             {minimumOrderError && (
@@ -630,41 +481,84 @@ function CheckoutPage() {
             <Button
               type="submit"
               size="lg"
-              disabled={isCheckingCatalog}
-              className="h-11 w-full rounded-full bg-brand-deep text-sm font-bold text-white hover:bg-brand-deep/90 sm:h-12"
+              disabled={isSubmitting}
+              className="h-12 w-full rounded-full bg-brand-deep text-sm font-bold text-white hover:bg-brand-deep/90"
             >
-              {isCheckingCatalog
+              <MessageCircle className="h-4 w-4" />
+              {isSubmitting
                 ? t("checkingProducts")
-                : `${t("prepareOrder")} · ${formatIqd(subtotalIqd, locale)} ${t("currencyIqd")}`}
+                : `${t("prepareOrder")} · ${formatIqd(totalIqd, locale)} ${t("currencyIqd")}`}
             </Button>
 
-            <div className="flex items-start gap-2 rounded-xl bg-secondary/70 px-3 py-2 text-[11px] leading-snug text-secondary-foreground">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-              <p>{t("confirmWhatsapp")}</p>
-            </div>
+            {launchedOrder && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-surface px-3.5 py-2.5 text-xs"
+              >
+                <span className="font-bold tabular-nums text-foreground">
+                  #{launchedOrder.code}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    asChild
+                    size="sm"
+                    className="h-8 rounded-full bg-brand-deep px-3.5 text-xs font-semibold text-white hover:bg-brand-deep/90"
+                  >
+                    <a href={launchedOrder.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      {t("openWhatsapp")}
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void copyOrderMessage(launchedOrder.message)}
+                    className="h-8 rounded-full px-3 text-xs"
+                  >
+                    <Copy className="h-3 w-3" />
+                    {t("copyOrder")}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearCart();
+                      setLaunchedOrder(null);
+                    }}
+                    className="min-h-8 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-white hover:text-foreground"
+                  >
+                    {t("clearCart")}
+                  </button>
+                </div>
+              </div>
+            )}
           </form>
 
-          <aside className="rounded-2xl border border-border/70 bg-white p-3.5 shadow-sm sm:rounded-3xl sm:p-6 lg:col-span-5 lg:self-start">
-            <h2 className="text-base font-extrabold text-foreground sm:text-lg">
-              {t("orderSummary")}
-            </h2>
-            <ul className="mt-3 divide-y divide-border text-xs sm:text-sm">
+          <aside className="min-w-0 rounded-2xl border border-border/70 bg-white p-4 sm:p-5 lg:col-span-5 lg:self-start">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold text-foreground">{t("orderSummary")}</h2>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {itemCount} {t("itemsLabel")}
+              </span>
+            </div>
+
+            <ul className="mt-3 divide-y divide-border/60 text-xs sm:text-sm">
               {items.map((item) => {
                 const { product, quantity } = item;
+                const displayName = localizeProductName(product.id, product.name, locale);
+                const displayUnit = localizeUnit(product.unit, locale);
+                const showUnit =
+                  displayUnit.length > 0 &&
+                  !displayName.toLowerCase().includes(displayUnit.toLowerCase());
                 return (
                   <li
                     key={getCartLineKey(item)}
                     className="flex items-center justify-between gap-3 py-2"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">
-                        {localizeProductName(product.id, product.name, locale)}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {quantity} × {formatIqd(product.priceIqd, locale)} {t("currencyIqd")} (
-                        {localizeUnit(product.unit, locale)})
-                      </p>
-                    </div>
+                    <span className="min-w-0 truncate text-foreground">
+                      <span className="font-semibold tabular-nums">{quantity}×</span> {displayName}
+                      {showUnit && <span className="text-muted-foreground"> ({displayUnit})</span>}
+                    </span>
                     <span className="shrink-0 font-semibold tabular-nums text-foreground">
                       {formatIqd(product.priceIqd * quantity, locale)} {t("currencyIqd")}
                     </span>
@@ -672,10 +566,17 @@ function CheckoutPage() {
                 );
               })}
             </ul>
-            <div className="mt-3 space-y-1.5 border-t border-border pt-3 text-xs sm:text-sm">
+
+            <div className="mt-3 space-y-1.5 border-t border-border/60 pt-3 text-xs sm:text-sm">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>{t("subtotal")}</span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatIqd(subtotalIqd, locale)} {t("currencyIqd")}
+                </span>
+              </div>
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>{t("deliveryFee")}</span>
-                <span className="text-end text-xs font-semibold text-foreground">
+                <span className="text-end font-semibold text-foreground">
                   {isFreeByThreshold
                     ? t("free")
                     : deliveryFeeIqd === null
@@ -683,11 +584,10 @@ function CheckoutPage() {
                       : `${formatIqd(deliveryFeeIqd, locale)} ${t("currencyIqd")}`}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm font-bold text-foreground sm:text-base">
-                <span>{deliveryFeeIqd === null ? t("subtotal") : t("total")}</span>
+              <div className="flex items-baseline justify-between pt-1 text-sm font-extrabold text-foreground sm:text-base">
+                <span>{t("total")}</span>
                 <span className="tabular-nums">
-                  {formatIqd(calculateOrderTotal(subtotalIqd, deliveryFeeIqd), locale)}{" "}
-                  {t("currencyIqd")}
+                  {formatIqd(totalIqd, locale)} {t("currencyIqd")}
                 </span>
               </div>
             </div>

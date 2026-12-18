@@ -77,20 +77,34 @@ export function SiteHeader() {
     },
   });
   const [query, setQuery] = useState(urlSearchQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlSearchQuery.trim());
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setDebouncedQuery("");
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedQuery(trimmed);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   const suggestionsQuery = useQuery({
-    queryKey: ["header-search-suggestions", query.trim()],
+    queryKey: ["header-search-suggestions", debouncedQuery],
     queryFn: () =>
       getShopProducts({
-        data: { query: query.trim(), sortBy: "featured", limit: 5, offset: 0 },
+        data: { query: debouncedQuery, sortBy: "featured", limit: 5, offset: 0 },
       }),
-    enabled: dropdownOpen && query.trim().length >= 2,
-    staleTime: 30_000,
+    enabled: dropdownOpen && debouncedQuery.length >= 2,
+    staleTime: 2 * 60_000,
   });
   const navigate = useNavigate();
 
   useEffect(() => {
     setQuery(urlSearchQuery);
+    setDebouncedQuery(urlSearchQuery.trim());
   }, [urlSearchQuery]);
 
   useEffect(() => {

@@ -4,7 +4,7 @@ import { getStorefrontData } from "@/lib/catalog.functions";
 export const storefrontQueryOptions = queryOptions({
   queryKey: ["storefront"],
   queryFn: () => getStorefrontData(),
-  staleTime: 30_000,
+  staleTime: 5 * 60_000,
 });
 
 export function useStorefront() {
