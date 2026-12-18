@@ -1252,7 +1252,7 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
 
           const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
           if (needsDbUpdate) {
-            const baseWithoutExt = targetKey.replace(/\\.(webp|png|jpg|jpeg)$/i, "");
+            const baseWithoutExt = targetKey.slice(0, targetKey.lastIndexOf("."));
             targetKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
           }
 
