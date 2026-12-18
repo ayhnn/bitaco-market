@@ -48,7 +48,7 @@ function CartPage() {
 
   const handleReorder = async (order: SavedOrderRecord) => {
     const productIds = [...new Set(order.items.map((item) => item.productId))];
-    const liveProducts = [];
+    const liveProducts: Array<Awaited<ReturnType<typeof getCheckoutProducts>>[number]> = [];
     for (let index = 0; index < productIds.length; index += 100) {
       const page = productIds.slice(index, index + 100);
       if (page.length > 0) {
