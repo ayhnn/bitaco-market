@@ -19,7 +19,7 @@ export const CHIPS_SNACKS_CATEGORY: Category = {
   id: "chips-snacks",
   name: "Chips & Savory Snacks",
   description: "Crispy potato chips, tortilla chips, and savory crunchy packs",
-  image: "local:pdf2-lays-tomato-ketchup-25g.webp",
+  image: "local:cat-chips-snacks.webp",
   sortOrder: 44,
   isActive: true,
 };
@@ -41,7 +41,7 @@ export const CHOCOLATE_BARS_CATEGORY: Category = {
   id: "chocolate-bars",
   name: "Chocolate Bars & Pralines",
   description: "Milk chocolate bars, wafer bars, pralines, and gift boxes",
-  image: "local:pdf-kinder-bueno-43g.webp",
+  image: "local:cat-chocolate-bars.webp",
   sortOrder: 45,
   isActive: true,
 };
@@ -63,7 +63,7 @@ export const SNACKS_SWEETS_CATEGORY: Category = {
   id: "snacks-sweets",
   name: "Biscuits, Wafers & Cookies",
   description: "Cream-filled biscuits, wafers, tea cookies, and sweet pastries",
-  image: "local:pdf-ulker-biskrem-60g.webp",
+  image: "local:cat-snacks-sweets.webp",
   sortOrder: 46,
   isActive: true,
 };

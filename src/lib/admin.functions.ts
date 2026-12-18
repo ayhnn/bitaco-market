@@ -1165,15 +1165,43 @@ export const getR2SyncStatus = createServerFn({ method: "POST" }).handler(async 
     pendingLocalCount: state.localItems.length,
     missingCustomR2Count: state.missingCustomR2Count,
     localItems: state.localItems,
+    remoteItems: state.remoteCandidates,
   };
 });
+
+const r2SyncCandidateSchema = z.object({
+  kind: z.enum(["product", "category", "hero"]),
+  id: slugSchema,
+  targetKey: z.string().min(1).max(300),
+  sourceUrl: z.string().url().max(1000),
+  needsDbUpdate: z.boolean(),
+});
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx]!);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
 
 export const syncR2ImageBatch = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        limit: z.number().int().min(1).max(24).default(18),
+        limit: z.number().int().min(1).max(12).default(6),
         skipKeys: z.array(z.string().max(300)).max(5000).default([]),
+        candidates: z.array(r2SyncCandidateSchema).max(12).optional(),
       })
       .parse(input),
   )
@@ -1184,78 +1212,24 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
     }
 
     const [db, bucket] = await Promise.all([getD1(), getR2()]);
-    // Do not enumerate the entire R2 bucket on every batch. Inspect only the current batch.
-    const state = await collectR2SyncState(db, bucket, new Set(data.skipKeys), false);
-    const batch = state.remoteCandidates.slice(0, data.limit);
 
-    const results = await Promise.all(
-      batch.map(async (candidate) => {
-        let finalKey = candidate.targetKey;
-        try {
-          if (await bucket.head(finalKey)) {
-            if (candidate.needsDbUpdate) {
-              const table =
-                candidate.kind === "category"
-                  ? "categories"
-                  : candidate.kind === "hero"
-                    ? "hero_slides"
-                    : "products";
-              await db
-                .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
-                .bind(finalKey, candidate.id)
-                .run();
-            }
-            return { uploaded: 0, failedKey: null as string | null };
-          }
+    let batch: R2SyncCandidate[];
+    let remaining = 0;
+    if (data.candidates) {
+      batch = data.candidates.map((item) => ({
+        ...item,
+        targetKey: sanitizeImageObjectKey(item.targetKey),
+      }));
+    } else {
+      const state = await collectR2SyncState(db, bucket, new Set(data.skipKeys), true);
+      batch = state.remoteCandidates.slice(0, data.limit);
+      remaining = Math.max(0, state.remoteCandidates.length - batch.length);
+    }
 
-          let response: Response | null = null;
-          let lastError: unknown = null;
-          for (let attempt = 0; attempt < 3; attempt += 1) {
-            try {
-              response = await fetch(candidate.sourceUrl, {
-                headers: { Accept: "image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8" },
-                signal: AbortSignal.timeout(20_000),
-              });
-              if (response.ok) break;
-              lastError = new Error(`Image source returned HTTP ${response.status}`);
-              if (response.status !== 429 && response.status < 500) throw lastError;
-            } catch (error) {
-              lastError = error;
-              if (error instanceof Error && /HTTP 4\\d\\d/.test(error.message) && !/HTTP 429/.test(error.message)) {
-                throw error;
-              }
-            }
-            if (attempt < 2) {
-              await new Promise((resolve) => setTimeout(resolve, 350 * (2 ** attempt)));
-            }
-          }
-          if (!response?.ok) {
-            throw lastError instanceof Error ? lastError : new Error("Image request failed after retries");
-          }
-
-          const bytes = new Uint8Array(await response.arrayBuffer());
-          if (bytes.length === 0 || bytes.length > MAX_R2_SYNC_BYTES) {
-            throw new Error("Invalid image payload size");
-          }
-          const detectedMime = detectImageMimeType(bytes);
-          if (!detectedMime) {
-            throw new Error("Unsupported image format");
-          }
-
-          const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
-          if (candidate.needsDbUpdate) {
-            const dotIdx = finalKey.lastIndexOf(".");
-            const baseWithoutExt = dotIdx > 0 ? finalKey.slice(0, dotIdx) : finalKey;
-            finalKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
-          }
-
-          await bucket.put(finalKey, bytes, {
-            httpMetadata: {
-              contentType: detectedMime,
-              cacheControl: "public, max-age=31536000, immutable",
-            },
-          });
-
+    const results = await mapWithConcurrency(batch, 3, async (candidate) => {
+      let finalKey = candidate.targetKey;
+      try {
+        if (typeof bucket.head === "function" && (await bucket.head(finalKey))) {
           if (candidate.needsDbUpdate) {
             const table =
               candidate.kind === "category"
@@ -1268,22 +1242,96 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
               .bind(finalKey, candidate.id)
               .run();
           }
-          return { uploaded: 1, failedKey: null as string | null };
-        } catch (error) {
-          console.warn("R2 image sync failed", { id: candidate.id, targetKey: finalKey, error });
-          return { uploaded: 0, failedKey: candidate.targetKey };
+          return {
+            uploaded: 0,
+            failedKey: null as string | null,
+            processedKey: candidate.targetKey,
+          };
         }
-      }),
-    );
 
-    const failedKeys = results.flatMap((result) => result.failedKey ? [result.failedKey] : []);
+        let response: Response | null = null;
+        let lastError: unknown = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            response = await fetch(candidate.sourceUrl, {
+              headers: { Accept: "image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8" },
+              signal: AbortSignal.timeout(10_000),
+            });
+            if (response.ok) break;
+            lastError = new Error(`Image source returned HTTP ${response.status}`);
+            if (response.status !== 429 && response.status < 500) throw lastError;
+          } catch (error) {
+            lastError = error;
+            if (
+              error instanceof Error &&
+              /HTTP 4\d\d/.test(error.message) &&
+              !/HTTP 429/.test(error.message)
+            ) {
+              throw error;
+            }
+          }
+          if (attempt < 1) {
+            await new Promise((resolve) => setTimeout(resolve, 350));
+          }
+        }
+        if (!response?.ok) {
+          throw lastError instanceof Error
+            ? lastError
+            : new Error("Image request failed after retries");
+        }
+
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.length === 0 || bytes.length > MAX_R2_SYNC_BYTES) {
+          throw new Error("Invalid image payload size");
+        }
+        const detectedMime = detectImageMimeType(bytes);
+        if (!detectedMime) {
+          throw new Error("Unsupported image format");
+        }
+
+        const ext = ALLOWED_IMAGE_MIME_TYPES.get(detectedMime) ?? "webp";
+        if (candidate.needsDbUpdate) {
+          const dotIdx = finalKey.lastIndexOf(".");
+          const baseWithoutExt = dotIdx > 0 ? finalKey.slice(0, dotIdx) : finalKey;
+          finalKey = sanitizeImageObjectKey(`${baseWithoutExt}.${ext}`);
+        }
+
+        await bucket.put(finalKey, bytes, {
+          httpMetadata: {
+            contentType: detectedMime,
+            cacheControl: "public, max-age=31536000, immutable",
+          },
+        });
+
+        if (candidate.needsDbUpdate) {
+          const table =
+            candidate.kind === "category"
+              ? "categories"
+              : candidate.kind === "hero"
+                ? "hero_slides"
+                : "products";
+          await db
+            .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
+            .bind(finalKey, candidate.id)
+            .run();
+        }
+        return { uploaded: 1, failedKey: null as string | null, processedKey: candidate.targetKey };
+      } catch (error) {
+        console.warn("R2 image sync failed", { id: candidate.id, targetKey: finalKey, error });
+        return { uploaded: 0, failedKey: candidate.targetKey, processedKey: candidate.targetKey };
+      }
+    });
+
+    const failedKeys = results.flatMap((result) => (result.failedKey ? [result.failedKey] : []));
+    const processedKeys = results.map((result) => result.processedKey);
     const uploaded = results.reduce((sum, result) => sum + result.uploaded, 0);
     return {
       processed: batch.length,
       uploaded,
       failed: failedKeys.length,
       failedKeys,
-      remaining: Math.max(0, state.remoteCandidates.length - batch.length),
+      processedKeys,
+      remaining,
     };
   });
 

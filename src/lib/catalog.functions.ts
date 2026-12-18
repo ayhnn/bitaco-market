@@ -20,7 +20,7 @@ import {
   SEED_SETTINGS,
 } from "@/lib/catalog-seed";
 import { parseProductVariants } from "@/data/products";
-import { getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
+import { formatR2PublicUrl, getD1, getRuntimeEnvVar } from "@/lib/cloudflare.server";
 import { signImagePaths } from "@/lib/images.server";
 import { deductOrderStockSchema } from "@/lib/stock-deduction";
 import { deductOrderStockInDb, type DeductOrderStockResult } from "@/lib/stock-deduction.server";
@@ -96,7 +96,7 @@ interface D1PromoOfferRow {
   is_active: number;
 }
 
-function mapCategory(row: D1CategoryRow): Category {
+function mapCategory(row: D1CategoryRow, productCount?: number, sampleImages?: string[]): Category {
   return {
     id: row.id,
     name: row.name,
@@ -104,6 +104,8 @@ function mapCategory(row: D1CategoryRow): Category {
     image: row.image,
     sortOrder: Number(row.sort_order),
     isActive: Boolean(row.is_active),
+    productCount,
+    sampleImages,
   };
 }
 
@@ -219,12 +221,39 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontData> => {
     try {
       const db = await getD1();
-      const [categoriesRes, productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
+      const [
+        categoriesRes,
+        categoryCountsRes,
+        categorySamplesRes,
+        productsRes,
+        settingsRow,
+        heroRes,
+        promoRes,
+      ] = await Promise.all([
         db
           .prepare(
             "SELECT id, name, description, image, sort_order, is_active FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC LIMIT 500",
           )
           .all<D1CategoryRow>(),
+        db
+          .prepare(
+            "SELECT category_id, COUNT(*) AS total FROM products WHERE available = 1 AND (stock_quantity IS NULL OR stock_quantity > 0) GROUP BY category_id",
+          )
+          .all<{ category_id: string; total: number }>(),
+        db
+          .prepare(
+            `SELECT category_id, image FROM (
+              SELECT category_id, image,
+                ROW_NUMBER() OVER (
+                  PARTITION BY category_id
+                  ORDER BY featured DESC, sort_order ASC, name ASC
+                ) AS rn
+              FROM products
+              WHERE available = 1 AND image != ''
+                AND category_id IN (SELECT id FROM categories WHERE is_active = 1)
+            ) WHERE rn <= 8`,
+          )
+          .all<{ category_id: string; image: string }>(),
         db
           .prepare(
             `WITH selected_ids AS (
@@ -263,7 +292,24 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
           .all<D1PromoOfferRow>(),
       ]);
 
-      const categories = await signImagePaths(categoriesRes.results.map(mapCategory));
+      const countByCategoryId = new Map(
+        categoryCountsRes.results.map((row) => [row.category_id, Number(row.total)]),
+      );
+      const samplesByCategoryId = new Map<string, string[]>();
+      for (const row of categorySamplesRes.results) {
+        const formatted = formatR2PublicUrl(row.image);
+        if (!formatted) continue;
+        const list = samplesByCategoryId.get(row.category_id) ?? [];
+        if (list.length < 4 && !list.includes(formatted)) {
+          list.push(formatted);
+          samplesByCategoryId.set(row.category_id, list);
+        }
+      }
+      const categories = await signImagePaths(
+        categoriesRes.results.map((row) =>
+          mapCategory(row, countByCategoryId.get(row.id) ?? 0, samplesByCategoryId.get(row.id)),
+        ),
+      );
       const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
       const products = await signImagePaths(
         productsRes.results.map((row) => mapProduct(row, categoryNames.get(row.category_id) ?? "")),
@@ -277,8 +323,26 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
       return { categories, products, settings: mapSettings(settingsRow), heroSlides, promoOffers };
     } catch (error) {
       console.warn("[Cloudflare D1] Storefront fetch failed — serving built-in catalog", error);
+      const fallbackCounts = new Map<string, number>();
+      const fallbackSamples = new Map<string, string[]>();
+      for (const product of SEED_PRODUCTS) {
+        if (product.available && (product.stockQuantity === null || product.stockQuantity > 0)) {
+          fallbackCounts.set(product.categoryId, (fallbackCounts.get(product.categoryId) ?? 0) + 1);
+          if (product.image) {
+            const list = fallbackSamples.get(product.categoryId) ?? [];
+            if (list.length < 4 && !list.includes(product.image)) {
+              list.push(product.image);
+              fallbackSamples.set(product.categoryId, list);
+            }
+          }
+        }
+      }
       return {
-        categories: SEED_CATEGORIES,
+        categories: SEED_CATEGORIES.map((category) => ({
+          ...category,
+          productCount: fallbackCounts.get(category.id) ?? 0,
+          sampleImages: fallbackSamples.get(category.id),
+        })),
         products: SEED_PRODUCTS,
         settings: SEED_SETTINGS,
         heroSlides: SEED_HERO_SLIDES,

@@ -30,7 +30,7 @@ export const LEZZOO_CATEGORIES: Category[] = [
     id: "frozen-meats",
     name: "Frozen & Meat",
     description: "Frozen chicken, burgers, fries, seafood, and cold cuts",
-    image: "categories/frozen-meats.jpg",
+    image: "local:cat-frozen-meats.webp",
     sortOrder: 35,
     isActive: true,
   },
@@ -38,7 +38,7 @@ export const LEZZOO_CATEGORIES: Category[] = [
     id: "baby-personal-care",
     name: "Personal Care & Hygiene",
     description: "Hand soap, hair care, skincare, oral hygiene, and daily essentials",
-    image: "categories/baby-personal-care.jpg",
+    image: "local:cat-baby-personal-care.webp",
     sortOrder: 52,
     isActive: true,
   },
@@ -46,7 +46,7 @@ export const LEZZOO_CATEGORIES: Category[] = [
     id: "pet-supplies",
     name: "Pet Supplies",
     description: "Cat food, dog food, bird feed, and pet care essentials",
-    image: "categories/pet-supplies.jpg",
+    image: "local:cat-pet-supplies.webp",
     sortOrder: 55,
     isActive: true,
   },
@@ -108,9 +108,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   "snacks-sweets": "Biscuits, Wafers & Cookies",
   "candy-gum": "Candy, Gum & Jelly",
   "nuts-dried-fruit": "Nuts, Seeds & Dried Fruit",
-  vegetables: "Vegetables",
-  "fresh-herbs-greens": "Fresh Herbs & Greens",
-  fruits: "Fruits",
+  "fresh-produce": "Fruits, Vegetables & Greens",
   "frozen-meats": "Frozen & Meat",
   "baby-personal-care": "Personal Care & Hygiene",
   "baby-care": "Baby Food & Diapers",
@@ -360,6 +358,14 @@ function resolveLezzooCategoryId(baseCategoryId: string, subCategory: string): s
     }
     if (s === "Processed Products") return "frozen-meats";
     return "household";
+  }
+
+  if (
+    baseCategoryId === "vegetables" ||
+    baseCategoryId === "fresh-herbs-greens" ||
+    baseCategoryId === "fruits"
+  ) {
+    return "fresh-produce";
   }
 
   return baseCategoryId;

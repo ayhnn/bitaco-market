@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, MessageCircle, Minus, Plus, ShoppingCart, X } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Heart,
+  MessageCircle,
+  Minus,
+  Pencil,
+  Plus,
+  ShoppingCart,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +33,8 @@ import {
   resolveProductVariant,
   type Product,
 } from "@/data/products";
+import { useAdminEdit } from "@/lib/admin-edit";
+import { useAdminI18n } from "@/lib/admin-i18n";
 import { storefrontQueryOptions } from "@/lib/catalog";
 import { useCartActions } from "@/lib/cart";
 import { ProductImage } from "@/components/ProductImage";
@@ -43,6 +57,9 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
   const { addItem, setIsOpen } = useCartActions();
   const { isFavorite, toggleFavorite } = useFavorites();
   const { locale, t } = useI18n();
+  const { ta } = useAdminI18n();
+  const { isAdmin, busyId, openProductEditor, quickToggleProductFlag, requestDeleteProduct } =
+    useAdminEdit();
   const { data: storefront } = useQuery(storefrontQueryOptions);
 
   const [overrideProduct, setOverrideProduct] = useState<Product | null>(null);
@@ -253,6 +270,74 @@ export function ProductDetailDialog({ product, onClose }: ProductDetailDialogPro
               <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                 {displayDescription}
               </p>
+            )}
+
+            {isAdmin && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-primary/20 bg-emerald-50/60 p-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    openProductEditor(currentBase);
+                  }}
+                  className="h-8 flex-1 rounded-full px-3 text-xs font-bold"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  {ta("editProduct")}
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  disabled={busyId === currentBase.id}
+                  onClick={() => void quickToggleProductFlag(currentBase, "featured")}
+                  aria-label={ta("toggleFeaturedLabel", { name: displayName })}
+                  aria-pressed={currentBase.featured}
+                  title={ta("featuredBadge")}
+                  className="h-8 w-8 rounded-full bg-white"
+                >
+                  <Star
+                    className={`h-3.5 w-3.5 ${
+                      currentBase.featured
+                        ? "fill-amber-400 text-amber-500"
+                        : "text-muted-foreground"
+                    }`}
+                  />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  disabled={busyId === currentBase.id}
+                  onClick={() => void quickToggleProductFlag(currentBase, "available")}
+                  aria-label={ta("toggleAvailableLabel", { name: displayName })}
+                  aria-pressed={currentBase.available}
+                  title={currentBase.available ? ta("available") : ta("unavailable")}
+                  className="h-8 w-8 rounded-full bg-white"
+                >
+                  {currentBase.available ? (
+                    <Eye className="h-3.5 w-3.5 text-primary" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5 text-rose-600" />
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  disabled={busyId === currentBase.id}
+                  onClick={() => {
+                    onClose();
+                    requestDeleteProduct(currentBase);
+                  }}
+                  aria-label={ta("deleteTargetLabel", { name: displayName })}
+                  title={ta("confirmDelete")}
+                  className="h-8 w-8 rounded-full bg-white text-destructive hover:bg-destructive hover:text-white"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
           </div>
 

@@ -49,27 +49,12 @@ export const PRODUCE_LOCAL_IMAGES: Record<string, string> = {
 
 export const PRODUCE_CATEGORIES: Category[] = [
   {
-    id: "vegetables",
-    name: "Vegetables",
-    description: "Farm-fresh daily vegetables weighed and packed to order",
-    image: "local:produce-tomatoes.webp",
+    id: "fresh-produce",
+    name: "Fruits, Vegetables & Greens",
+    description:
+      "Farm-fresh daily vegetables, aromatic leafy herbs, and orchard fruits weighed to order",
+    image: "local:cat-fresh-produce.webp",
     sortOrder: 12,
-    isActive: true,
-  },
-  {
-    id: "fresh-herbs-greens",
-    name: "Fresh Herbs & Greens",
-    description: "Aromatic hand-tied herb bunches and crisp leafy greens",
-    image: "local:produce-parsley.webp",
-    sortOrder: 14,
-    isActive: true,
-  },
-  {
-    id: "fruits",
-    name: "Fruits",
-    description: "Crisp seasonal apples, citrus, bananas, and orchard fruits",
-    image: "local:produce-red-apples.webp",
-    sortOrder: 16,
     isActive: true,
   },
 ];
@@ -78,34 +63,14 @@ export const PRODUCE_CATEGORY_TRANSLATIONS: Record<
   string,
   Partial<Record<Locale, { name: string; description: string }>>
 > = {
-  vegetables: {
+  "fresh-produce": {
     ku: {
-      name: "سەوزەوات",
-      description: "سەوزەواتی تازەی ڕۆژانە بە کێش و پاکەتی خاوێن",
+      name: "سەوزەوات، میوە و گیای تازە",
+      description: "سەوزەوات، گیای بۆندار و میوەی تازەی ڕۆژانە بە کێش و پاکەتی خاوێن",
     },
     ar: {
-      name: "الخضروات",
-      description: "خضروات يومية طازجة منتقاة بعناية للمطبخ",
-    },
-  },
-  "fresh-herbs-greens": {
-    ku: {
-      name: "سەوزە و گیای تازە",
-      description: "دەستەی سەوزەی بۆندار و تازەی ڕۆژانە",
-    },
-    ar: {
-      name: "الأعشاب والخضرة الطازجة",
-      description: "حزم أعشاب عطرية وأوراق خضراء طازجة يوميًا",
-    },
-  },
-  fruits: {
-    ku: {
-      name: "میوەکان",
-      description: "سێو، مزرەمەنی، مۆز و میوەی تازەی وەرزی",
-    },
-    ar: {
-      name: "الفواكه",
-      description: "فواكه موسمية طازجة من التفاح والحمضيات والموز وغيرها",
+      name: "الخضروات والفواكه والأعشاب",
+      description: "خضروات يومية طازجة وأعشاب عطرية وفواكه موسمية منتقاة بعناية",
     },
   },
 };
@@ -114,8 +79,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   // 1. Vegetables (17 items)
   {
     id: "veg-tomatoes",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Tomatoes",
     unit: "1 kg",
     priceIqd: 1500,
@@ -129,8 +94,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-potatoes",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Potatoes",
     unit: "1 kg",
     priceIqd: 1000,
@@ -144,8 +109,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-onions",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Onions",
     unit: "1 kg",
     priceIqd: 1000,
@@ -159,8 +124,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-cucumbers",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Cucumbers",
     unit: "1 kg",
     priceIqd: 1000,
@@ -174,8 +139,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-zucchini",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Zucchini",
     unit: "1 kg",
     priceIqd: 1250,
@@ -189,8 +154,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-eggplant",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Eggplant",
     unit: "1 kg",
     priceIqd: 1500,
@@ -204,8 +169,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-green-peppers",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Green Peppers",
     unit: "1 kg",
     priceIqd: 1500,
@@ -219,8 +184,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-bell-peppers",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Bell Peppers",
     unit: "1 kg",
     priceIqd: 2000,
@@ -234,8 +199,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-carrots",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Carrots",
     unit: "1 kg",
     priceIqd: 1000,
@@ -249,8 +214,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-green-cabbage",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Green Cabbage",
     unit: "1 pc",
     priceIqd: 1000,
@@ -264,8 +229,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-red-cabbage",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Red Cabbage",
     unit: "1 pc",
     priceIqd: 1500,
@@ -279,8 +244,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-cauliflower",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Cauliflower",
     unit: "1 pc",
     priceIqd: 1500,
@@ -294,8 +259,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-mushrooms",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Mushrooms",
     unit: "1 pack",
     priceIqd: 2500,
@@ -309,8 +274,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-garlic",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Garlic",
     unit: "1 kg",
     priceIqd: 3000,
@@ -324,8 +289,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-pumpkin",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Pumpkin",
     unit: "1 kg",
     priceIqd: 1000,
@@ -339,8 +304,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-turnips",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Turnips",
     unit: "1 kg",
     priceIqd: 1000,
@@ -354,8 +319,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "veg-lettuce",
-    categoryId: "vegetables",
-    category: "Vegetables",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Lettuce",
     unit: "1 pc",
     priceIqd: 750,
@@ -371,8 +336,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   // 2. Fresh Herbs & Greens (3 items)
   {
     id: "herb-parsley",
-    categoryId: "fresh-herbs-greens",
-    category: "Fresh Herbs & Greens",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Parsley",
     unit: "1 bunch",
     priceIqd: 250,
@@ -386,8 +351,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "herb-coriander",
-    categoryId: "fresh-herbs-greens",
-    category: "Fresh Herbs & Greens",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Coriander",
     unit: "1 bunch",
     priceIqd: 250,
@@ -401,8 +366,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "herb-mixed-fresh-herbs",
-    categoryId: "fresh-herbs-greens",
-    category: "Fresh Herbs & Greens",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Mixed Fresh Herbs",
     unit: "1 bunch",
     priceIqd: 500,
@@ -419,8 +384,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   // 3. Fruits (10 items)
   {
     id: "fruit-green-apples",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Green Apples",
     unit: "1 kg",
     priceIqd: 2000,
@@ -434,8 +399,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-red-apples",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Red Apples",
     unit: "1 kg",
     priceIqd: 2000,
@@ -449,8 +414,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-oranges",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Oranges",
     unit: "1 kg",
     priceIqd: 1500,
@@ -464,8 +429,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-mandarins",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Mandarins",
     unit: "1 kg",
     priceIqd: 1500,
@@ -479,8 +444,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-lemons",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Lemons",
     unit: "1 kg",
     priceIqd: 1250,
@@ -494,8 +459,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-pears",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Pears",
     unit: "1 kg",
     priceIqd: 1750,
@@ -509,8 +474,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-pomegranates",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Pomegranates",
     unit: "1 kg",
     priceIqd: 2500,
@@ -524,8 +489,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-bananas",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Bananas",
     unit: "1 kg",
     priceIqd: 2000,
@@ -539,8 +504,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-kiwi",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Kiwi",
     unit: "1 kg",
     priceIqd: 3000,
@@ -554,8 +519,8 @@ export const PRODUCE_PRODUCTS: Product[] = [
   },
   {
     id: "fruit-strawberries",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Strawberries",
     unit: "1 pack",
     priceIqd: 2000,

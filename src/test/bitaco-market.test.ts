@@ -56,8 +56,8 @@ const product: Product = {
   id: "veg-tomatoes",
   name: "Duhok Mountain Tomatoes",
   unit: "1 kg",
-  categoryId: "vegetables",
-  category: "Vegetables",
+  categoryId: "fresh-produce",
+  category: "Fruits, Vegetables & Greens",
   priceIqd: 1500,
   description: "Fresh tomatoes.",
   image: "local:prod-tomatoes.jpg",
@@ -191,13 +191,16 @@ describe("Bitaco Market storefront rules", () => {
     expect(valid.success).toBe(true);
   });
 
-  it("provides 2,471 deduplicated grocery products across 26 categories without pack variants", async () => {
-    expect(SEED_CATEGORIES.length).toBe(26);
+  it("provides 2,471 deduplicated grocery products across 24 categories without pack variants", async () => {
+    expect(SEED_CATEGORIES.length).toBe(24);
     expect(SEED_PRODUCTS.length).toBe(2471);
 
     const seenKeys = new Set<string>();
     const categoryIds = new Set(SEED_CATEGORIES.map((c) => c.id));
-    expect(categoryIds.has("fresh-produce")).toBe(false);
+    expect(categoryIds.has("fresh-produce")).toBe(true);
+    expect(categoryIds.has("vegetables")).toBe(false);
+    expect(categoryIds.has("fresh-herbs-greens")).toBe(false);
+    expect(categoryIds.has("fruits")).toBe(false);
 
     for (const item of SEED_PRODUCTS) {
       expect(categoryIds.has(item.categoryId)).toBe(true);
@@ -369,7 +372,7 @@ describe("Bitaco Market storefront rules", () => {
       titleAccent: "Harvest Box",
       subtitle: "Delivered cold across Duhok.",
       ctaLabel: "Shop Produce",
-      ctaHref: "/shop?category=vegetables",
+      ctaHref: "/shop?category=fresh-produce",
       image: "local:hero-basket.jpg",
       accentColor: "lime",
       overlayStrength: "medium",
@@ -458,7 +461,7 @@ describe("Bitaco Market storefront rules", () => {
     expect(
       bulkDiscountInputSchema.safeParse({
         scope: "category",
-        categoryId: "vegetables",
+        categoryId: "fresh-produce",
         discountPercent: 20,
         roundStepIqd: "250",
       }).success,
@@ -475,7 +478,7 @@ describe("Bitaco Market storefront rules", () => {
     expect(
       clearBulkDiscountsInputSchema.safeParse({
         scope: "category",
-        categoryId: "vegetables",
+        categoryId: "fresh-produce",
         restoreOriginalPrice: true,
       }).success,
     ).toBe(true);
@@ -566,7 +569,7 @@ describe("Bitaco Market storefront rules", () => {
         items: [
           {
             id: "veg-tomatoes",
-            categoryId: "vegetables",
+            categoryId: "fresh-produce",
             priceIqd: 1250,
             originalPriceIqd: 1500,
             stockQuantity: 18,
@@ -598,7 +601,7 @@ describe("Bitaco Market storefront rules", () => {
       bulkManageProductsSchema.safeParse({
         ids: ["veg-tomatoes", "pringles-salt-vinegar-40g"],
         action: "set-category",
-        categoryId: "vegetables",
+        categoryId: "fresh-produce",
       }).success,
     ).toBe(true);
 

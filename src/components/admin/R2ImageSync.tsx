@@ -37,6 +37,7 @@ export function R2ImageSync({
   const [progressTotal, setProgressTotal] = useState(0);
   const [progressFailed, setProgressFailed] = useState(0);
   const cancelRequestedRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const loadStatus = useCallback(async () => {
     setChecking(true);
@@ -54,16 +55,23 @@ export function R2ImageSync({
 
   useEffect(() => {
     void loadStatus();
+    return () => {
+      cancelRequestedRef.current = true;
+      abortControllerRef.current?.abort();
+    };
   }, [loadStatus]);
 
   const handlePause = () => {
     cancelRequestedRef.current = true;
+    abortControllerRef.current?.abort();
   };
 
   const handleStartSync = async () => {
     if (running || checking || disabled || previewReadOnly) return;
 
     cancelRequestedRef.current = false;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setRunning(true);
 
     let uploadedCount = 0;
@@ -74,7 +82,7 @@ export function R2ImageSync({
       const initial = await getR2SyncStatus();
       setStatus(initial);
 
-      const totalWork = initial.pendingRemoteCount + initial.pendingLocalCount;
+      const totalWork = initial.remoteItems.length + initial.localItems.length;
       if (totalWork === 0) {
         toast.success(ta("r2SyncAllSynced"));
         return;
@@ -85,7 +93,7 @@ export function R2ImageSync({
       setProgressFailed(0);
 
       // 1. Transfer any local: bundled images in bounded concurrency=3 batches.
-      const LOCAL_CONCURRENCY = 5;
+      const LOCAL_CONCURRENCY = 3;
       const localQueue = [...initial.localItems];
       for (let i = 0; i < localQueue.length; i += LOCAL_CONCURRENCY) {
         if (cancelRequestedRef.current) break;
@@ -97,10 +105,16 @@ export function R2ImageSync({
               const assetUrl = resolveProductImage(localItem.image);
               let response: Response | null = null;
               let lastError: unknown = null;
-              for (let attempt = 0; attempt < 3; attempt += 1) {
+              for (let attempt = 0; attempt < 2; attempt += 1) {
+                if (cancelRequestedRef.current) return;
                 try {
+                  const timeoutSignal = AbortSignal.timeout(15_000);
+                  const signal =
+                    typeof AbortSignal.any === "function"
+                      ? AbortSignal.any([controller.signal, timeoutSignal])
+                      : controller.signal;
                   response = await fetch(assetUrl, {
-                    signal: AbortSignal.timeout(20_000),
+                    signal,
                     cache: "force-cache",
                   });
                   if (response.ok) break;
@@ -109,17 +123,25 @@ export function R2ImageSync({
                   }
                   lastError = new Error(`HTTP ${response.status}`);
                 } catch (error) {
+                  if (controller.signal.aborted) return;
                   lastError = error;
-                  if (error instanceof Error && /HTTP 4\\d\\d/.test(error.message) && !/HTTP 429/.test(error.message)) {
+                  if (
+                    error instanceof Error &&
+                    /HTTP 4\d\d/.test(error.message) &&
+                    !/HTTP 429/.test(error.message)
+                  ) {
                     throw error;
                   }
                 }
-                if (attempt < 2) {
-                  await new Promise((resolve) => setTimeout(resolve, 350 * (2 ** attempt)));
+                if (attempt < 1) {
+                  await new Promise((resolve) => setTimeout(resolve, 350));
                 }
               }
+              if (cancelRequestedRef.current) return;
               if (!response?.ok) {
-                throw lastError instanceof Error ? lastError : new Error("Image request failed after retries");
+                throw lastError instanceof Error
+                  ? lastError
+                  : new Error("Image request failed after retries");
               }
               const blob = await response.blob();
               const folder =
@@ -132,6 +154,7 @@ export function R2ImageSync({
                 blob,
                 folder,
                 filename: sanitizeFilenameBase(localItem.id),
+                signal: controller.signal,
               });
               await updateCatalogImagePath({
                 data: {
@@ -143,6 +166,7 @@ export function R2ImageSync({
               uploadedCount += 1;
               processedCount += 1;
             } catch (error) {
+              if (controller.signal.aborted) return;
               console.error("Could not transfer local asset to R2", { localItem, error });
               failedCount += 1;
               processedCount += 1;
@@ -151,33 +175,53 @@ export function R2ImageSync({
         );
         setProgressDone(processedCount);
         setProgressFailed(failedCount);
+        await new Promise((resolve) => setTimeout(resolve, 15));
       }
 
-      // 2. Mirror remaining remote & Lezzoo catalog URLs without cursor drift or stream leaks.
-      const skipKeys = new Set<string>();
-      while (!cancelRequestedRef.current) {
-        const result = await syncR2ImageBatch({
-          data: {
-            limit: 18,
-            skipKeys: Array.from(skipKeys),
-          },
-        });
+      // 2. Transfer pending remote & Lezzoo catalog URLs in small reliable batches of 6.
+      const REMOTE_BATCH_SIZE = 6;
+      const remoteQueue = [...initial.remoteItems];
+      for (let i = 0; i < remoteQueue.length; i += REMOTE_BATCH_SIZE) {
+        if (cancelRequestedRef.current) break;
+        const batch = remoteQueue.slice(i, i + REMOTE_BATCH_SIZE);
 
-        // Exclude all attempted keys from the next batch. This is essential for
-        // legacy R2 references that do not need a D1 path update after upload.
-        for (const processedKey of result.processedKeys) {
-          skipKeys.add(processedKey);
+        let result: Awaited<ReturnType<typeof syncR2ImageBatch>> | null = null;
+        let batchError: unknown = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (cancelRequestedRef.current) break;
+          try {
+            result = await syncR2ImageBatch({
+              data: { candidates: batch },
+            });
+            batchError = null;
+            break;
+          } catch (error) {
+            batchError = error;
+            const message = error instanceof Error ? error.message : "";
+            if (/unauthorized|read-only/i.test(message)) {
+              throw error;
+            }
+            if (attempt < 1) {
+              await new Promise((resolve) => setTimeout(resolve, 800));
+            }
+          }
         }
 
-        uploadedCount += result.uploaded;
-        failedCount += result.failed;
-        processedCount += result.processed;
+        if (cancelRequestedRef.current) break;
+
+        if (result) {
+          uploadedCount += result.uploaded;
+          failedCount += result.failed;
+          processedCount += result.processed;
+        } else {
+          console.warn("R2 sync batch failed after retry; continuing", batchError);
+          failedCount += batch.length;
+          processedCount += batch.length;
+        }
+
         setProgressDone(processedCount);
         setProgressFailed(failedCount);
-
-        if (result.remaining === 0 || result.processed === 0) {
-          break;
-        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
 
       const finalStatus = await getR2SyncStatus();
@@ -199,6 +243,7 @@ export function R2ImageSync({
     } finally {
       setRunning(false);
       cancelRequestedRef.current = false;
+      abortControllerRef.current = null;
     }
   };
 

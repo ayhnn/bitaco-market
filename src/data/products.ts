@@ -24,6 +24,7 @@ import { DEMO_LOCAL_IMAGES } from "@/data/demo-products";
 import { PDF_LOCAL_IMAGES } from "@/data/pdf-products";
 import { PDF2_LOCAL_IMAGES } from "@/data/pdf2-products";
 import { PRODUCE_LOCAL_IMAGES } from "@/data/produce-products";
+import { CATEGORY_LOCAL_IMAGES } from "@/data/category-images";
 
 export interface Category {
   id: string;
@@ -32,6 +33,8 @@ export interface Category {
   image: string;
   sortOrder: number;
   isActive: boolean;
+  productCount?: number;
+  sampleImages?: string[];
 }
 
 export interface ProductVariant {
@@ -144,6 +147,7 @@ const LOCAL_IMAGES: Record<string, string> = {
   ...PDF_LOCAL_IMAGES,
   ...PDF2_LOCAL_IMAGES,
   ...PRODUCE_LOCAL_IMAGES,
+  ...CATEGORY_LOCAL_IMAGES,
 };
 
 export function resolveProductImage(image: string): string {

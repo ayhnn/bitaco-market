@@ -112,8 +112,8 @@ export const DEMO_PRODUCTS: Product[] = [
   // Fruits (1)
   {
     id: "ripe-hass-avocados",
-    categoryId: "fruits",
-    category: "Fruits",
+    categoryId: "fresh-produce",
+    category: "Fruits, Vegetables & Greens",
     name: "Ripe Hass Avocados",
     unit: "2 pcs",
     priceIqd: 3500,

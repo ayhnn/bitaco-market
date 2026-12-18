@@ -1,4 +1,4 @@
-const CACHE_VERSION = "bitaco-market-v2";
+const CACHE_VERSION = "bitaco-market-v3";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const PRECACHE_URLS = [

@@ -8,6 +8,7 @@ interface ProductImageProps {
   loading?: "eager" | "lazy";
   width?: number;
   height?: number;
+  draggable?: boolean;
 }
 
 export function ProductImage({
@@ -17,6 +18,7 @@ export function ProductImage({
   loading = "lazy",
   width,
   height,
+  draggable = false,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -46,6 +48,7 @@ export function ProductImage({
       height={height}
       loading={loading}
       decoding="async"
+      draggable={draggable}
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}

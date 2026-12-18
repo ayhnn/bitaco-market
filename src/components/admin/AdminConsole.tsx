@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -19,6 +19,7 @@ import {
   LogOut,
   Package,
   PauseCircle,
+  Pencil,
   Percent,
   Plus,
   Save,
@@ -75,6 +76,7 @@ import {
   type ProductVariant,
   type StoreSettings,
 } from "@/data/products";
+import { useAdminEdit } from "@/lib/admin-edit";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import {
   bulkManageProducts,
@@ -139,6 +141,8 @@ function slugify(value: string) {
 
 export function AdminConsole() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { setEditMode } = useAdminEdit();
   const { ta } = useAdminI18n();
   const { locale, t } = useI18n();
   const previewReadOnly = import.meta.env["VITE_PREVIEW_READ_ONLY"] === "true";
@@ -772,6 +776,21 @@ export function AdminConsole() {
                   </span>
                 </Button>
               )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  setEditMode(true);
+                  void navigate({
+                    to: "/categories",
+                    search: { category: undefined, q: undefined },
+                  });
+                }}
+                className="h-10 px-2.5 text-xs sm:px-3"
+              >
+                <Pencil className="h-4 w-4 shrink-0" />
+                <span className="truncate">{ta("editOnStorefront")}</span>
+              </Button>
               <Button asChild size="sm" variant="outline" className="h-10 px-2.5 text-xs sm:px-3">
                 <Link to="/">
                   <Store className="h-4 w-4 shrink-0" />

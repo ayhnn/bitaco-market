@@ -542,7 +542,7 @@ const SCHEMA_STATEMENTS = [
   )`,
 ];
 
-const DEMO_SEED_MARKER = "catalog-v4-deduped-26cats";
+const DEMO_SEED_MARKER = "catalog-v5-merged-produce-24cats";
 const PRODUCT_INSERT_CHUNK_ROWS = 6; // 6 rows * 13 columns = 78 bound params (< SQLite 100-param D1 limit)
 const PRODUCT_IMAGE_UPDATE_CHUNK_ROWS = 25; // 25 rows * 3 bound params (WHEN id, THEN image, IN id) = 75 <= 100 D1 param limit
 const D1_BATCH_STATEMENT_LIMIT = 50;
@@ -884,16 +884,18 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           "UPDATE promo_offers SET product_id = 'veg-tomatoes' WHERE product_id = 'duhok-mountain-tomatoes'",
         ),
         db.prepare(
-          "UPDATE hero_slides SET cta_href = '/shop?category=vegetables' WHERE cta_href = '/shop?category=fresh-produce'",
+          "UPDATE hero_slides SET cta_href = '/shop?category=fresh-produce' WHERE cta_href IN ('/shop?category=vegetables', '/shop?category=fresh-herbs-greens', '/shop?category=fruits')",
         ),
         db.prepare(
-          "UPDATE products SET category_id = 'vegetables' WHERE category_id = 'fresh-produce'",
+          "UPDATE products SET category_id = 'fresh-produce' WHERE category_id IN ('vegetables', 'fresh-herbs-greens', 'fruits')",
         ),
         ...buildProductInsertStatements(db, SEED_PRODUCTS),
         ...buildSeedCategoryReassignmentStatements(db),
         ...buildLezzooR2ImageMigrationStatements(db),
         ...pruneStatements,
-        db.prepare("DELETE FROM categories WHERE id = 'fresh-produce'"),
+        db.prepare(
+          "DELETE FROM categories WHERE id IN ('vegetables', 'fresh-herbs-greens', 'fruits')",
+        ),
       ];
       insertMissingStatements.push(
         db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),

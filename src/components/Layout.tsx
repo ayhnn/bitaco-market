@@ -293,6 +293,13 @@ export function SiteHeader() {
                       {t("shop")}
                     </Link>
                     <Link
+                      to="/categories"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={drawerLinkStyle}
+                    >
+                      {t("categories")}
+                    </Link>
+                    <Link
                       to="/favorites"
                       onClick={() => setMobileMenuOpen(false)}
                       className={drawerLinkStyle}
@@ -352,6 +359,9 @@ export function SiteHeader() {
             </Link>
             <Link to="/shop" search={{ category: undefined, q: undefined }} className={linkStyle}>
               {t("shop")}
+            </Link>
+            <Link to="/categories" className={linkStyle}>
+              {t("categories")}
             </Link>
             <Link to="/favorites" className={linkStyle}>
               {t("favoritesPage")}
@@ -421,11 +431,7 @@ export function SiteHeader() {
             <Home className="h-5 w-5 shrink-0" />
             <span className="truncate">{t("home")}</span>
           </Link>
-          <Link
-            to="/shop"
-            search={{ category: undefined, q: undefined }}
-            className="mobile-nav-link"
-          >
+          <Link to="/categories" className="mobile-nav-link">
             <LayoutGrid className="h-5 w-5 shrink-0" />
             <span className="truncate">{t("categories")}</span>
           </Link>

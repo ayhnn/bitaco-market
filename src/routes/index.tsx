@@ -5,8 +5,10 @@ import {
   ChevronDown,
   ChevronUp,
   Flame,
+  FolderPlus,
   Headphones,
   Leaf,
+  Pencil,
   ShieldCheck,
   Sparkles,
   Truck,
@@ -22,9 +24,12 @@ import {
   type Product,
   type PromoOffer,
 } from "@/data/products";
+import { useAdminEdit } from "@/lib/admin-edit";
+import { useAdminI18n } from "@/lib/admin-i18n";
 import { useStorefront } from "@/lib/catalog";
 import { SEED_HERO_SLIDES, SEED_PROMO_OFFERS } from "@/lib/catalog-seed";
 import { localizeCategoryName, useI18n } from "@/lib/i18n";
+import { useHorizontalDragScroll } from "@/lib/use-horizontal-drag-scroll";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -51,8 +56,12 @@ const DEFAULT_HOME_CATEGORIES_LIMIT = 10;
 function HomePage() {
   const { data } = useStorefront();
   const { locale, t } = useI18n();
+  const { ta } = useAdminI18n();
+  const { editMode, openCategoryEditor, openNewCategoryEditor } = useAdminEdit();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const { containerRef: homeCategoryScrollRef, scrollProps: homeCategoryScrollProps } =
+    useHorizontalDragScroll(true);
 
   const heroSlides = data.heroSlides?.length ? data.heroSlides : SEED_HERO_SLIDES;
 
@@ -111,8 +120,7 @@ function HomePage() {
               {t("categories")}
             </h2>
             <Link
-              to="/shop"
-              search={{ category: undefined, q: undefined }}
+              to="/categories"
               className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline sm:text-sm"
             >
               {t("viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" />
@@ -125,36 +133,75 @@ function HomePage() {
             </p>
           ) : (
             <>
-              <div className="-mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 sm:pb-0 lg:grid-cols-5">
+              <div
+                ref={homeCategoryScrollRef}
+                {...homeCategoryScrollProps}
+                className="category-scroll-shelf -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 sm:pb-0 lg:grid-cols-5"
+              >
                 {data.categories.map((category, index) => {
                   const categoryName = localizeCategoryName(category.id, category.name, locale);
                   const hiddenOnDesktopCollapsed =
                     !showAllCategories && index >= DEFAULT_HOME_CATEGORIES_LIMIT;
                   return (
-                    <Link
+                    <div
                       key={category.id}
-                      to="/shop"
-                      search={{ category: category.id, q: undefined }}
-                      className={`group flex w-20 shrink-0 flex-col items-center overflow-hidden rounded-xl border border-border/60 bg-surface text-center transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-md sm:w-auto sm:rounded-2xl ${
+                      className={`category-scroll-item relative w-20 shrink-0 sm:w-auto ${
                         hiddenOnDesktopCollapsed ? "sm:hidden" : ""
                       }`}
                     >
-                      <div className="aspect-[5/4] w-full overflow-hidden bg-muted/40">
-                        <ProductImage
-                          src={resolveProductImage(category.image)}
-                          alt={categoryName}
-                          width={200}
-                          height={160}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                        />
-                      </div>
-                      <span className="line-clamp-2 px-1.5 py-1.5 text-[10px] font-bold leading-tight text-foreground group-hover:text-primary sm:px-2.5 sm:py-2 sm:text-xs">
-                        {categoryName}
-                      </span>
-                    </Link>
+                      <Link
+                        to="/shop"
+                        search={{ category: category.id, q: undefined }}
+                        draggable={false}
+                        className={`category-scroll-item group flex h-full w-full flex-col items-center overflow-hidden rounded-xl border bg-surface text-center transition-colors hover:bg-white hover:shadow-md sm:rounded-2xl ${
+                          editMode
+                            ? "border-primary/45 ring-1 ring-primary/25"
+                            : "border-border/60 hover:border-primary/40"
+                        }`}
+                      >
+                        <div className="pointer-events-none aspect-[5/4] w-full overflow-hidden bg-gradient-to-br from-emerald-50/75 to-lime-50/65 p-1.5 sm:p-2">
+                          <ProductImage
+                            src={resolveProductImage(category.image)}
+                            alt={categoryName}
+                            width={200}
+                            height={160}
+                            loading="lazy"
+                            className="h-full w-full object-contain mix-blend-multiply transition-transform duration-200 group-hover:scale-105"
+                          />
+                        </div>
+                        <span className="pointer-events-none line-clamp-2 px-1.5 py-1.5 text-[10px] font-bold leading-tight text-foreground group-hover:text-primary sm:px-2.5 sm:py-2 sm:text-xs">
+                          {categoryName}
+                        </span>
+                      </Link>
+                      {editMode && (
+                        <button
+                          type="button"
+                          data-no-drag="true"
+                          onClick={() => openCategoryEditor(category)}
+                          aria-label={`${ta("editCategory")}: ${categoryName}`}
+                          title={ta("editCategory")}
+                          className="absolute end-1 top-1 z-10 flex h-6.5 w-6.5 items-center justify-center rounded-full bg-primary text-white shadow-sm ring-2 ring-white transition-transform hover:scale-105 sm:end-1.5 sm:top-1.5 sm:h-7 sm:w-7"
+                        >
+                          <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
+
+                {editMode && (
+                  <button
+                    type="button"
+                    draggable={false}
+                    onClick={openNewCategoryEditor}
+                    className="category-scroll-item flex w-20 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/45 bg-emerald-50/40 p-2 text-center text-primary transition-colors hover:border-primary hover:bg-emerald-50 sm:w-auto sm:rounded-2xl"
+                  >
+                    <FolderPlus className="pointer-events-none h-5 w-5 sm:h-6 sm:w-6" />
+                    <span className="pointer-events-none line-clamp-2 text-[10px] font-extrabold leading-tight sm:text-xs">
+                      {ta("addCategory")}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {hasExtraCategories && (

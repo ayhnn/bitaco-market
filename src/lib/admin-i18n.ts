@@ -498,6 +498,16 @@ export const adminTranslations = {
 
     toolsDrawerLabel: "Studio, ZIP Import & Poster Tools",
     closeEditor: "Close",
+
+    editOnStorefront: "Edit on storefront",
+    storefrontEditMode: "Edit mode",
+    storefrontEditOn: "Edit mode ON",
+    storefrontEditOff: "Edit store",
+    storefrontAdminPanel: "Admin",
+    addProductHere: "Add product here",
+    moreOptions: "More details & variants",
+    sessionExpired: "Your admin session expired. Please sign in again.",
+    categoryHiddenNotice: "Category hidden from customers.",
   },
   ku: {
     brand: "بازاڕی بیتاکۆ",
@@ -987,6 +997,16 @@ export const adminTranslations = {
 
     toolsDrawerLabel: "ستۆدیۆی وێنە، هاوردەی ZIP و پۆستەر",
     closeEditor: "داخستن",
+
+    editOnStorefront: "دەستکاری لە ناو بازاڕدا",
+    storefrontEditMode: "دۆخی دەستکاری",
+    storefrontEditOn: "دەستکاری چالاکە",
+    storefrontEditOff: "دەستکاری بازاڕ",
+    storefrontAdminPanel: "پانێڵ",
+    addProductHere: "زیادکردنی بەرهەم لێرە",
+    moreOptions: "وردەکاری زیاتر و قەبارەکان",
+    sessionExpired: "کاتی چوونەژوورەوەی بەڕێوەبەر تەواو بوو. تکایە دووبارە بچۆ ژوورەوە.",
+    categoryHiddenNotice: "پۆلەکە لە کڕیاران شاردرایەوە.",
   },
   ar: {
     brand: "سوق بيتاكو",
@@ -1468,6 +1488,16 @@ export const adminTranslations = {
 
     toolsDrawerLabel: "أدوات الاستوديو واستيراد ZIP والملصقات",
     closeEditor: "إغلاق",
+
+    editOnStorefront: "التعديل في واجهة المتجر",
+    storefrontEditMode: "وضع التعديل",
+    storefrontEditOn: "وضع التعديل مفعّل",
+    storefrontEditOff: "تعديل المتجر",
+    storefrontAdminPanel: "لوحة الإدارة",
+    addProductHere: "إضافة منتج هنا",
+    moreOptions: "تفاصيل وخيارات إضافية",
+    sessionExpired: "انتهت جلسة المسؤول. يرجى تسجيل الدخول مرة أخرى.",
+    categoryHiddenNotice: "تم إخفاء الفئة عن العملاء.",
   },
 } as const;
 

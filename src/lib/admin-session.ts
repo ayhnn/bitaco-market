@@ -1,11 +1,75 @@
+const ADMIN_TOKEN_STORAGE_KEY = "bitaco-admin-token";
+const ADMIN_EDIT_MODE_STORAGE_KEY = "bitaco-admin-edit-mode";
+
 let inMemoryAdminToken: string | null = null;
+const sessionListeners = new Set<() => void>();
+
+function notifySessionListeners() {
+  for (const listener of sessionListeners) {
+    listener();
+  }
+}
+
+export function subscribeAdminSession(listener: () => void): () => void {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
 
 export function getAdminToken(): string | null {
-  return inMemoryAdminToken;
+  if (inMemoryAdminToken) return inMemoryAdminToken;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+      if (stored) {
+        inMemoryAdminToken = stored;
+        return stored;
+      }
+    } catch {
+      // Ignore storage access errors in restricted frames.
+    }
+  }
+  return null;
 }
 
 export function setAdminToken(token: string | null): void {
   inMemoryAdminToken = token;
+  if (typeof window !== "undefined") {
+    try {
+      if (token) {
+        window.sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+        window.sessionStorage.removeItem(ADMIN_EDIT_MODE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  notifySessionListeners();
+}
+
+export function getStoredAdminEditMode(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(ADMIN_EDIT_MODE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setStoredAdminEditMode(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (enabled) {
+      window.sessionStorage.setItem(ADMIN_EDIT_MODE_STORAGE_KEY, "1");
+    } else {
+      window.sessionStorage.removeItem(ADMIN_EDIT_MODE_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
 }
 
 export async function uploadAdminImage(options: {
@@ -13,6 +77,7 @@ export async function uploadAdminImage(options: {
   folder: "products" | "categories" | "banners" | "products/studio" | "products/imported";
   filename?: string;
   extension?: string;
+  signal?: AbortSignal;
 }): Promise<{ key: string; url: string }> {
   const token = getAdminToken();
   if (!token) {
@@ -38,12 +103,19 @@ export async function uploadAdminImage(options: {
     formData.append("filename", options.filename);
   }
 
+  const timeoutSignal = AbortSignal.timeout(25_000);
+  const combinedSignal =
+    options.signal && typeof AbortSignal.any === "function"
+      ? AbortSignal.any([options.signal, timeoutSignal])
+      : (options.signal ?? timeoutSignal);
+
   const response = await fetch("/api/admin/upload", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
     },
     body: formData,
+    signal: combinedSignal,
   });
 
   if (!response.ok) {

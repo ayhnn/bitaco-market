@@ -16,6 +16,7 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { SiteFooter, SiteHeader } from "@/components/Layout";
 import { OfflineIndicator } from "@/components/PWAInstallBanner";
 import { Toaster } from "@/components/ui/sonner";
+import { AdminEditProvider } from "@/lib/admin-edit";
 import { CartProvider } from "@/lib/cart";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { FavoritesProvider } from "@/lib/favorites";
@@ -187,20 +188,22 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
-        <CartProvider>
-          <FavoritesProvider>
-            <div className="flex min-h-screen flex-col">
-              <SiteHeader />
-              <main className="flex-1">
-                <Outlet />
-              </main>
-              <SiteFooter />
-            </div>
-            <CartDrawer />
-            <OfflineIndicator />
-            <Toaster position="top-center" />
-          </FavoritesProvider>
-        </CartProvider>
+        <AdminEditProvider>
+          <CartProvider>
+            <FavoritesProvider>
+              <div className="flex min-h-screen flex-col">
+                <SiteHeader />
+                <main className="flex-1">
+                  <Outlet />
+                </main>
+                <SiteFooter />
+              </div>
+              <CartDrawer />
+              <OfflineIndicator />
+              <Toaster position="top-center" />
+            </FavoritesProvider>
+          </CartProvider>
+        </AdminEditProvider>
       </I18nProvider>
     </QueryClientProvider>
   );
