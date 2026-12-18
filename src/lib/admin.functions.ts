@@ -1052,6 +1052,7 @@ async function collectR2SyncState(
   db: D1Database,
   bucket: R2Bucket,
   skipKeys: Set<string> = new Set(),
+  includeExistingR2Keys = true,
 ) {
   const [productRows, categoryRows, heroRows, existingR2Keys] = await Promise.all([
     db.prepare("SELECT id, name, image FROM products WHERE image != ''").all<{
@@ -1069,7 +1070,7 @@ async function collectR2SyncState(
       name: string;
       image: string;
     }>(),
-    listAllR2Keys(bucket),
+    includeExistingR2Keys ? listAllR2Keys(bucket) : Promise.resolve(new Set<string>()),
   ]);
 
   let inR2Count = 0;
@@ -1171,8 +1172,8 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        limit: z.number().int().min(1).max(6).default(4),
-        skipKeys: z.array(z.string().max(300)).max(2000).default([]),
+        limit: z.number().int().min(1).max(24).default(18),
+        skipKeys: z.array(z.string().max(300)).max(5000).default([]),
       })
       .parse(input),
   )
@@ -1184,29 +1185,56 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
 
     const [db, bucket] = await Promise.all([getD1(), getR2()]);
     const skipSet = new Set(data.skipKeys);
-    const state = await collectR2SyncState(db, bucket, skipSet);
+    // Avoid listing the entire bucket on every batch. Check only the selected keys.
+    const state = await collectR2SyncState(db, bucket, skipSet, false);
     const batch = state.remoteCandidates.slice(0, data.limit);
 
-    const failedKeys: string[] = [];
-    let uploaded = 0;
-    let failed = 0;
+    const results = await Promise.all(
+      batch.map(async (candidate) => {
+        let finalKey = candidate.targetKey;
+        try {
+          const existing = await bucket.head(finalKey);
+          if (existing) {
+            if (candidate.needsDbUpdate) {
+              const table =
+                candidate.kind === "category"
+                  ? "categories"
+                  : candidate.kind === "hero"
+                    ? "hero_slides"
+                    : "products";
+              await db
+                .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
+                .bind(finalKey, candidate.id)
+                .run();
+            }
+            return { uploaded: 0, failedKey: null as string | null };
+          }
 
-    for (const candidate of batch) {
-      let finalKey = candidate.targetKey;
-      try {
-        // Check existence via lightweight head() or prior R2 list without opening R2 body streams.
-        let existsInR2 = state.existingR2Keys.has(finalKey);
-        if (!existsInR2 && typeof bucket.head === "function") {
-          existsInR2 = (await bucket.head(finalKey)) !== null;
-        }
-
-        if (!existsInR2) {
-          const response = await fetch(candidate.sourceUrl, {
-            headers: { Accept: "image/webp,image/jpeg,image/png,image/*;q=0.8" },
-            signal: AbortSignal.timeout(8_000),
-          });
-          if (!response.ok) {
-            throw new Error(`Image source returned HTTP ${response.status}`);
+          let response: Response | null = null;
+          let lastError: unknown = null;
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            try {
+              response = await fetch(candidate.sourceUrl, {
+                headers: { Accept: "image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8" },
+                signal: AbortSignal.timeout(20_000),
+              });
+              if (response.ok) break;
+              if (response.status !== 429 && response.status < 500) {
+                throw new Error(`Image source returned HTTP ${response.status}`);
+              }
+              lastError = new Error(`Image source returned HTTP ${response.status}`);
+            } catch (error) {
+              lastError = error;
+              if (error instanceof Error && /HTTP 4\d\d/.test(error.message) && !/HTTP 429/.test(error.message)) {
+                throw error;
+              }
+            }
+            if (attempt < 2) {
+              await new Promise((resolve) => setTimeout(resolve, 350 * (2 ** attempt)));
+            }
+          }
+          if (!response?.ok) {
+            throw lastError instanceof Error ? lastError : new Error("Image source request failed after retries");
           }
 
           const bytes = new Uint8Array(await response.arrayBuffer());
@@ -1231,28 +1259,30 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
               cacheControl: "public, max-age=31536000, immutable",
             },
           });
-          uploaded += 1;
-        }
 
-        if (candidate.needsDbUpdate) {
-          const table =
-            candidate.kind === "category"
-              ? "categories"
-              : candidate.kind === "hero"
-                ? "hero_slides"
-                : "products";
-          await db
-            .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
-            .bind(finalKey, candidate.id)
-            .run();
+          if (candidate.needsDbUpdate) {
+            const table =
+              candidate.kind === "category"
+                ? "categories"
+                : candidate.kind === "hero"
+                  ? "hero_slides"
+                  : "products";
+            await db
+              .prepare(`UPDATE ${table} SET image = ?, updated_at = datetime('now') WHERE id = ?`)
+              .bind(finalKey, candidate.id)
+              .run();
+          }
+          return { uploaded: 1, failedKey: null as string | null };
+        } catch (error) {
+          console.warn("R2 image sync failed", { id: candidate.id, targetKey: finalKey, error });
+          return { uploaded: 0, failedKey: candidate.targetKey };
         }
-      } catch (error) {
-        console.warn("R2 image sync failed", { id: candidate.id, targetKey: finalKey, error });
-        failed += 1;
-        failedKeys.push(candidate.targetKey);
-      }
-    }
+      }),
+    );
 
+    const failedKeys = results.flatMap((result) => result.failedKey ? [result.failedKey] : []);
+    const uploaded = results.reduce((sum, result) => sum + result.uploaded, 0);
+    const failed = failedKeys.length;
     const remaining = Math.max(0, state.remoteCandidates.length - batch.length);
     return {
       processed: batch.length,

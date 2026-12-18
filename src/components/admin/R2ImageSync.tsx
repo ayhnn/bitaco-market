@@ -84,7 +84,7 @@ export function R2ImageSync({
       setProgressFailed(0);
 
       // 1. Transfer any local: bundled images in bounded concurrency=3 batches.
-      const LOCAL_CONCURRENCY = 3;
+      const LOCAL_CONCURRENCY = 5;
       const localQueue = [...initial.localItems];
       for (let i = 0; i < localQueue.length; i += LOCAL_CONCURRENCY) {
         if (cancelRequestedRef.current) break;
@@ -133,7 +133,7 @@ export function R2ImageSync({
       while (!cancelRequestedRef.current) {
         const result = await syncR2ImageBatch({
           data: {
-            limit: 4,
+            limit: 18,
             skipKeys: Array.from(skipKeys),
           },
         });
