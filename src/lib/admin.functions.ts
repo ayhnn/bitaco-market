@@ -1280,6 +1280,10 @@ export const syncR2ImageBatch = createServerFn({ method: "POST" })
     const uploaded = results.reduce((sum, result) => sum + result.uploaded, 0);
     return {
       processed: batch.length,
+      // Mark every item as attempted for this transfer session, including successful
+      // legacy Lezzoo keys whose catalog image reference intentionally stays unchanged.
+      // Without this list, those rows are selected again forever after the first upload.
+      processedKeys: batch.map((candidate) => candidate.targetKey),
       uploaded,
       failed: failedKeys.length,
       failedKeys,

@@ -163,8 +163,10 @@ export function R2ImageSync({
           },
         });
 
-        for (const failedKey of result.failedKeys) {
-          skipKeys.add(failedKey);
+        // Exclude all attempted keys from the next batch. This is essential for
+        // legacy R2 references that do not need a D1 path update after upload.
+        for (const processedKey of result.processedKeys) {
+          skipKeys.add(processedKey);
         }
 
         uploadedCount += result.uploaded;
