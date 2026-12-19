@@ -169,7 +169,7 @@ async function getSearchCorpus(
         };
       });
     },
-    { memoryTtlMs: 300_000, edgeTtlSeconds: 600 },
+    { memoryTtlMs: 15 * 60_000, edgeTtlSeconds: 3600 },
   );
 }
 

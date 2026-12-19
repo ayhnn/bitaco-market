@@ -28,28 +28,40 @@ export function tokenizeSearchQuery(value: string): string[] {
 export function isNearMatch(term: string, word: string): boolean {
   if (!term || !word) return false;
   if (word.includes(term) || term.includes(word)) return true;
-  if (term.length < 3 || word.length < 3 || Math.abs(term.length - word.length) > 1) {
+
+  const lenA = term.length;
+  const lenB = word.length;
+  const diff = lenA - lenB;
+  if (lenA < 3 || lenB < 3 || diff > 1 || diff < -1) {
     return false;
   }
 
-  let previousRow = Array.from({ length: word.length + 1 }, (_, index) => index);
-  for (let row = 1; row <= term.length; row += 1) {
-    const currentRow = [row];
-    let rowMin = row;
-    for (let column = 1; column <= word.length; column += 1) {
-      const cost = term[row - 1] === word[column - 1] ? 0 : 1;
-      const value = Math.min(
-        currentRow[column - 1]! + 1,
-        previousRow[column]! + 1,
-        previousRow[column - 1]! + cost,
-      );
-      currentRow[column] = value;
-      if (value < rowMin) rowMin = value;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+
+  while (i < lenA && j < lenB) {
+    if (term.charCodeAt(i) === word.charCodeAt(j)) {
+      i += 1;
+      j += 1;
+      continue;
     }
-    if (rowMin > 1) return false;
-    previousRow = currentRow;
+    edits += 1;
+    if (edits > 1) return false;
+    if (lenA > lenB) {
+      i += 1;
+    } else if (lenB > lenA) {
+      j += 1;
+    } else {
+      i += 1;
+      j += 1;
+    }
   }
-  return (previousRow[word.length] ?? Number.POSITIVE_INFINITY) <= 1;
+
+  if (i < lenA || j < lenB) {
+    edits += 1;
+  }
+  return edits <= 1;
 }
 
 export function matchesCatalogSearch(product: Product, query: string) {

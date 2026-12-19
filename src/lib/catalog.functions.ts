@@ -372,7 +372,7 @@ export const getShopProducts = createServerFn({ method: "POST" })
         return { products: ftsProducts, total, nextOffset };
       };
 
-      if (!trimmedQuery && data.offset <= 192) {
+      if (!trimmedQuery && data.offset <= 384) {
         return await getCachedCatalogValue(
           `shop:v1:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${data.offset}`,
           executeQuery,
@@ -383,7 +383,7 @@ export const getShopProducts = createServerFn({ method: "POST" })
         return await getCachedCatalogValue(
           `search:v2:${trimmedCategoryId ?? "all"}:${data.sortBy}:${data.limit}:${trimmedQuery.toLocaleLowerCase()}`,
           executeQuery,
-          { memoryTtlMs: 60_000, edgeTtlSeconds: 120 },
+          { memoryTtlMs: 3 * 60_000, edgeTtlSeconds: 600 },
         );
       }
 

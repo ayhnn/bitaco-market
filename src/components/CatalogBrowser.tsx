@@ -25,7 +25,8 @@ import { localizeCategoryName, useI18n } from "@/lib/i18n";
 import { useHorizontalDragScroll } from "@/lib/use-horizontal-drag-scroll";
 
 type SortOption = "featured" | "price-asc" | "price-desc";
-const PAGE_SIZE = 48;
+const PAGE_SIZE = 24;
+const PREFETCH_HOVER_DELAY_MS = 140;
 
 const CATEGORY_BACKDROPS = [
   "from-emerald-50/95 to-lime-50/85 border-emerald-200/70",
@@ -79,9 +80,19 @@ export function CatalogBrowser({
         },
       }),
     getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-    staleTime: 5 * 60_000,
-    gcTime: 15 * 60_000,
+    staleTime: 10 * 60_000,
+    gcTime: 30 * 60_000,
   });
+
+  const hoverPrefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hoverPrefetchTimerRef.current) {
+        clearTimeout(hoverPrefetchTimerRef.current);
+      }
+    };
+  }, []);
 
   const scrollStorageKey = `bitaco-shop-scroll:${activeCategory ?? "all"}:${searchQuery}:${sortBy}`;
   const restoredForKeyRef = useRef<string | null>(null);
@@ -137,9 +148,25 @@ export function CatalogBrowser({
             offset: pageParam,
           },
         }),
-      staleTime: 5 * 60_000,
-      gcTime: 15 * 60_000,
+      staleTime: 10 * 60_000,
+      gcTime: 30 * 60_000,
     });
+  };
+
+  const scheduleCategoryPrefetch = (categoryId: string | undefined) => {
+    if (hoverPrefetchTimerRef.current) {
+      clearTimeout(hoverPrefetchTimerRef.current);
+    }
+    hoverPrefetchTimerRef.current = setTimeout(() => {
+      prefetchCategoryTab(categoryId);
+    }, PREFETCH_HOVER_DELAY_MS);
+  };
+
+  const cancelCategoryPrefetch = () => {
+    if (hoverPrefetchTimerRef.current) {
+      clearTimeout(hoverPrefetchTimerRef.current);
+      hoverPrefetchTimerRef.current = null;
+    }
   };
 
   const queryProducts = productsQuery.data?.pages.flatMap((page) => page.products);
@@ -217,7 +244,8 @@ export function CatalogBrowser({
               role="tab"
               draggable={false}
               aria-selected={!activeCategory}
-              onMouseEnter={() => prefetchCategoryTab(undefined)}
+              onMouseEnter={() => scheduleCategoryPrefetch(undefined)}
+              onMouseLeave={cancelCategoryPrefetch}
               onFocus={() => prefetchCategoryTab(undefined)}
               onClick={() => handleSelect(undefined)}
               className={`category-scroll-item group flex flex-col items-center rounded-xl border p-1 text-center transition-colors sm:rounded-2xl sm:p-1.5 ${
@@ -256,7 +284,10 @@ export function CatalogBrowser({
                     role="tab"
                     draggable={false}
                     aria-selected={isSelected}
-                    onMouseEnter={() => prefetchCategoryTab(isSelected ? undefined : category.id)}
+                    onMouseEnter={() =>
+                      scheduleCategoryPrefetch(isSelected ? undefined : category.id)
+                    }
+                    onMouseLeave={cancelCategoryPrefetch}
                     onFocus={() => prefetchCategoryTab(isSelected ? undefined : category.id)}
                     onClick={() => handleSelect(isSelected ? undefined : category.id)}
                     className={`category-scroll-item group flex h-full w-full flex-col items-center rounded-xl border p-1 text-center transition-colors sm:rounded-2xl sm:p-1.5 ${

@@ -177,7 +177,7 @@ export function R2ImageSync({
         await new Promise((resolve) => setTimeout(resolve, 15));
       }
 
-      // 2. Transfer pending remote & Lezzoo catalog URLs in small reliable batches of 6.
+      // 2. Transfer pending remote & imported catalog URLs in small reliable batches of 6.
       const REMOTE_BATCH_SIZE = 6;
       const remoteQueue = [...initial.remoteItems];
       for (let i = 0; i < remoteQueue.length; i += REMOTE_BATCH_SIZE) {

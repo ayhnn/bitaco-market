@@ -40,7 +40,7 @@ function FavoritesPage() {
         .filter((product): product is Product => Boolean(product));
     },
     enabled: favoriteIds.length > 0,
-    staleTime: 2 * 60_000,
+    staleTime: 10 * 60_000,
   });
   const products = productsQuery.data ?? [];
 

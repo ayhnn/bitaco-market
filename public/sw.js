@@ -1,15 +1,10 @@
-const CACHE_VERSION = "bitaco-market-v4";
+const CACHE_VERSION = "bitaco-market-v5";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSETS_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
-const MAX_MEDIA_ENTRIES = 260;
+const MAX_MEDIA_ENTRIES = 320;
 
 const PRECACHE_URLS = [
-  "/",
-  "/shop",
-  "/cart",
-  "/favorites",
-  "/delivery",
   "/manifest.webmanifest",
   "/pwa-192x192.png",
   "/pwa-512x512.png",
@@ -86,7 +81,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Product photos, category thumbnails, icons, and fonts: Stale-While-Revalidate with bounded cache.
+  // Product photos, category thumbnails, icons, and fonts are immutable — serve Cache-First
+  // to avoid wasting Worker invocations and R2 reads revalidating unchanged images.
   if (
     url.pathname.startsWith("/api/images/") ||
     /\.(png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname)
@@ -95,25 +91,18 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         const cache = await caches.open(MEDIA_CACHE);
         const cached = await cache.match(request);
+        if (cached) return cached;
 
-        const networkFetch = fetch(request)
-          .then(async (response) => {
-            if (response && response.ok) {
-              await cache.put(request, response.clone());
-              void trimCacheEntries(MEDIA_CACHE, MAX_MEDIA_ENTRIES);
-            }
-            return response;
-          })
-          .catch(() => undefined);
-
-        if (cached) {
-          event.waitUntil(networkFetch);
-          return cached;
+        try {
+          const fresh = await fetch(request);
+          if (fresh && fresh.ok) {
+            await cache.put(request, fresh.clone());
+            void trimCacheEntries(MEDIA_CACHE, MAX_MEDIA_ENTRIES);
+          }
+          return fresh;
+        } catch {
+          return new Response("", { status: 504, statusText: "Offline" });
         }
-
-        const fresh = await networkFetch;
-        if (fresh) return fresh;
-        return new Response("", { status: 504, statusText: "Offline" });
       })(),
     );
     return;

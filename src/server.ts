@@ -9,7 +9,6 @@ import {
   runWithCloudflareEnv,
   sanitizeImageObjectKey,
 } from "./lib/cloudflare.server";
-import { getLezzooSourceUrlByR2Key } from "./data/lezzoo-products";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   detectImageMimeType,
@@ -31,6 +30,10 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
+type ExecutionCtx = {
+  waitUntil?: (promise: Promise<unknown>) => void;
+};
+
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {
@@ -43,8 +46,69 @@ async function getServerEntry(): Promise<ServerEntry> {
 }
 
 const MAX_R2_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_MISSING_THUMB_KEYS = 4000;
+const missingThumbKeys = new Set<string>();
 
-async function handleApiRoutes(request: Request): Promise<Response | null> {
+const PUBLIC_CACHEABLE_HTML_PATHS = new Set([
+  "/",
+  "/shop",
+  "/categories",
+  "/about",
+  "/contact",
+  "/delivery",
+]);
+
+function getEdgeCache(): Cache | null {
+  try {
+    const storage = globalThis.caches as unknown as { default?: Cache } | undefined;
+    return storage?.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function scheduleBackground(ctx: ExecutionCtx | undefined, task: Promise<unknown>): void {
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(task.catch(() => undefined));
+  } else {
+    void task.catch(() => undefined);
+  }
+}
+
+function rememberMissingThumb(thumbKey: string): void {
+  if (missingThumbKeys.size >= MAX_MISSING_THUMB_KEYS) {
+    const oldest = missingThumbKeys.values().next().value;
+    if (oldest !== undefined) missingThumbKeys.delete(oldest);
+  }
+  missingThumbKeys.add(thumbKey);
+}
+
+function buildImageCacheRequest(url: URL, isThumbRequest: boolean): Request {
+  const canonical = `${url.origin}${url.pathname}${isThumbRequest ? "?w=360" : ""}`;
+  return new Request(canonical, { method: "GET" });
+}
+
+function maybeApplyPublicEdgeCacheHeaders(request: Request, response: Response): Response {
+  if (request.method !== "GET" || response.status !== 200) return response;
+  if (request.headers.has("authorization")) return response;
+  if (response.headers.has("set-cookie")) return response;
+
+  const url = new URL(request.url);
+  if (!PUBLIC_CACHEABLE_HTML_PATHS.has(url.pathname)) return response;
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("text/html")) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "public, max-age=0, s-maxage=120, stale-while-revalidate=600");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function handleApiRoutes(request: Request, ctx?: ExecutionCtx): Promise<Response | null> {
   const url = new URL(request.url);
   const { pathname } = url;
 
@@ -60,12 +124,40 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       return new Response("Invalid image path", { status: 400 });
     }
 
-    const bucket = await getR2();
     const requestedWidth = url.searchParams.get("w");
-    const thumbKey = requestedWidth === "360" ? sanitizeImageObjectKey(`thumbs/360/${key}`) : null;
+    const isThumbRequest = requestedWidth === "360";
+    const thumbKey = isThumbRequest ? sanitizeImageObjectKey(`thumbs/360/${key}`) : null;
+    const edgeCache = getEdgeCache();
+    const cacheReq = buildImageCacheRequest(url, isThumbRequest);
+
+    if (edgeCache) {
+      try {
+        const edgeHit = await edgeCache.match(cacheReq);
+        if (edgeHit) {
+          const etag = edgeHit.headers.get("etag");
+          const ifNoneMatch = request.headers.get("if-none-match");
+          if (etag && ifNoneMatch && ifNoneMatch === etag) {
+            return new Response(null, { status: 304, headers: edgeHit.headers });
+          }
+          if (request.method === "HEAD") {
+            return new Response(null, { status: edgeHit.status, headers: edgeHit.headers });
+          }
+          return edgeHit;
+        }
+      } catch {
+        // Fall through to R2 on edge cache failure.
+      }
+    }
+
+    const bucket = await getR2();
+    const shouldCheckThumb = Boolean(thumbKey && !missingThumbKeys.has(thumbKey));
 
     if (request.method === "HEAD" && typeof bucket.head === "function") {
-      const headObj = (thumbKey ? await bucket.head(thumbKey) : null) ?? (await bucket.head(key));
+      const thumbHead = shouldCheckThumb && thumbKey ? await bucket.head(thumbKey) : null;
+      if (shouldCheckThumb && thumbKey && !thumbHead) {
+        rememberMissingThumb(thumbKey);
+      }
+      const headObj = thumbHead ?? (await bucket.head(key));
       if (headObj) {
         const headers = new Headers();
         headers.set("content-type", headObj.httpMetadata?.contentType ?? "image/webp");
@@ -89,12 +181,26 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       }
     }
 
-    const thumbObj = thumbKey ? await bucket.get(thumbKey) : null;
+    const thumbObj = shouldCheckThumb && thumbKey ? await bucket.get(thumbKey) : null;
+    if (shouldCheckThumb && thumbKey && !thumbObj) {
+      rememberMissingThumb(thumbKey);
+    }
     const obj = thumbObj ?? (await bucket.get(key));
     if (!obj) {
-      const upstreamUrl = getLezzooSourceUrlByR2Key(key);
+      let upstreamUrl: string | undefined;
+      if (key.startsWith("products/bm-")) {
+        const { getMarketSourceUrlByR2Key } = await import("./data/market-products");
+        upstreamUrl = getMarketSourceUrlByR2Key(key);
+      }
       if (!upstreamUrl) {
-        return new Response("Not found", { status: 404 });
+        const notFoundResp = new Response("Not found", {
+          status: 404,
+          headers: { "cache-control": "public, max-age=300" },
+        });
+        if (edgeCache && request.method === "GET") {
+          scheduleBackground(ctx, edgeCache.put(cacheReq, notFoundResp.clone()));
+        }
+        return notFoundResp;
       }
       try {
         const upstreamResp = await fetch(upstreamUrl, {
@@ -102,7 +208,14 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
           signal: AbortSignal.timeout(10_000),
         });
         if (!upstreamResp.ok) {
-          return new Response("Not found", { status: 404 });
+          const notFoundResp = new Response("Not found", {
+            status: 404,
+            headers: { "cache-control": "public, max-age=300" },
+          });
+          if (edgeCache && request.method === "GET") {
+            scheduleBackground(ctx, edgeCache.put(cacheReq, notFoundResp.clone()));
+          }
+          return notFoundResp;
         }
         const bytes = new Uint8Array(await upstreamResp.arrayBuffer());
         const detectedMime =
@@ -124,10 +237,14 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
         headers.set("cache-control", cacheControl);
         headers.set("x-content-type-options", "nosniff");
         headers.set("x-r2-cache", "populated");
+        const response = new Response(bytes, { status: 200, headers });
+        if (edgeCache && request.method === "GET") {
+          scheduleBackground(ctx, edgeCache.put(cacheReq, response.clone()));
+        }
         if (request.method === "HEAD") {
           return new Response(null, { status: 200, headers });
         }
-        return new Response(bytes, { status: 200, headers });
+        return response;
       } catch {
         return new Response("Upstream image unavailable", { status: 502 });
       }
@@ -163,7 +280,11 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
       obj.body instanceof ArrayBuffer
         ? obj.body
         : await obj.arrayBuffer();
-    return new Response(streamOrBuffer, { status: 200, headers });
+    const response = new Response(streamOrBuffer, { status: 200, headers });
+    if (edgeCache) {
+      scheduleBackground(ctx, edgeCache.put(cacheReq, response.clone()));
+    }
+    return response;
   }
 
   if (pathname === "/api/admin/upload" && request.method === "POST") {
@@ -259,6 +380,7 @@ async function handleApiRoutes(request: Request): Promise<Response | null> {
               cacheControl: "public, max-age=31536000, immutable",
             },
           });
+          missingThumbKeys.delete(thumbKey);
           hasThumb = true;
         }
       }
@@ -353,12 +475,13 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     return runWithCloudflareEnv(env, async () => {
       try {
-        const apiResponse = await handleApiRoutes(request);
+        const apiResponse = await handleApiRoutes(request, ctx as ExecutionCtx | undefined);
         if (apiResponse) return apiResponse;
 
         const handler = await getServerEntry();
-        const response = await handler.fetch(request, env, ctx);
-        return await normalizeCatastrophicSsrResponse(response);
+        const rawResponse = await handler.fetch(request, env, ctx);
+        const normalized = await normalizeCatastrophicSsrResponse(rawResponse);
+        return maybeApplyPublicEdgeCacheHeaders(request, normalized);
       } catch (error) {
         console.error(error);
         return new Response(renderErrorPage(), {

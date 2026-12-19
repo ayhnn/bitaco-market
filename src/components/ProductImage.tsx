@@ -13,7 +13,11 @@ interface ProductImageProps {
 }
 
 function buildResponsiveSrcSet(src: string): string | undefined {
-  if (!src.startsWith("/api/images/") || src.includes("?")) {
+  if (
+    !src.startsWith("/api/images/") ||
+    src.includes("?") ||
+    src.startsWith("/api/images/products/bm-")
+  ) {
     return undefined;
   }
   return `${src}?w=360 360w, ${src} 800w`;

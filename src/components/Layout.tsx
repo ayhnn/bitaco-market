@@ -94,7 +94,7 @@ export function SiteHeader() {
     }
     const timer = setTimeout(() => {
       setDebouncedQuery(trimmed);
-    }, 200);
+    }, 320);
     return () => clearTimeout(timer);
   }, [query]);
 
@@ -105,7 +105,7 @@ export function SiteHeader() {
         data: { query: debouncedQuery, sortBy: "featured", limit: 6, offset: 0 },
       }),
     enabled: dropdownOpen && debouncedQuery.length >= 2,
-    staleTime: 2 * 60_000,
+    staleTime: 5 * 60_000,
   });
   const navigate = useNavigate();
 

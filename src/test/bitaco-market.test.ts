@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getLezzooSourceUrlByR2Key } from "@/data/lezzoo-products";
+import { getMarketSourceUrlByR2Key } from "@/data/market-products";
 import {
   formatIqd,
   getDiscountPercentage,
@@ -229,10 +229,10 @@ describe("Bitaco Market storefront rules", () => {
           item.image.startsWith("https://"),
       ).toBe(true);
       expect(resolveProductImage(item.image)).toBeTruthy();
-      if (item.id.startsWith("lezzoo-")) {
-        expect(item.image.startsWith("products/lezzoo-")).toBe(true);
+      if (item.id.startsWith("bm-")) {
+        expect(item.image.startsWith("products/bm-")).toBe(true);
         expect(resolveProductImage(item.image)).toBe(`/api/images/${item.image}`);
-        expect(getLezzooSourceUrlByR2Key(item.image)).toMatch(/^https:\/\//);
+        expect(getMarketSourceUrlByR2Key(item.image)).toMatch(/^https:\/\//);
       } else {
         expect(localizeProductName(item.id, item.name, "ku")).not.toBe(item.name);
         expect(localizeProductName(item.id, item.name, "ar")).not.toBe(item.name);
@@ -278,10 +278,10 @@ describe("Bitaco Market storefront rules", () => {
     expect(splitPringles40?.variants_json).toBe("[]");
 
     const frozenRow = await db
-      .prepare("SELECT category_id, image FROM products WHERE id = 'lezzoo-2318474'")
+      .prepare("SELECT category_id, image FROM products WHERE id = 'bm-2318474'")
       .first<{ category_id: string; image: string }>();
     expect(frozenRow?.category_id).toBe("frozen-meats");
-    expect(frozenRow?.image.startsWith("products/lezzoo-")).toBe(true);
+    expect(frozenRow?.image.startsWith("products/bm-")).toBe(true);
 
     const expandedCounts = await db
       .prepare(
@@ -297,8 +297,8 @@ describe("Bitaco Market storefront rules", () => {
   it("resolves Cloudflare R2 object keys safely and verifies image magic bytes", () => {
     expect(formatR2PublicUrl("products/apple.webp")).toBe("/api/images/products/apple.webp");
     expect(resolveProductImage("products/apple.webp")).toBe("/api/images/products/apple.webp");
-    expect(getLezzooSourceUrlByR2Key("categories/frozen-meats.jpg")).toMatch(/^https:\/\//);
-    expect(getLezzooSourceUrlByR2Key("products/does-not-exist.jpg")).toBeNull();
+    expect(getMarketSourceUrlByR2Key("categories/frozen-meats.jpg")).toMatch(/^https:\/\//);
+    expect(getMarketSourceUrlByR2Key("products/does-not-exist.jpg")).toBeNull();
     expect(() => sanitizeImageObjectKey("../secret")).toThrow();
 
     const validWebp = new Uint8Array([

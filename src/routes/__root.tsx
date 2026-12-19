@@ -164,22 +164,20 @@ function RootComponent() {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
     let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
     const handleControllerChange = () => {
-      if (refreshing) return;
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
     };
 
-    // When a new worker takes control, reload once so stale client-side
-    // server-function validators are replaced by the matching deployment.
+    // When an updated worker replaces an active worker, reload once so stale
+    // client-side server-function validators match the new deployment.
     navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
 
-    navigator.serviceWorker
-      .register("/sw.js", { updateViaCache: "none" })
-      .then((registration) => registration.update())
-      .catch(() => {
-        // Service worker registration failure never blocks browsing.
-      });
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
+      // Service worker registration failure never blocks browsing.
+    });
 
     return () => {
       navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);

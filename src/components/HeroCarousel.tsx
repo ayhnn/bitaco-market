@@ -149,6 +149,8 @@ export function HeroSlideCard({
         alt={display.titleTop || t("heroImageAlt")}
         width={1600}
         height={640}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
         fetchPriority={priority ? "high" : "auto"}
         referrerPolicy="no-referrer"
         draggable={false}

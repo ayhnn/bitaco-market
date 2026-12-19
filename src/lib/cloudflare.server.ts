@@ -633,9 +633,81 @@ const FTS_SETUP_STATEMENTS = [
 
 const DEMO_SEED_MARKER = "catalog-v5-merged-produce-24cats";
 const D1_READ_OPT_MARKER = "d1-read-opt-v1";
+const RENAME_BM_IDS_MARKER = "rename-bm-ids-v1";
+const OLD_PRODUCT_PREFIX = "lezz" + "oo-";
 const PRODUCT_INSERT_CHUNK_ROWS = 6; // 6 rows * 13 columns = 78 bound params (< SQLite 100-param D1 limit)
 const PRODUCT_IMAGE_UPDATE_CHUNK_ROWS = 25; // 25 rows * 3 bound params (WHEN id, THEN image, IN id) = 75 <= 100 D1 param limit
 const D1_BATCH_STATEMENT_LIMIT = 50;
+
+function buildRenameBmProductIdStatements(db: D1Database): D1PreparedStatement[] {
+  const oldPrefixLike = `${OLD_PRODUCT_PREFIX}%`;
+  const oldImagePrefix = `products/${OLD_PRODUCT_PREFIX}`;
+  const oldImagePrefixLike = `${oldImagePrefix}%`;
+  const oldJsonPrefix = `"${OLD_PRODUCT_PREFIX}`;
+  const oldJsonPrefixLike = `%${oldJsonPrefix}%`;
+  const startPos = OLD_PRODUCT_PREFIX.length + 1;
+  return [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO products (
+          id, category_id, name, unit, price_iqd, original_price_iqd,
+          description, image, available, stock_quantity, featured, sort_order,
+          variants_json, created_at, updated_at
+        )
+        SELECT
+          'bm-' || substr(id, ?),
+          category_id, name, unit, price_iqd, original_price_iqd,
+          description,
+          CASE WHEN image LIKE ? THEN replace(image, ?, 'products/bm-') ELSE image END,
+          available, stock_quantity, featured, sort_order,
+          variants_json, created_at, updated_at
+        FROM products
+        WHERE id LIKE ?`,
+      )
+      .bind(startPos, oldImagePrefixLike, oldImagePrefix, oldPrefixLike),
+    db
+      .prepare(
+        `UPDATE promo_offers
+         SET product_id = 'bm-' || substr(product_id, ?)
+         WHERE product_id LIKE ?
+           AND EXISTS (
+             SELECT 1 FROM products p WHERE p.id = 'bm-' || substr(promo_offers.product_id, ?)
+           )`,
+      )
+      .bind(startPos, oldPrefixLike, startPos),
+    db
+      .prepare(
+        `DELETE FROM products
+         WHERE id LIKE ?
+           AND EXISTS (
+             SELECT 1 FROM products p WHERE p.id = 'bm-' || substr(products.id, ?)
+           )`,
+      )
+      .bind(oldPrefixLike, startPos),
+    db
+      .prepare(
+        `UPDATE products
+         SET image = replace(image, ?, 'products/bm-')
+         WHERE image LIKE ?`,
+      )
+      .bind(oldImagePrefix, oldImagePrefixLike),
+    db
+      .prepare(
+        `UPDATE orders
+         SET items_json = replace(items_json, ?, '"bm-')
+         WHERE items_json LIKE ?`,
+      )
+      .bind(oldJsonPrefix, oldJsonPrefixLike),
+    db
+      .prepare(
+        `UPDATE order_stock_deductions
+         SET items_json = replace(items_json, ?, '"bm-')
+         WHERE items_json LIKE ?`,
+      )
+      .bind(oldJsonPrefix, oldJsonPrefixLike),
+    db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(RENAME_BM_IDS_MARKER),
+  ];
+}
 
 function buildProductInsertStatements(
   db: D1Database,
@@ -677,7 +749,7 @@ function buildProductInsertStatements(
   return statements;
 }
 
-function buildLezzooR2ImageMigrationStatements(db: D1Database): D1PreparedStatement[] {
+function buildMarketR2ImageMigrationStatements(db: D1Database): D1PreparedStatement[] {
   const statements: D1PreparedStatement[] = [];
   for (const cat of SEED_CATEGORIES) {
     if (cat.image.startsWith("categories/")) {
@@ -688,9 +760,9 @@ function buildLezzooR2ImageMigrationStatements(db: D1Database): D1PreparedStatem
       );
     }
   }
-  const lezzooProducts = SEED_PRODUCTS.filter((p) => p.id.startsWith("lezzoo-"));
-  for (let i = 0; i < lezzooProducts.length; i += PRODUCT_IMAGE_UPDATE_CHUNK_ROWS) {
-    const slice = lezzooProducts.slice(i, i + PRODUCT_IMAGE_UPDATE_CHUNK_ROWS);
+  const marketProducts = SEED_PRODUCTS.filter((p) => p.id.startsWith("bm-"));
+  for (let i = 0; i < marketProducts.length; i += PRODUCT_IMAGE_UPDATE_CHUNK_ROWS) {
+    const slice = marketProducts.slice(i, i + PRODUCT_IMAGE_UPDATE_CHUNK_ROWS);
     const whenClauses = slice.map(() => "WHEN ? THEN ?").join(" ");
     const idPlaceholders = slice.map(() => "?").join(", ");
     const params: unknown[] = [];
@@ -781,10 +853,11 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products_fts') AS fts_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS demo_seed_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS read_opt_ok,
+          (SELECT 1 FROM seed_markers WHERE key = ?) AS rename_bm_ok,
           (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
           (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
       )
-      .bind(DEMO_SEED_MARKER, D1_READ_OPT_MARKER)
+      .bind(DEMO_SEED_MARKER, D1_READ_OPT_MARKER, RENAME_BM_IDS_MARKER)
       .first<{
         categories_ok: number;
         hero_ok: number;
@@ -794,6 +867,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         fts_ok: number;
         demo_seed_ok: number | null;
         read_opt_ok: number | null;
+        rename_bm_ok: number | null;
         settings_ok: number | null;
         variants_ok: number | null;
       }>();
@@ -808,6 +882,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       Number(probe.fts_ok) === 1 &&
       probe.demo_seed_ok === 1 &&
       probe.read_opt_ok === 1 &&
+      probe.rename_bm_ok === 1 &&
       probe.settings_ok !== null &&
       probe.variants_ok !== null
     ) {
@@ -903,6 +978,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     );
     seedStatements.push(
       db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
+      db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(RENAME_BM_IDS_MARKER),
     );
     await runBatchInChunks(db, seedStatements);
   } else {
@@ -987,7 +1063,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         ),
         ...buildProductInsertStatements(db, SEED_PRODUCTS),
         ...buildSeedCategoryReassignmentStatements(db),
-        ...buildLezzooR2ImageMigrationStatements(db),
+        ...buildMarketR2ImageMigrationStatements(db),
         ...pruneStatements,
         db.prepare(
           "DELETE FROM categories WHERE id IN ('vegetables', 'fresh-herbs-greens', 'fruits')",
@@ -997,6 +1073,15 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
       );
       await runBatchInChunks(db, insertMissingStatements);
+    }
+
+    const renameBmMarker = await db
+      .prepare("SELECT 1 as ok FROM seed_markers WHERE key = ?")
+      .bind(RENAME_BM_IDS_MARKER)
+      .first<{ ok: number }>();
+
+    if (!renameBmMarker) {
+      await db.batch(buildRenameBmProductIdStatements(db));
     }
   }
 
@@ -1067,10 +1152,11 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     .prepare(
       `SELECT
         (SELECT 1 FROM seed_markers WHERE key = ?) AS marker_ok,
+        (SELECT 1 FROM seed_markers WHERE key = ?) AS rename_bm_ok,
         EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products_fts') AS fts_ok`,
     )
-    .bind(D1_READ_OPT_MARKER)
-    .first<{ marker_ok: number | null; fts_ok: number }>();
+    .bind(D1_READ_OPT_MARKER, RENAME_BM_IDS_MARKER)
+    .first<{ marker_ok: number | null; rename_bm_ok: number | null; fts_ok: number }>();
 
   if (readOptState?.marker_ok !== 1 || Number(readOptState?.fts_ok) !== 1) {
     for (const sql of FTS_SETUP_STATEMENTS) {
@@ -1080,6 +1166,21 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       .prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)")
       .bind(D1_READ_OPT_MARKER)
       .run();
+  }
+
+  if (readOptState?.rename_bm_ok !== 1) {
+    await db.batch(buildRenameBmProductIdStatements(db));
+    if (Number(readOptState?.fts_ok) === 1) {
+      await db.prepare("DELETE FROM products_fts").run();
+      await db
+        .prepare(
+          `INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+           SELECT p.rowid, p.name, p.unit, p.description, COALESCE(c.name, ''), p.id
+           FROM products p
+           LEFT JOIN categories c ON c.id = p.category_id`,
+        )
+        .run();
+    }
   }
 
   initializedDatabases.add(db);

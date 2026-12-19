@@ -9,7 +9,7 @@ import {
 } from "@/data/pdf-products";
 import { PDF2_PRODUCTS } from "@/data/pdf2-products";
 import { PRODUCE_CATEGORIES, PRODUCE_PRODUCTS } from "@/data/produce-products";
-import { LEZZOO_CATEGORIES, LEZZOO_PRODUCTS } from "@/data/lezzoo-products";
+import { MARKET_CATEGORIES, MARKET_PRODUCTS } from "@/data/market-products";
 
 export { SEED_HERO_SLIDES, SEED_PROMO_OFFERS, SEED_SETTINGS } from "@/data/storefront-defaults";
 
@@ -51,7 +51,7 @@ export const SEED_CATEGORIES: Category[] = [
   SNACKS_SWEETS_CATEGORY,
   ...PRODUCE_CATEGORIES,
   ...EXPANDED_CATEGORIES,
-  ...LEZZOO_CATEGORIES,
+  ...MARKET_CATEGORIES,
 ];
 
 export const SEED_PRODUCTS: Product[] = [
@@ -330,5 +330,5 @@ export const SEED_PRODUCTS: Product[] = [
   ...PDF_PRODUCTS,
   ...PDF2_PRODUCTS,
   ...PRODUCE_PRODUCTS,
-  ...LEZZOO_PRODUCTS,
+  ...MARKET_PRODUCTS,
 ];

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import type { Category, HeroSlide, Product, PromoOffer, StoreSettings } from "@/data/products";
-import { getLezzooSourceUrlByR2Key } from "@/data/lezzoo-products";
+import { getMarketSourceUrlByR2Key } from "@/data/market-products";
 import {
   claimInitialAdminCredentials,
   extractBearerToken,
@@ -957,7 +957,7 @@ async function collectR2SyncState(
       return;
     }
 
-    const sourceUrl = getLezzooSourceUrlByR2Key(r2Key);
+    const sourceUrl = getMarketSourceUrlByR2Key(r2Key);
     if (sourceUrl) {
       if (!skipKeys.has(r2Key)) {
         remoteCandidates.push({

@@ -3,10 +3,10 @@ interface MemoryCacheEntry {
   expiresAt: number;
 }
 
-const DEFAULT_MEMORY_TTL_MS = 120_000;
-const DEFAULT_EDGE_TTL_SECONDS = 300;
-const MAX_MEMORY_ENTRIES = 160;
-const VERSION_REFRESH_INTERVAL_MS = 15_000;
+const DEFAULT_MEMORY_TTL_MS = 10 * 60_000;
+const DEFAULT_EDGE_TTL_SECONDS = 3600;
+const MAX_MEMORY_ENTRIES = 240;
+const VERSION_REFRESH_INTERVAL_MS = 60_000;
 const EDGE_CACHE_ORIGIN = "https://cache.internal/bitaco";
 const VERSION_CACHE_URL = `${EDGE_CACHE_ORIGIN}/catalog-version`;
 

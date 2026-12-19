@@ -1,7 +1,6 @@
 import type { Category, Product } from "@/data/products";
-import type { Locale } from "@/lib/locale-types";
 
-function getLezzooImageExt(sourceUrl: string): "webp" | "png" | "jpg" {
+function getMarketImageExt(sourceUrl: string): "webp" | "png" | "jpg" {
   try {
     const pathname = new URL(sourceUrl).pathname.toLowerCase();
     if (pathname.endsWith(".webp")) return "webp";
@@ -12,7 +11,7 @@ function getLezzooImageExt(sourceUrl: string): "webp" | "png" | "jpg" {
   }
 }
 
-const LEZZOO_CATEGORY_IMAGE_SOURCES: Record<string, string> = {
+const MARKET_CATEGORY_IMAGE_SOURCES: Record<string, string> = {
   "categories/frozen-meats.jpg":
     "https://b97x7zyt.tinifycdn.com/8ca9f47d-da9d-4a50-9143-261659eefbbe/482548a9-0dad-476e-bb7d-fdd6a9923506.jpg",
   "categories/baby-personal-care.jpg":
@@ -25,7 +24,7 @@ const LEZZOO_CATEGORY_IMAGE_SOURCES: Record<string, string> = {
     "https://b97x7zyt.tinifycdn.com/8ca9f47d-da9d-4a50-9143-261659eefbbe/02fc98a2-13fd-4b4c-b843-813fc8a4ab6f.jpg",
 };
 
-export const LEZZOO_CATEGORIES: Category[] = [
+export const MARKET_CATEGORIES: Category[] = [
   {
     id: "frozen-meats",
     name: "Frozen & Meat",
@@ -51,42 +50,6 @@ export const LEZZOO_CATEGORIES: Category[] = [
     isActive: true,
   },
 ];
-
-export const LEZZOO_CATEGORY_TRANSLATIONS: Record<
-  string,
-  Partial<Record<Locale, { name: string; description: string }>>
-> = {
-  "frozen-meats": {
-    ku: {
-      name: "بەستوو و گۆشت",
-      description: "مریشکی بەستوو، بەرگر، پەتاتە، ماسی و گۆشتی ئامادە",
-    },
-    ar: {
-      name: "المجمدات واللحوم",
-      description: "دجاج مجمد، برغر، بطاطس، مأكولات بحرية ولحوم باردة",
-    },
-  },
-  "baby-personal-care": {
-    ku: {
-      name: "چاودێری کەسی و پاکوخاوێنی",
-      description: "سابوونی دەست، شامپۆ، چاودێری پێست و پاکوخاوێنی ڕۆژانە",
-    },
-    ar: {
-      name: "العناية الشخصية والنظافة",
-      description: "صابون اليدين، شامبو، عناية بالبشرة ونظافة يومية",
-    },
-  },
-  "pet-supplies": {
-    ku: {
-      name: "پێداویستی ئاژەڵی ماڵی",
-      description: "خواردنی پشیلە، خواردنی سەگ، باڵندە و چاودێری ئاژەڵ",
-    },
-    ar: {
-      name: "مستلزمات الحيوانات الأليفة",
-      description: "طعام القطط والكلاب والطيور ومستلزمات العناية بها",
-    },
-  },
-};
 
 const CATEGORY_NAMES: Record<string, string> = {
   "pantry-grains": "Rice, Pasta & Grains",
@@ -115,7 +78,7 @@ const CATEGORY_NAMES: Record<string, string> = {
   "pet-supplies": "Pet Supplies",
 };
 
-function resolveLezzooCategoryId(baseCategoryId: string, subCategory: string): string {
+function resolveMarketCategoryId(baseCategoryId: string, subCategory: string): string {
   const s = subCategory.trim();
 
   if (baseCategoryId === "beverages") {
@@ -371,7 +334,7 @@ function resolveLezzooCategoryId(baseCategoryId: string, subCategory: string): s
   return baseCategoryId;
 }
 
-type RawLezzooTuple = readonly [
+type RawMarketTuple = readonly [
   id: string,
   categoryId: string,
   name: string,
@@ -381,9 +344,9 @@ type RawLezzooTuple = readonly [
   subCategory: string,
 ];
 
-const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
+const RAW_MARKET_PRODUCTS: RawMarketTuple[] = [
   [
-    "lezzoo-2318084",
+    "bm-2318084",
     "snacks-sweets",
     "Eti Cin Orange Jelly Biscuit",
     "1 pcs",
@@ -392,7 +355,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2318091",
+    "bm-2318091",
     "snacks-sweets",
     "Eti Cin Strawberry Jelly Biscuit",
     "1 pcs",
@@ -401,7 +364,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2318087",
+    "bm-2318087",
     "chips-snacks",
     "Eti Balik Kraker Plain Fish Crackers",
     "1 pcs",
@@ -410,7 +373,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2318092",
+    "bm-2318092",
     "chips-snacks",
     "Eti Crax Gong Extra Cheese Stick Crackers",
     "1 pcs",
@@ -419,7 +382,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2318093",
+    "bm-2318093",
     "chips-snacks",
     "Eti Crax Gong Sesame Sticks Cracker",
     "1 pcs",
@@ -428,7 +391,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2318094",
+    "bm-2318094",
     "chips-snacks",
     "Eti Crax Gong Extra Herbs Stick Crackers",
     "1 pcs",
@@ -437,7 +400,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2318095",
+    "bm-2318095",
     "chips-snacks",
     "Eti Crax Gong Extra Spicy Stick Crackers",
     "1 pcs",
@@ -446,7 +409,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2318110",
+    "bm-2318110",
     "dairy-bakery",
     "Eti Popkek Patisserie Fruity Cake",
     "1 pcs",
@@ -455,7 +418,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2318111",
+    "bm-2318111",
     "dairy-bakery",
     "Eti Popkek Patisserie Raisin Cake",
     "1 pcs",
@@ -464,7 +427,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2318098",
+    "bm-2318098",
     "dairy-bakery",
     "Eti Darelo Intense Chocolate Covered & Cream Filled Mini Cake",
     "1 pcs",
@@ -473,7 +436,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2318114",
+    "bm-2318114",
     "dairy-bakery",
     "Eti Popkek Mini Coated Cake with Lemon Sauce",
     "1 pcs",
@@ -482,7 +445,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2318115",
+    "bm-2318115",
     "dairy-bakery",
     "Eti Popkek Mini Cocoa Coated Cake with Banana Sauce",
     "1 pcs",
@@ -491,7 +454,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2318120",
+    "bm-2318120",
     "dairy-bakery",
     "Eti Topkek Fruity Cake",
     "1 pcs",
@@ -500,7 +463,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2318103",
+    "bm-2318103",
     "chocolate-bars",
     "Eti Kombo Roasted Coconut Cocoa and Milk Chocolate Coated Biscuit",
     "1 pcs",
@@ -509,7 +472,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2318104",
+    "bm-2318104",
     "chocolate-bars",
     "Eti Kombo Bites Chocolate and Roasted Coconut Coated Biscuit",
     "1 pcs",
@@ -518,7 +481,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2318105",
+    "bm-2318105",
     "chocolate-bars",
     "Eti Kombo Chocolate Coated Marshmallow & Coconut Biscuit",
     "1 pcs",
@@ -527,7 +490,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2318179",
+    "bm-2318179",
     "chocolate-bars",
     "Hay Hay Cocoa Coated Coconut Biscuit with Coconut Cream",
     "1 pcs",
@@ -536,7 +499,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2318188",
+    "bm-2318188",
     "chocolate-bars",
     "Heyo Max Cocoa Coated Cocoa Biscuits with Vanilla Cream",
     "1 pcs",
@@ -545,7 +508,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2318106",
+    "bm-2318106",
     "snacks-sweets",
     "Eti Nero Cocoa Biscuit with Cream Filling",
     "1 pcs",
@@ -554,7 +517,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2318142",
+    "bm-2318142",
     "snacks-sweets",
     "Eti Whola Sandwich Biscuits with Milk Cream",
     "1 pcs",
@@ -563,7 +526,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2318181",
+    "bm-2318181",
     "snacks-sweets",
     "Cizmeci Time Hay Hay Cocoa Coated Strawberry Biscuit with Strawberry Flavored Cream",
     "1 pcs",
@@ -572,7 +535,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2318184",
+    "bm-2318184",
     "snacks-sweets",
     "Cizmeci Time Hay Hay Cocoa Coated Biscuit with Cream",
     "1 pcs",
@@ -581,7 +544,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2318186",
+    "bm-2318186",
     "snacks-sweets",
     "Cizmeci Time Heyo Cocoa Biscuits with Vanilla Cream",
     "1 pcs",
@@ -590,7 +553,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2318112",
+    "bm-2318112",
     "dairy-bakery",
     "Eti Popkek with Chocolate Sauce",
     "1 pcs",
@@ -599,7 +562,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2318136",
+    "bm-2318136",
     "snacks-sweets",
     "Eti Whola Digestive Cookies with Oats, Sesame, Hazelnut & Sunflower Seed",
     "1 pcs",
@@ -608,7 +571,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2318138",
+    "bm-2318138",
     "snacks-sweets",
     "Eti Whola Digestive Cookies Oat, Peanut & Cocoa",
     "1 pcs",
@@ -617,7 +580,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2318146",
+    "bm-2318146",
     "chips-snacks",
     "Patos Rolls Hot Pepper Flavour Corn Chips",
     "1 pcs",
@@ -626,7 +589,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2318148",
+    "bm-2318148",
     "chips-snacks",
     "Patos Nachos Cheese Corn Chips",
     "1 pcs",
@@ -635,7 +598,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2318158",
+    "bm-2318158",
     "chips-snacks",
     "Patos Rolls Hot Pepper Shaped Corn Chips",
     "1 pcs",
@@ -644,7 +607,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2318159",
+    "bm-2318159",
     "chips-snacks",
     "Patos Rolls Hot Chili & Lime Flavor",
     "1 pcs",
@@ -653,7 +616,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2318160",
+    "bm-2318160",
     "chips-snacks",
     "Patos Rolls Hot Chili & Lime Flavor Corn Chips",
     "1 pcs",
@@ -662,7 +625,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2318166",
+    "bm-2318166",
     "pantry-grains",
     "Altunsa Chickpeas",
     "1 pcs",
@@ -671,7 +634,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chickpeas",
   ],
   [
-    "lezzoo-2318170",
+    "bm-2318170",
     "pantry-grains",
     "Altunsa Mayonnaise",
     "1 pcs",
@@ -680,7 +643,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mayo",
   ],
   [
-    "lezzoo-2318269",
+    "bm-2318269",
     "pantry-grains",
     "Alrahma Mayonnaise",
     "1 pcs",
@@ -689,7 +652,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mayo",
   ],
   [
-    "lezzoo-2318191",
+    "bm-2318191",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Crepe Wafers Filled with Cocoa and Hazelnut Cream",
     "1 pcs",
@@ -698,7 +661,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318192",
+    "bm-2318192",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Crepe with Chocolate Cream",
     "1 pcs",
@@ -707,7 +670,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318194",
+    "bm-2318194",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Rolls with Vanilla Cream",
     "1 pcs",
@@ -716,7 +679,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318195",
+    "bm-2318195",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Rolls with Peanut Butter Cream",
     "1 pcs",
@@ -725,7 +688,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318196",
+    "bm-2318196",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Rolls with Cappuccino Cream",
     "1 pcs",
@@ -734,7 +697,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318201",
+    "bm-2318201",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Rolls with Cocoa Hazelnut Cream",
     "1 pcs",
@@ -743,7 +706,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318203",
+    "bm-2318203",
     "chocolate-bars",
     "Cizmeci Time Wafer Master Rolls with Milk & Vanilla Cream",
     "1 pcs",
@@ -752,7 +715,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2318204",
+    "bm-2318204",
     "pantry-grains",
     "Tay Fine Yellow Bulgur",
     "1 pcs",
@@ -761,7 +724,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318226",
+    "bm-2318226",
     "pantry-grains",
     "Tay Durum Wheat Bulgur",
     "1 pcs",
@@ -770,7 +733,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318239",
+    "bm-2318239",
     "pantry-grains",
     "Sevan Firik Freekeh",
     "1 pcs",
@@ -779,7 +742,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318254",
+    "bm-2318254",
     "pantry-grains",
     "Sevan Samolina",
     "1 pcs",
@@ -788,7 +751,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318209",
+    "bm-2318209",
     "pantry-grains",
     "Sevan Spiral Pasta Fusilli",
     "1 pcs",
@@ -797,7 +760,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318215",
+    "bm-2318215",
     "pantry-grains",
     "Sevan Elbow Macaroni",
     "1 pcs",
@@ -806,7 +769,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318249",
+    "bm-2318249",
     "pantry-grains",
     "Sevan Orzo Pasta",
     "1 pcs",
@@ -815,7 +778,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318253",
+    "bm-2318253",
     "pantry-grains",
     "De Cecco Rigatoni No. 24 Pasta",
     "1 pcs",
@@ -824,7 +787,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318258",
+    "bm-2318258",
     "pantry-grains",
     "De Cecco Penne Rigate No. 41",
     "1 pcs",
@@ -833,7 +796,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318263",
+    "bm-2318263",
     "pantry-grains",
     "De Cecco Fusilli Pasta No. 34",
     "1 pcs",
@@ -842,7 +805,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318268",
+    "bm-2318268",
     "pantry-grains",
     "De Cecco Chifferi Rigati Pasta",
     "1 pcs",
@@ -851,7 +814,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2318282",
+    "bm-2318282",
     "pantry-grains",
     "Alrahma 100% Natural Honey",
     "1 pcs",
@@ -860,7 +823,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2318310",
+    "bm-2318310",
     "pantry-grains",
     "Al-Rahma 100% Natural Honey",
     "1 pcs",
@@ -869,7 +832,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2318313",
+    "bm-2318313",
     "dairy-bakery",
     "Alrahma Phyllo Triangle Dough",
     "1 pcs",
@@ -878,7 +841,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Triangle Dough",
   ],
   [
-    "lezzoo-2318326",
+    "bm-2318326",
     "pantry-grains",
     "Arshia Sliced Ripe Black Olives",
     "1 pcs",
@@ -887,7 +850,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318331",
+    "bm-2318331",
     "pantry-grains",
     "Arshia Black Olives Whole",
     "1 pcs",
@@ -896,7 +859,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318343",
+    "bm-2318343",
     "pantry-grains",
     "Arshia Green Olives in Brine",
     "1 pcs",
@@ -905,7 +868,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318347",
+    "bm-2318347",
     "pantry-grains",
     "Arshia Green Olives",
     "1 pcs",
@@ -914,7 +877,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318349",
+    "bm-2318349",
     "pantry-grains",
     "Arshia Sliced Ripe Green Olives",
     "1 pcs",
@@ -923,7 +886,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318384",
+    "bm-2318384",
     "pantry-grains",
     "Alrahma Green Olive",
     "1 pcs",
@@ -932,7 +895,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318417",
+    "bm-2318417",
     "pantry-grains",
     "Alrahma Sliced Ripe Black Olives",
     "1 pcs",
@@ -941,7 +904,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318427",
+    "bm-2318427",
     "pantry-grains",
     "Alrahma Black Olives Whole Low Salt",
     "1 pcs",
@@ -950,7 +913,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318451",
+    "bm-2318451",
     "pantry-grains",
     "Alrahma Sliced Black Olives",
     "1 pcs",
@@ -959,7 +922,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2318334",
+    "bm-2318334",
     "pantry-grains",
     "Niyom Stuffed Grape Leaves with Lemon Flavor",
     "1 pcs",
@@ -968,7 +931,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Stuffed Grape Leaves",
   ],
   [
-    "lezzoo-2318351",
+    "bm-2318351",
     "pantry-grains",
     "Al-Rahma Pizza Sauce",
     "1 pcs",
@@ -977,7 +940,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pizza Sauces",
   ],
   [
-    "lezzoo-2318362",
+    "bm-2318362",
     "beverages",
     "Dolomia Natural Mineral Water Still 750 ml",
     "750 ml",
@@ -986,7 +949,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2318371",
+    "bm-2318371",
     "beverages",
     "Babylon Sahlab Instant Drink Powder",
     "1 pcs",
@@ -995,7 +958,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powdered Juices",
   ],
   [
-    "lezzoo-2318405",
+    "bm-2318405",
     "snacks-sweets",
     "Panda Choco-Vanilla Flavor Lollipop",
     "1 pcs",
@@ -1004,7 +967,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2318415",
+    "bm-2318415",
     "snacks-sweets",
     "Chupa Chups Mini Lollipops Assorted Flavors",
     "1 pcs",
@@ -1013,7 +976,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2318428",
+    "bm-2318428",
     "snacks-sweets",
     "Chupa Chups Melody Pops Cola Flavor",
     "1 pcs",
@@ -1022,7 +985,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2318412",
+    "bm-2318412",
     "pantry-grains",
     "Marina Industrial Honey with Beeswax",
     "1 pcs",
@@ -1031,7 +994,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2318542",
+    "bm-2318542",
     "pantry-grains",
     "Marina Honey",
     "1 pcs",
@@ -1040,7 +1003,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2318414",
+    "bm-2318414",
     "dairy-bakery",
     "Alrahma Tortilla Saj Bread",
     "1 pcs",
@@ -1049,7 +1012,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2318441",
+    "bm-2318441",
     "dairy-bakery",
     "Alrahma Tortilla Wrap 25cm",
     "25 cm",
@@ -1058,7 +1021,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2318443",
+    "bm-2318443",
     "dairy-bakery",
     "Alrahma Tortilla Wrap 33cm",
     "33 cm",
@@ -1067,7 +1030,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2318460",
+    "bm-2318460",
     "chips-snacks",
     "Doritos Sweet Chili Pepper Corn Chips",
     "1 pcs",
@@ -1076,7 +1039,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2318474",
+    "bm-2318474",
     "frozen-meats",
     "Zwan Chicken Luncheon Meat Hot & Spicy",
     "1 pcs",
@@ -1085,7 +1048,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken",
   ],
   [
-    "lezzoo-2318478",
+    "bm-2318478",
     "frozen-meats",
     "Zwan Chicken Luncheon Meat",
     "1 pcs",
@@ -1094,7 +1057,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken",
   ],
   [
-    "lezzoo-2318491",
+    "bm-2318491",
     "pantry-grains",
     "RS Refined Olive Pomace Oil Blended with Extra Virgin Olive Oil",
     "1 pcs",
@@ -1103,7 +1066,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2318495",
+    "bm-2318495",
     "pantry-grains",
     "RS Rafael Salgado Refined Olive Pomace Oil Blended with Extra Virgin Olive Oil",
     "1 pcs",
@@ -1112,7 +1075,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2318500",
+    "bm-2318500",
     "pantry-grains",
     "Rafael Salgado Spanish Olive Oil Blend",
     "1 pcs",
@@ -1121,7 +1084,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2318507",
+    "bm-2318507",
     "pantry-grains",
     "Rafael Salgado Spanish Olive Pomace Oil Blended with Extra Virgin Olive Oil",
     "1 pcs",
@@ -1130,7 +1093,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2318593",
+    "bm-2318593",
     "baby-personal-care",
     "Dr. Noora Baby Sweet Revitalizing Shampoo",
     "1 pcs",
@@ -1139,7 +1102,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Shampoo",
   ],
   [
-    "lezzoo-2318620",
+    "bm-2318620",
     "baby-personal-care",
     "Johnson's Baby Shampoo",
     "1 pcs",
@@ -1148,7 +1111,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Shampoo",
   ],
   [
-    "lezzoo-2318647",
+    "bm-2318647",
     "baby-personal-care",
     "Johnson's Baby Top-to-Toe Wash",
     "1 pcs",
@@ -1157,7 +1120,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Soap & Wash",
   ],
   [
-    "lezzoo-2318708",
+    "bm-2318708",
     "chips-snacks",
     "Halabi Super Extra Mix Nuts",
     "1 pcs",
@@ -1166,7 +1129,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2318709",
+    "bm-2318709",
     "baby-personal-care",
     "Bebelac 1 Infant Formula Milk 0-6 Months",
     "1 pcs",
@@ -1175,7 +1138,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "0 - 6 Months",
   ],
   [
-    "lezzoo-2318712",
+    "bm-2318712",
     "baby-personal-care",
     "Aptamil 1 First Infant Milk Formula",
     "1 pcs",
@@ -1184,7 +1147,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "0 - 6 Months",
   ],
   [
-    "lezzoo-2318715",
+    "bm-2318715",
     "baby-personal-care",
     "Aptamil First Infant Milk Stage 1",
     "1 pcs",
@@ -1193,7 +1156,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "0 - 6 Months",
   ],
   [
-    "lezzoo-2318710",
+    "bm-2318710",
     "baby-personal-care",
     "Bebelac 2 Follow-on Formula Milk 6-12 Months",
     "1 pcs",
@@ -1202,7 +1165,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "6 To 12 Months",
   ],
   [
-    "lezzoo-2318716",
+    "bm-2318716",
     "baby-personal-care",
     "Aptamil 2 Follow On Milk 6-12 Months",
     "1 pcs",
@@ -1211,7 +1174,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "6 To 12 Months",
   ],
   [
-    "lezzoo-2318711",
+    "bm-2318711",
     "baby-personal-care",
     "Bebelac Junior 3 Growing-Up Formula Nutri 7-in-1",
     "1 pcs",
@@ -1220,7 +1183,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2318717",
+    "bm-2318717",
     "baby-personal-care",
     "Aptamil Toddler Milk Stage 3 Vanilla Flavor 1+ Year",
     "1 pcs",
@@ -1229,7 +1192,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2318818",
+    "bm-2318818",
     "household",
     "Persil Power Gel Lavender Liquid Detergent",
     "1 pcs",
@@ -1238,7 +1201,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318819",
+    "bm-2318819",
     "household",
     "Persil Power Gel Deep Clean Liquid Detergent",
     "1 pcs",
@@ -1247,7 +1210,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318820",
+    "bm-2318820",
     "household",
     "Persil Power Gel Rose Laundry Detergent",
     "1 pcs",
@@ -1256,7 +1219,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318821",
+    "bm-2318821",
     "household",
     "Persil Power Gel White Flowers Liquid Detergent",
     "1 pcs",
@@ -1265,7 +1228,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318827",
+    "bm-2318827",
     "household",
     "Persil Power Gel Rose Liquid Detergent",
     "1 pcs",
@@ -1274,7 +1237,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318831",
+    "bm-2318831",
     "household",
     "Pril Secrets of the Cook Lemon Dishwashing Liquid",
     "1 pcs",
@@ -1283,7 +1246,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2318832",
+    "bm-2318832",
     "household",
     "Pril Secrets of the Cook Apple Dishwashing Liquid",
     "1 pcs",
@@ -1292,7 +1255,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2318836",
+    "bm-2318836",
     "household",
     "Persil Rose Deep Clean Laundry Powder",
     "1 pcs",
@@ -1301,7 +1264,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2318841",
+    "bm-2318841",
     "household",
     "General Power Active Toilet Rim Block Pine 2+1 Free",
     "1 pcs",
@@ -1310,7 +1273,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2318842",
+    "bm-2318842",
     "household",
     "General Power Active Lavender Toilet Rim Block 2+1 Free",
     "1 pcs",
@@ -1319,7 +1282,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2318843",
+    "bm-2318843",
     "household",
     "General Power Active Lemon Toilet Rim Block",
     "1 pcs",
@@ -1328,7 +1291,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2318879",
+    "bm-2318879",
     "beverages",
     "Safra Multi Fruit Drink",
     "1 pcs",
@@ -1337,7 +1300,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Long Life Juices",
   ],
   [
-    "lezzoo-2318880",
+    "bm-2318880",
     "beverages",
     "Safra Pomegranate Drink",
     "1 pcs",
@@ -1346,7 +1309,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Long Life Juices",
   ],
   [
-    "lezzoo-2318881",
+    "bm-2318881",
     "beverages",
     "Safra Sour Cherry Drink",
     "1 pcs",
@@ -1355,7 +1318,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Long Life Juices",
   ],
   [
-    "lezzoo-2318889",
+    "bm-2318889",
     "household",
     "Al-Wazir High Foam Multi Purpose Powder Detergent",
     "1 pcs",
@@ -1364,7 +1327,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2318891",
+    "bm-2318891",
     "household",
     "Alwazir Automatic Low Foam Powder Detergent Spring & Rose",
     "1 pcs",
@@ -1373,7 +1336,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2318893",
+    "bm-2318893",
     "household",
     "Elvazir Automatic Laundry Detergent Powder - Spring Flower",
     "1 pcs",
@@ -1382,7 +1345,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2318976",
+    "bm-2318976",
     "household",
     "AJM Washing Powder for Normal Machines",
     "1 pcs",
@@ -1391,7 +1354,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2318901",
+    "bm-2318901",
     "household",
     "Klin Black Clothes Liquid Detergent Perfume Flowers",
     "1 pcs",
@@ -1400,7 +1363,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318904",
+    "bm-2318904",
     "household",
     "Alwazir Black Clothes Liquid Detergent Perfume Flowers",
     "1 pcs",
@@ -1409,7 +1372,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318907",
+    "bm-2318907",
     "household",
     "Al-Wazir Delicates and Wool Liquid Laundry Detergent Peony Scent",
     "1 pcs",
@@ -1418,7 +1381,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318908",
+    "bm-2318908",
     "household",
     "Al-Wazir OX Colored Laundry Detergent Developer",
     "1 pcs",
@@ -1427,7 +1390,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318912",
+    "bm-2318912",
     "household",
     "Klin Power Gel Liquid Laundry Detergent",
     "1 pcs",
@@ -1436,7 +1399,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2318902",
+    "bm-2318902",
     "household",
     "Al Wazir Fabric Softener Fragrant Flowers",
     "1 pcs",
@@ -1445,7 +1408,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2318903",
+    "bm-2318903",
     "baby-personal-care",
     "Al-Wazir Baby Clothes Laundry Detergent",
     "1 pcs",
@@ -1454,7 +1417,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Detergents",
   ],
   [
-    "lezzoo-2318905",
+    "bm-2318905",
     "household",
     "Al-Wazir Glass Cleaner Spray",
     "1 pcs",
@@ -1463,7 +1426,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2318909",
+    "bm-2318909",
     "household",
     "Al-Wazir OX White Clothes Bleach",
     "1 pcs",
@@ -1472,7 +1435,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2318911",
+    "bm-2318911",
     "household",
     "Al-Wazir Bowl Descalent Bathroom Cleaner",
     "1 pcs",
@@ -1481,7 +1444,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bathroom Cleaner",
   ],
   [
-    "lezzoo-2318914",
+    "bm-2318914",
     "household",
     "Al-Wazir Luxury Multi-Purpose Perfumed Cleaner",
     "1 pcs",
@@ -1490,7 +1453,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2318916",
+    "bm-2318916",
     "household",
     "Klin Colored Clothes Stain Remover",
     "1 pcs",
@@ -1499,7 +1462,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Treatment",
   ],
   [
-    "lezzoo-2318918",
+    "bm-2318918",
     "pantry-grains",
     "Nawras Bulgur Wheat",
     "1 pcs",
@@ -1508,7 +1471,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318919",
+    "bm-2318919",
     "pantry-grains",
     "Khosh Bulgur",
     "1 pcs",
@@ -1517,7 +1480,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318920",
+    "bm-2318920",
     "pantry-grains",
     "Khosh Fine Bulgur",
     "1 pcs",
@@ -1526,7 +1489,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318921",
+    "bm-2318921",
     "pantry-grains",
     "Khosh Bulgur with Vermicelli",
     "1 pcs",
@@ -1535,7 +1498,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318922",
+    "bm-2318922",
     "pantry-grains",
     "Khosh Coarse Bulgur",
     "1 pcs",
@@ -1544,7 +1507,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2319004",
+    "bm-2319004",
     "pantry-grains",
     "Nawras Semolina",
     "1 pcs",
@@ -1553,7 +1516,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2318946",
+    "bm-2318946",
     "pantry-grains",
     "Khosh Basmati Rice",
     "1 pcs",
@@ -1562,7 +1525,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2318963",
+    "bm-2318963",
     "pantry-grains",
     "Nawras Iodized Salt",
     "1 pcs",
@@ -1571,7 +1534,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Table Salt",
   ],
   [
-    "lezzoo-2318979",
+    "bm-2318979",
     "household",
     "AJM Dishwashing Liquid Rose Fragrance",
     "1 pcs",
@@ -1580,7 +1543,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2318980",
+    "bm-2318980",
     "household",
     "AJM Dishwashing Liquid Apple Fragrance",
     "1 pcs",
@@ -1589,7 +1552,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2318981",
+    "bm-2318981",
     "household",
     "AJM Dishwashing Liquid Orange Fragrance",
     "1 pcs",
@@ -1598,7 +1561,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2319349",
+    "bm-2319349",
     "household",
     "Brio Dishwashing Liquid Lemon Fragrance",
     "1 pcs",
@@ -1607,7 +1570,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2319350",
+    "bm-2319350",
     "household",
     "Brio Dishwashing Liquid Apple Fragrance",
     "1 pcs",
@@ -1616,7 +1579,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2318984",
+    "bm-2318984",
     "household",
     "AJM Yellow Power Ultra Degreaser Cleaner",
     "1 pcs",
@@ -1625,7 +1588,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2319003",
+    "bm-2319003",
     "pantry-grains",
     "Nawras Instant Yeast",
     "1 pcs",
@@ -1634,7 +1597,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2319055",
+    "bm-2319055",
     "baby-personal-care",
     "Cosmaline Skinnet Gold Cream Bleach for Face & Body Hair",
     "1 pcs",
@@ -1643,7 +1606,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Waxing & Hair Removal",
   ],
   [
-    "lezzoo-2319119",
+    "bm-2319119",
     "chips-snacks",
     "Nawras Slivered Almonds",
     "1 pcs",
@@ -1652,7 +1615,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2319153",
+    "bm-2319153",
     "beverages",
     "Nawras Coffee Whitener",
     "1 pcs",
@@ -1661,7 +1624,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Whitener",
   ],
   [
-    "lezzoo-2319154",
+    "bm-2319154",
     "pantry-grains",
     "Nawras Big Elbow Macaroni Pasta",
     "1 pcs",
@@ -1670,7 +1633,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2319160",
+    "bm-2319160",
     "pantry-grains",
     "Nawras Flour for Pastry and Cake",
     "1 pcs",
@@ -1679,7 +1642,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wheat Flour",
   ],
   [
-    "lezzoo-2319184",
+    "bm-2319184",
     "beverages",
     "Nestle Nesquik Banana Flavored Milk",
     "1 pcs",
@@ -1688,7 +1651,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2319222",
+    "bm-2319222",
     "pantry-grains",
     "Samyang Buldak Jjajang Hot Chicken Flavor Ramen",
     "1 pcs",
@@ -1697,7 +1660,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2319224",
+    "bm-2319224",
     "pantry-grains",
     "Samyang Buldak 2x Spicy Hot Chicken Flavor Ramen",
     "1 pcs",
@@ -1706,7 +1669,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2319231",
+    "bm-2319231",
     "pantry-grains",
     "Samyang Buldak Original Spicy Ramen",
     "1 pcs",
@@ -1715,7 +1678,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2319237",
+    "bm-2319237",
     "baby-personal-care",
     "Malizia Baby Shampoo with Chamomile Extract",
     "1 pcs",
@@ -1724,7 +1687,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Shampoo",
   ],
   [
-    "lezzoo-2319253",
+    "bm-2319253",
     "baby-personal-care",
     "Johnson's Baby Jelly Fragrance Free",
     "1 pcs",
@@ -1733,7 +1696,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Lotions & Oils",
   ],
   [
-    "lezzoo-2319254",
+    "bm-2319254",
     "baby-personal-care",
     "Johnson's Baby Bath",
     "1 pcs",
@@ -1742,7 +1705,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Bath",
   ],
   [
-    "lezzoo-2319256",
+    "bm-2319256",
     "baby-personal-care",
     "Clean & Clear Morning Energy Shine Control Daily Facial Wash",
     "1 pcs",
@@ -1751,7 +1714,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Face Cleansers",
   ],
   [
-    "lezzoo-2319262",
+    "bm-2319262",
     "baby-personal-care",
     "Johnson's Baby Soft Soap 5+1 Value Pack",
     "1 pcs",
@@ -1760,7 +1723,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Soap & Wash",
   ],
   [
-    "lezzoo-2319263",
+    "bm-2319263",
     "pantry-grains",
     "Heinz Hot Tomato Ketchup",
     "1 pcs",
@@ -1769,7 +1732,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hot Ketchup",
   ],
   [
-    "lezzoo-2319274",
+    "bm-2319274",
     "snacks-sweets",
     "RiceUp! Zero Sugar Added Flapjack Walnut Pie",
     "1 pcs",
@@ -1778,7 +1741,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oat Bars",
   ],
   [
-    "lezzoo-2319280",
+    "bm-2319280",
     "baby-personal-care",
     "Molfix Baby Diapers Maxi Size 4 (7-14 kg) 100 Count",
     "100 pcs",
@@ -1787,7 +1750,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2319338",
+    "bm-2319338",
     "chocolate-bars",
     "Nestle Quality Street Assorted Chocolates & Toffees",
     "1 pcs",
@@ -1796,7 +1759,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2319351",
+    "bm-2319351",
     "household",
     "Brio Dishwashing Liquid Pine Fragrance",
     "1 pcs",
@@ -1805,7 +1768,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2320994",
+    "bm-2320994",
     "household",
     "Shoof Multi Power Dishwashing Liquid Lemon",
     "1 pcs",
@@ -1814,7 +1777,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2319352",
+    "bm-2319352",
     "baby-personal-care",
     "On Wild Herbs Gentle Cleanser Hand Soap",
     "1 pcs",
@@ -1823,7 +1786,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2319354",
+    "bm-2319354",
     "baby-personal-care",
     "ON Green Cedar Gentle Cleanser Hand Soap",
     "1 pcs",
@@ -1832,7 +1795,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2319355",
+    "bm-2319355",
     "baby-personal-care",
     "ON Zesty Verbena Hand Soap Gentle Cleanser",
     "1 pcs",
@@ -1841,7 +1804,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2321013",
+    "bm-2321013",
     "baby-personal-care",
     "Shoof Liquid Hand Wash Cucumber with Moisturizer",
     "1 pcs",
@@ -1850,7 +1813,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2321015",
+    "bm-2321015",
     "baby-personal-care",
     "Shoof Liquid Hand Wash Sea Breeze",
     "1 pcs",
@@ -1859,7 +1822,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2320936",
+    "bm-2320936",
     "beverages",
     "Alrahma Lemon Juice Substitute",
     "1 pcs",
@@ -1868,7 +1831,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Substitute",
   ],
   [
-    "lezzoo-2320942",
+    "bm-2320942",
     "household",
     "Comfort Ultimate Care Fabric Softener Flora Soft",
     "1 pcs",
@@ -1877,7 +1840,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2320943",
+    "bm-2320943",
     "household",
     "Comfort Ultimate Care Fabric Softener Lavender",
     "1 pcs",
@@ -1886,7 +1849,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2320944",
+    "bm-2320944",
     "household",
     "Comfort Ultimate Care Fabric Softener Spring Dew",
     "1 pcs",
@@ -1895,7 +1858,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2320946",
+    "bm-2320946",
     "household",
     "OMO Matic Expert Lavender Liquid Laundry Detergent",
     "1 pcs",
@@ -1904,7 +1867,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2320947",
+    "bm-2320947",
     "household",
     "Omo Matic Expert Liquid Detergent with Comfort Touch",
     "1 pcs",
@@ -1913,7 +1876,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2320948",
+    "bm-2320948",
     "household",
     "OMO Matic Expert Active Fresh Liquid Detergent",
     "1 pcs",
@@ -1922,7 +1885,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2321006",
+    "bm-2321006",
     "household",
     "Shoof Liquid Laundry Detergent 2in1 Whites & Colors",
     "1 pcs",
@@ -1931,7 +1894,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2320957",
+    "bm-2320957",
     "household",
     "Jif Multipurpose Cream Original",
     "1 pcs",
@@ -1940,7 +1903,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Cleaners",
   ],
   [
-    "lezzoo-2320961",
+    "bm-2320961",
     "household",
     "Cif Cream Cleaner Lemon",
     "1 pcs",
@@ -1949,7 +1912,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Cleaners",
   ],
   [
-    "lezzoo-2320975",
+    "bm-2320975",
     "baby-personal-care",
     "Himalaya Aloe Vera Face & Body Moisturizer Gel",
     "1 pcs",
@@ -1958,7 +1921,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Moisturizers",
   ],
   [
-    "lezzoo-2320993",
+    "bm-2320993",
     "household",
     "Shoof Bleach Deodorizes & Cleans",
     "1 pcs",
@@ -1967,7 +1930,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2321074",
+    "bm-2321074",
     "household",
     "Domestos Thick Bleach Lemon Freshness",
     "1 pcs",
@@ -1976,7 +1939,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2321028",
+    "bm-2321028",
     "household",
     "Vileda Glitzi Crystal Scouring Sponge",
     "1 pcs",
@@ -1985,7 +1948,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321034",
+    "bm-2321034",
     "household",
     "Vileda Glitzi Inox Stainless Steel Scourer",
     "1 pcs",
@@ -1994,7 +1957,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321035",
+    "bm-2321035",
     "household",
     "Vileda Glitzi Crystal Scouring Sponge Multipack x9",
     "1 pcs",
@@ -2003,7 +1966,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321041",
+    "bm-2321041",
     "household",
     "Vileda Glitzi Spiral Stainless Steel Scourer 3 Pack",
     "3 pack",
@@ -2012,7 +1975,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321044",
+    "bm-2321044",
     "household",
     "Vileda Glitzi Crystal Scouring Sponge 3 Pieces",
     "3 pcs",
@@ -2021,7 +1984,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321047",
+    "bm-2321047",
     "household",
     "Vileda Glitzi Power Inox Scourer",
     "1 pcs",
@@ -2030,7 +1993,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321048",
+    "bm-2321048",
     "household",
     "Vileda Glitzi Inox Stainless Steel Scourer 2 Pieces",
     "2 pcs",
@@ -2039,7 +2002,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2321030",
+    "bm-2321030",
     "household",
     "Vileda Dustpan Set",
     "1 pcs",
@@ -2048,7 +2011,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brooms & Dustpans",
   ],
   [
-    "lezzoo-2321031",
+    "bm-2321031",
     "household",
     "Vileda Outdoor Broom Standard",
     "1 pcs",
@@ -2057,7 +2020,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brooms & Dustpans",
   ],
   [
-    "lezzoo-2321038",
+    "bm-2321038",
     "household",
     "Vileda Indoor Broom Bumper",
     "1 pcs",
@@ -2066,7 +2029,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brooms & Dustpans",
   ],
   [
-    "lezzoo-2321036",
+    "bm-2321036",
     "household",
     "Vileda Classic Floor Squeegee 42cm",
     "42 cm",
@@ -2075,7 +2038,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Squeegees & Scrapers",
   ],
   [
-    "lezzoo-2321037",
+    "bm-2321037",
     "household",
     "Vileda Comfort Extra Household Gloves Size M/8",
     "1 pcs",
@@ -2084,7 +2047,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2321039",
+    "bm-2321039",
     "household",
     "Vileda ActiveMax Microfibre Classic Mop",
     "1 pcs",
@@ -2093,7 +2056,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mops & Buckets",
   ],
   [
-    "lezzoo-2321040",
+    "bm-2321040",
     "household",
     "Vileda ActiveMax Microfibre Classic Mop Refill",
     "1 pcs",
@@ -2102,7 +2065,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mops & Refills",
   ],
   [
-    "lezzoo-2321046",
+    "bm-2321046",
     "household",
     "Vileda Turbo Refill 2in1 Microfibre",
     "1 pcs",
@@ -2111,7 +2074,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mops & Refills",
   ],
   [
-    "lezzoo-2321043",
+    "bm-2321043",
     "household",
     "Vileda Robust Fuerte Protective Gloves Size L/9",
     "1 pcs",
@@ -2120,7 +2083,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Gloves",
   ],
   [
-    "lezzoo-2321058",
+    "bm-2321058",
     "household",
     "Duracell AAA Alkaline Batteries 4 Pack",
     "4 pack",
@@ -2129,7 +2092,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "AAA Batteries",
   ],
   [
-    "lezzoo-2321077",
+    "bm-2321077",
     "baby-personal-care",
     "Camay Classique Bar Soap with Romantic Scent",
     "1 pcs",
@@ -2138,7 +2101,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2321092",
+    "bm-2321092",
     "chocolate-bars",
     "Papadopoulos Caprice Wafer Rolls with Hazelnut and Cocoa Cream",
     "1 pcs",
@@ -2147,7 +2110,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2321098",
+    "bm-2321098",
     "chips-snacks",
     "Santiveri Organic Corn Cakes",
     "1 pcs",
@@ -2156,7 +2119,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Cakes",
   ],
   [
-    "lezzoo-2321099",
+    "bm-2321099",
     "snacks-sweets",
     "Santiveri Original Digestive Biscuits Coated with Milk Chocolate",
     "1 pcs",
@@ -2165,7 +2128,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2321103",
+    "bm-2321103",
     "snacks-sweets",
     "Santiveri Digestive Biscuits Original 0% Added Sugar",
     "1 pcs",
@@ -2174,7 +2137,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2321138",
+    "bm-2321138",
     "chips-snacks",
     "Shirin Asal Albina Krax Salty Cracker",
     "1 pcs",
@@ -2183,7 +2146,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2321153",
+    "bm-2321153",
     "dairy-bakery",
     "Kavin Tongue Mozzarella Cheese",
     "1 pcs",
@@ -2192,7 +2155,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2321158",
+    "bm-2321158",
     "beverages",
     "Hayli Mint Doogh Drink",
     "1 pcs",
@@ -2201,7 +2164,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Doogh",
   ],
   [
-    "lezzoo-2321188",
+    "bm-2321188",
     "beverages",
     "Fruit Land Pomegranate Juice Drink",
     "1 pcs",
@@ -2210,7 +2173,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2321190",
+    "bm-2321190",
     "beverages",
     "Fruitland Orange Juice with Fruit Pieces",
     "1 pcs",
@@ -2219,7 +2182,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juices",
   ],
   [
-    "lezzoo-2321191",
+    "bm-2321191",
     "beverages",
     "Fruitland Blueberry Basil Seed Drink",
     "1 pcs",
@@ -2228,7 +2191,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2321192",
+    "bm-2321192",
     "beverages",
     "Fruitland Orange Basil Seed Drink",
     "1 pcs",
@@ -2237,7 +2200,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2321195",
+    "bm-2321195",
     "beverages",
     "Fruitland Carbonated Sour Cherry Drink",
     "1 pcs",
@@ -2246,7 +2209,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321196",
+    "bm-2321196",
     "beverages",
     "Fruitland Carbonated Red Grape Drink",
     "1 pcs",
@@ -2255,7 +2218,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321198",
+    "bm-2321198",
     "beverages",
     "Fruitland Carbonated Lemonade Drink",
     "1 pcs",
@@ -2264,7 +2227,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Lemonade",
   ],
   [
-    "lezzoo-2321207",
+    "bm-2321207",
     "snacks-sweets",
     "Copa O'Copa Cocoa Biscuits with Sour Cherry Cream",
     "1 pcs",
@@ -2273,7 +2236,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2321218",
+    "bm-2321218",
     "dairy-bakery",
     "Nazari Vanilla Donut Cake",
     "1 pcs",
@@ -2282,7 +2245,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Donuts",
   ],
   [
-    "lezzoo-2321220",
+    "bm-2321220",
     "dairy-bakery",
     "Nazari Otte Burger Pancake with Strawberry Cream",
     "1 pcs",
@@ -2291,7 +2254,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pancakes & Waffles",
   ],
   [
-    "lezzoo-2321222",
+    "bm-2321222",
     "dairy-bakery",
     "Junior Mini Croissant Filled with Chocolate Cream",
     "1 pcs",
@@ -2300,7 +2263,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Croissants",
   ],
   [
-    "lezzoo-2321225",
+    "bm-2321225",
     "dairy-bakery",
     "Nazari Brownie Caramel Cocoa Cake with Caramel Cream Filling",
     "1 pcs",
@@ -2309,7 +2272,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brownies",
   ],
   [
-    "lezzoo-2321231",
+    "bm-2321231",
     "dairy-bakery",
     "Nazari Breakfast Vanilla Cake",
     "1 pcs",
@@ -2318,7 +2281,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2321236",
+    "bm-2321236",
     "pantry-grains",
     "Afia Black Pepper Powder",
     "1 pcs",
@@ -2327,7 +2290,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2321245",
+    "bm-2321245",
     "pantry-grains",
     "Afia Ginger Powder",
     "1 pcs",
@@ -2336,7 +2299,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2321242",
+    "bm-2321242",
     "pantry-grains",
     "Afia Curry Powder",
     "1 pcs",
@@ -2345,7 +2308,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Curry Powder",
   ],
   [
-    "lezzoo-2321243",
+    "bm-2321243",
     "pantry-grains",
     "Afia Turmeric Powder",
     "1 pcs",
@@ -2354,7 +2317,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turmeric",
   ],
   [
-    "lezzoo-2321244",
+    "bm-2321244",
     "pantry-grains",
     "Afia Seven Spices",
     "1 pcs",
@@ -2363,7 +2326,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2321248",
+    "bm-2321248",
     "pantry-grains",
     "American Garden Honey BBQ Sauce",
     "1 pcs",
@@ -2372,7 +2335,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "BBQ Sauce",
   ],
   [
-    "lezzoo-2321394",
+    "bm-2321394",
     "pantry-grains",
     "Alrahma BBQ Sauce Original",
     "1 pcs",
@@ -2381,7 +2344,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "BBQ Sauce",
   ],
   [
-    "lezzoo-2321262",
+    "bm-2321262",
     "pantry-grains",
     "American Garden Hot & Spicy Bread Crumbs",
     "1 pcs",
@@ -2390,7 +2353,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breadcrumbs",
   ],
   [
-    "lezzoo-2321269",
+    "bm-2321269",
     "chips-snacks",
     "Al Amira Roasted Peanuts",
     "1 pcs",
@@ -2399,7 +2362,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321276",
+    "bm-2321276",
     "chips-snacks",
     "Al Amira El Lebnania Extra Mix Sea Salt Roasted Nuts",
     "1 pcs",
@@ -2408,7 +2371,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321279",
+    "bm-2321279",
     "chips-snacks",
     "Al Amira Regular Mix Sea Salt Roasted Nuts",
     "1 pcs",
@@ -2417,7 +2380,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321290",
+    "bm-2321290",
     "chips-snacks",
     "Al Amira Super Mix Sea Salt Roasted Nuts",
     "1 pcs",
@@ -2426,7 +2389,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321273",
+    "bm-2321273",
     "chips-snacks",
     "Al Amira Deluxe Mix Roasted Nuts",
     "1 pcs",
@@ -2435,7 +2398,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2321274",
+    "bm-2321274",
     "chips-snacks",
     "Al Amira Extra Mix Roasted Nuts",
     "1 pcs",
@@ -2444,7 +2407,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2321278",
+    "bm-2321278",
     "chips-snacks",
     "Al Amira El Lebnania Regular Mix Sea Salt Roasted Nuts",
     "1 pcs",
@@ -2453,7 +2416,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2321275",
+    "bm-2321275",
     "chips-snacks",
     "Al Amira Roasted Cashew",
     "1 pcs",
@@ -2462,7 +2425,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cashews",
   ],
   [
-    "lezzoo-2321277",
+    "bm-2321277",
     "chips-snacks",
     "Al Amira El Lebnania Pumpkin Seeds",
     "1 pcs",
@@ -2471,7 +2434,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pumpkin Seeds",
   ],
   [
-    "lezzoo-2321289",
+    "bm-2321289",
     "chips-snacks",
     "Al Amira Roasted Pistachios",
     "1 pcs",
@@ -2480,7 +2443,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pistachios",
   ],
   [
-    "lezzoo-2321292",
+    "bm-2321292",
     "snacks-sweets",
     "Mentos Ice Cherry Mint Sugarfree Chewing Gum",
     "1 pcs",
@@ -2489,7 +2452,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321293",
+    "bm-2321293",
     "snacks-sweets",
     "Mentos Ice Orange Mint Sugarfree Chewing Gum",
     "1 pcs",
@@ -2498,7 +2461,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321294",
+    "bm-2321294",
     "snacks-sweets",
     "Mentos Ice Peppermint Sugarfree Chewing Gum",
     "1 pcs",
@@ -2507,7 +2470,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321295",
+    "bm-2321295",
     "snacks-sweets",
     "Mentos Ice Spearmint Sugarfree Chewing Gum",
     "1 pcs",
@@ -2516,7 +2479,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321296",
+    "bm-2321296",
     "snacks-sweets",
     "Mentos Ice Chewing Gum Arctic Mint Sugarfree",
     "1 pcs",
@@ -2525,7 +2488,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321297",
+    "bm-2321297",
     "snacks-sweets",
     "Mentos Juice Blast Red Fruit-Lime Chewing Gum",
     "1 pcs",
@@ -2534,7 +2497,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321301",
+    "bm-2321301",
     "snacks-sweets",
     "Mentos Pure Fresh Bubble Fresh Sugarfree Chewing Gum",
     "1 pcs",
@@ -2543,7 +2506,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321304",
+    "bm-2321304",
     "snacks-sweets",
     "Mentos Pure Fresh Spearmint Sugarfree Chewing Gum",
     "1 pcs",
@@ -2552,7 +2515,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321305",
+    "bm-2321305",
     "snacks-sweets",
     "Mentos Pure Fresh Strawberry Sugarfree Chewing Gum",
     "1 pcs",
@@ -2561,7 +2524,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321306",
+    "bm-2321306",
     "snacks-sweets",
     "Mentos Pure Fresh Strawberry Sugar Free Chewing Gum",
     "1 pcs",
@@ -2570,7 +2533,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321310",
+    "bm-2321310",
     "snacks-sweets",
     "Mentos White Peppermint Sugarfree Chewing Gum",
     "1 pcs",
@@ -2579,7 +2542,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321311",
+    "bm-2321311",
     "snacks-sweets",
     "Mentos White Strawberry Sugarfree Gum 72 Pieces",
     "72 pcs",
@@ -2588,7 +2551,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321313",
+    "bm-2321313",
     "snacks-sweets",
     "Mentos White Tutti Frutti Sugarfree Chewing Gum Bottle",
     "1 pcs",
@@ -2597,7 +2560,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321314",
+    "bm-2321314",
     "snacks-sweets",
     "Mentos 3D Fresh Mint Sugarfree Gum",
     "1 pcs",
@@ -2606,7 +2569,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321315",
+    "bm-2321315",
     "snacks-sweets",
     "Mentos 3D Strawberry Apple Raspberry Sugarfree Gum",
     "1 pcs",
@@ -2615,7 +2578,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321318",
+    "bm-2321318",
     "snacks-sweets",
     "Mentos Pure Fresh Watermelon Chewing Gum",
     "1 pcs",
@@ -2624,7 +2587,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2321337",
+    "bm-2321337",
     "beverages",
     "San Benedetto Natural Mineral Water Non-Carbonated 250ml x 24",
     "250 ml",
@@ -2633,7 +2596,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2321340",
+    "bm-2321340",
     "beverages",
     "7UP Lemon & Lime Soft Drink",
     "1 pcs",
@@ -2642,7 +2605,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321345",
+    "bm-2321345",
     "beverages",
     "7up Lemo Carbonated Soft Drink",
     "1 pcs",
@@ -2651,7 +2614,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321371",
+    "bm-2321371",
     "household",
     "Al Emlaq Ultra Dishwashing Liquid Lily",
     "1 pcs",
@@ -2660,7 +2623,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2321373",
+    "bm-2321373",
     "household",
     "Al Emlaq Super Gel All Purpose Cleaner Juicy Lime",
     "1 pcs",
@@ -2669,7 +2632,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2321379",
+    "bm-2321379",
     "household",
     "Al Emlaq Super Gel Multipurpose Cleaner with Natural Pine Oil",
     "1 pcs",
@@ -2678,7 +2641,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2321377",
+    "bm-2321377",
     "chocolate-bars",
     "Kinder Joy Chocolate Egg with Surprise Toy",
     "1 pcs",
@@ -2687,7 +2650,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Eggs",
   ],
   [
-    "lezzoo-2321387",
+    "bm-2321387",
     "household",
     "Al-Wazir General Disinfectant for Surfaces",
     "1 pcs",
@@ -2696,7 +2659,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disinfectants",
   ],
   [
-    "lezzoo-2321392",
+    "bm-2321392",
     "chocolate-bars",
     "Ferrero Rocher Hazelnut Milk Chocolate 16 Pieces",
     "16 pcs",
@@ -2705,7 +2668,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2321393",
+    "bm-2321393",
     "chocolate-bars",
     "Ferrero Rocher Fine Hazelnut Milk Chocolate 24 Pieces",
     "24 pcs",
@@ -2714,7 +2677,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2321395",
+    "bm-2321395",
     "chocolate-bars",
     "Ferrero Raffaello Coconut and Almond Confections",
     "1 pcs",
@@ -2723,7 +2686,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2321398",
+    "bm-2321398",
     "snacks-sweets",
     "Tic Tac Spearmint Mints",
     "1 pcs",
@@ -2732,7 +2695,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breath Mints",
   ],
   [
-    "lezzoo-2321403",
+    "bm-2321403",
     "frozen-meats",
     "Gasi Shorsh Meat Shawerma",
     "1 pcs",
@@ -2741,7 +2704,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Beef Shawerma",
   ],
   [
-    "lezzoo-2321405",
+    "bm-2321405",
     "frozen-meats",
     "Sadia Frozen Breaded Chicken Nuggets",
     "1 pcs",
@@ -2750,7 +2713,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2321406",
+    "bm-2321406",
     "frozen-meats",
     "Sadia Crispy Chicken Nuggets",
     "1 pcs",
@@ -2759,7 +2722,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2321411",
+    "bm-2321411",
     "frozen-meats",
     "Mersin Frozen Okra",
     "1 pcs",
@@ -2768,7 +2731,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Okra",
   ],
   [
-    "lezzoo-2321414",
+    "bm-2321414",
     "frozen-meats",
     "Mersin Broad Beans",
     "1 pcs",
@@ -2777,7 +2740,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Beans",
   ],
   [
-    "lezzoo-2321416",
+    "bm-2321416",
     "frozen-meats",
     "Copacol Frozen Chicken Breast In Halves, Boneless, Skinless",
     "1 pcs",
@@ -2786,7 +2749,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Breast",
   ],
   [
-    "lezzoo-2321425",
+    "bm-2321425",
     "frozen-meats",
     "Yara Fresh Chicken Drumsticks",
     "1 pcs",
@@ -2795,7 +2758,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Poultry",
   ],
   [
-    "lezzoo-2321433",
+    "bm-2321433",
     "pantry-grains",
     "Altunsa Corn Starch",
     "1 pcs",
@@ -2804,7 +2767,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Starch",
   ],
   [
-    "lezzoo-2321436",
+    "bm-2321436",
     "baby-personal-care",
     "Al-Wazir Liquid Hand Wash Aloe Vera Delight",
     "1 pcs",
@@ -2813,7 +2776,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2321438",
+    "bm-2321438",
     "household",
     "Strong Oven Cleaner Spray",
     "1 pcs",
@@ -2822,7 +2785,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2321441",
+    "bm-2321441",
     "household",
     "Asperox Magic Yellow Ultra Degreaser Cleaner",
     "1 pcs",
@@ -2831,7 +2794,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2321443",
+    "bm-2321443",
     "beverages",
     "Aquafina Bottled Drinking Water 500ml x12 pcs",
     "500 ml",
@@ -2840,7 +2803,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2321445",
+    "bm-2321445",
     "beverages",
     "Aquafina Bottled Drinking Water 330 ml x 24 pcs",
     "330 ml · 24 pcs",
@@ -2849,7 +2812,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2321446",
+    "bm-2321446",
     "beverages",
     "Aquafina Bottled Drinking Water 200 ml x 48 pcs",
     "200 ml · 48 pcs",
@@ -2858,7 +2821,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2321465",
+    "bm-2321465",
     "chips-snacks",
     "Loza Nuts Premium Super Extra Mix",
     "1 pcs",
@@ -2867,7 +2830,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321466",
+    "bm-2321466",
     "chips-snacks",
     "Loza Nuts Premium Extra Mix",
     "1 pcs",
@@ -2876,7 +2839,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321512",
+    "bm-2321512",
     "chips-snacks",
     "Loza Premium Kernels Mix + Coated Peanut",
     "1 pcs",
@@ -2885,7 +2848,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321614",
+    "bm-2321614",
     "chips-snacks",
     "Castania Extra Nuts",
     "1 pcs",
@@ -2894,7 +2857,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2321488",
+    "bm-2321488",
     "pantry-grains",
     "American Garden Baked Beans in Tomato Sauce",
     "1 pcs",
@@ -2903,7 +2866,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baked Beans",
   ],
   [
-    "lezzoo-2321489",
+    "bm-2321489",
     "pantry-grains",
     "American Garden Chickpeas Classic",
     "1 pcs",
@@ -2912,7 +2875,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chickpeas",
   ],
   [
-    "lezzoo-2321505",
+    "bm-2321505",
     "pantry-grains",
     "American Garden Black Olives Pitted",
     "1 pcs",
@@ -2921,7 +2884,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Black Olives",
   ],
   [
-    "lezzoo-2321509",
+    "bm-2321509",
     "pantry-grains",
     "American Garden Black Olives Sliced",
     "1 pcs",
@@ -2930,7 +2893,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sliced Olives",
   ],
   [
-    "lezzoo-2321518",
+    "bm-2321518",
     "pantry-grains",
     "Cerera Daksi Chocolate Hoops",
     "1 pcs",
@@ -2939,7 +2902,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2321525",
+    "bm-2321525",
     "pantry-grains",
     "Cerera Fluti Crispy Cereal with Chocolate Flavor",
     "1 pcs",
@@ -2948,7 +2911,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2321526",
+    "bm-2321526",
     "pantry-grains",
     "Cerera Ceres Cookie Flavour Cereals",
     "1 pcs",
@@ -2957,7 +2920,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kids Cereals",
   ],
   [
-    "lezzoo-2321533",
+    "bm-2321533",
     "pantry-grains",
     "Mana Durum Wheat Pasta No. 32",
     "1 pcs",
@@ -2966,7 +2929,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2321559",
+    "bm-2321559",
     "snacks-sweets",
     "Sharen Processed Plum Fruity Bar",
     "1 pcs",
@@ -2975,7 +2938,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Bars",
   ],
   [
-    "lezzoo-2321561",
+    "bm-2321561",
     "snacks-sweets",
     "Sharen Dr. Fruit Apricot & Apple Date Paste Syringe",
     "1 pcs",
@@ -2984,7 +2947,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Paste",
   ],
   [
-    "lezzoo-2321569",
+    "bm-2321569",
     "beverages",
     "Bakoor Natural Mineral Water 17L",
     "17 L",
@@ -2993,7 +2956,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2321601",
+    "bm-2321601",
     "baby-personal-care",
     "Confy Newborn Diapers Size 1 (2-5 kg) 44 Pcs",
     "44 pcs",
@@ -3002,7 +2965,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Diapers",
   ],
   [
-    "lezzoo-2321605",
+    "bm-2321605",
     "baby-personal-care",
     "Confy Junior Diapers Size 5 (11-25 kg) 26 Pcs",
     "26 pcs",
@@ -3011,7 +2974,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Diapers",
   ],
   [
-    "lezzoo-2321606",
+    "bm-2321606",
     "baby-personal-care",
     "Confy Baby Diapers Size 6 Extra Large 16+ kg 24 Pcs",
     "24 pcs",
@@ -3020,7 +2983,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Diapers",
   ],
   [
-    "lezzoo-2321603",
+    "bm-2321603",
     "baby-personal-care",
     "Confy Baby Diapers Size 3 Midi 4-9kg 36 Pcs",
     "36 pcs",
@@ -3029,7 +2992,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2321607",
+    "bm-2321607",
     "baby-personal-care",
     "Confy Baby Diapers Size 7 XXLarge 19+ kg 22 Pcs",
     "22 pcs",
@@ -3038,7 +3001,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2321608",
+    "bm-2321608",
     "pantry-grains",
     "Altunsa Creamy Chicken Flavored Soup",
     "1 pcs",
@@ -3047,7 +3010,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2321609",
+    "bm-2321609",
     "pantry-grains",
     "Altunsa Chicken Flavored Noodle Soup",
     "1 pcs",
@@ -3056,7 +3019,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Noodle Soup",
   ],
   [
-    "lezzoo-2321610",
+    "bm-2321610",
     "pantry-grains",
     "Altunsa Chili Tuna Chunk",
     "1 pcs",
@@ -3065,7 +3028,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2321618",
+    "bm-2321618",
     "chips-snacks",
     "Castania Regular Mix Nuts",
     "1 pcs",
@@ -3074,7 +3037,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2321634",
+    "bm-2321634",
     "beverages",
     "Coca-Cola Original Taste 150ml",
     "150 ml",
@@ -3083,7 +3046,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321636",
+    "bm-2321636",
     "beverages",
     "Coca-Cola Zero Sugar Soft Drink Can",
     "1 pcs",
@@ -3092,7 +3055,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321663",
+    "bm-2321663",
     "beverages",
     "Mountain Dew Carbonated Soft Drink 12-Pack",
     "1 pcs",
@@ -3101,7 +3064,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321685",
+    "bm-2321685",
     "beverages",
     "Fanta Orange Soft Drink Can 250ml",
     "250 ml",
@@ -3110,7 +3073,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321687",
+    "bm-2321687",
     "beverages",
     "Fanta Orange Carbonated Soft Drink Glass Bottle 250ml",
     "250 ml",
@@ -3119,7 +3082,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321688",
+    "bm-2321688",
     "beverages",
     "Fanta Orange Carbonated Soft Drink 750ml",
     "750 ml",
@@ -3128,7 +3091,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321734",
+    "bm-2321734",
     "beverages",
     "Tropia Currant Flavored Carbonated Drink",
     "1 pcs",
@@ -3137,7 +3100,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2321639",
+    "bm-2321639",
     "pantry-grains",
     "Mana Tricolor Farfalle Pasta",
     "1 pcs",
@@ -3146,7 +3109,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Farfalle",
   ],
   [
-    "lezzoo-2321649",
+    "bm-2321649",
     "beverages",
     "Pfanner Green Apple Juice Drink",
     "1 pcs",
@@ -3155,7 +3118,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2321667",
+    "bm-2321667",
     "beverages",
     "Top Coco Coconut Milk Drink Pineapple Flavor with Nata de Coco",
     "1 pcs",
@@ -3164,7 +3127,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2321675",
+    "bm-2321675",
     "beverages",
     "Cihan Ceylon Tea Earl Grey B.O.P.",
     "1 pcs",
@@ -3173,7 +3136,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Loose Tea",
   ],
   [
-    "lezzoo-2321679",
+    "bm-2321679",
     "beverages",
     "Cihan Tea Earl Grey Ceylon Tea",
     "1 pcs",
@@ -3182,7 +3145,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Loose Tea",
   ],
   [
-    "lezzoo-2321698",
+    "bm-2321698",
     "beverages",
     "C-Light Strawberry Flavor Milk Drink with Calcium",
     "1 pcs",
@@ -3191,7 +3154,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2321700",
+    "bm-2321700",
     "beverages",
     "C-Light Melon Flavor Milk Drink",
     "1 pcs",
@@ -3200,7 +3163,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2321701",
+    "bm-2321701",
     "beverages",
     "C-Light Chocolate Flavor Milk Drink",
     "1 pcs",
@@ -3209,7 +3172,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2321703",
+    "bm-2321703",
     "beverages",
     "C-Light Cookies & Cream Flavor Milk Drink",
     "1 pcs",
@@ -3218,7 +3181,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2321706",
+    "bm-2321706",
     "beverages",
     "C-Light Banana Flavor Milk Drink",
     "1 pcs",
@@ -3227,7 +3190,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2321738",
+    "bm-2321738",
     "beverages",
     "Landessa Ice Kakao Chocolate Milk Drink",
     "1 pcs",
@@ -3236,7 +3199,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2321705",
+    "bm-2321705",
     "beverages",
     "Bomba Mojito Energy Drink",
     "1 pcs",
@@ -3245,7 +3208,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2321707",
+    "bm-2321707",
     "beverages",
     "Bomba Energy Drink Jungle Flavor",
     "1 pcs",
@@ -3254,7 +3217,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2321708",
+    "bm-2321708",
     "beverages",
     "Bomba Classic Energy Drink",
     "1 pcs",
@@ -3263,7 +3226,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2321709",
+    "bm-2321709",
     "beverages",
     "Bomba Pink Energy Drink",
     "1 pcs",
@@ -3272,7 +3235,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2321711",
+    "bm-2321711",
     "beverages",
     "Abest Passion Fruit Juice",
     "1 pcs",
@@ -3281,7 +3244,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juices",
   ],
   [
-    "lezzoo-2321712",
+    "bm-2321712",
     "beverages",
     "Abest Pineapple Juice",
     "1 pcs",
@@ -3290,7 +3253,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juices",
   ],
   [
-    "lezzoo-2321718",
+    "bm-2321718",
     "beverages",
     "Top Juice Basil Seed Drink with Melon Flavor",
     "1 pcs",
@@ -3299,7 +3262,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2321719",
+    "bm-2321719",
     "beverages",
     "Top Juice Basil Seed Drink with Pomegranate Flavor",
     "1 pcs",
@@ -3308,7 +3271,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2321721",
+    "bm-2321721",
     "beverages",
     "Top Juice Basil Seed Drink with Mixed Fruit Flavor",
     "1 pcs",
@@ -3317,7 +3280,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2321756",
+    "bm-2321756",
     "beverages",
     "Landessa Ice Coffee Cappuccino",
     "1 pcs",
@@ -3326,7 +3289,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cappuccino",
   ],
   [
-    "lezzoo-2321768",
+    "bm-2321768",
     "pantry-grains",
     "St. Dalfour Blackberry Fruit Spread",
     "1 pcs",
@@ -3335,7 +3298,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Spreads",
   ],
   [
-    "lezzoo-2321787",
+    "bm-2321787",
     "snacks-sweets",
     "Florbú Wholemeal Biscuit No Added Sugar",
     "1 pcs",
@@ -3344,7 +3307,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wholewheat Biscuits",
   ],
   [
-    "lezzoo-2321791",
+    "bm-2321791",
     "snacks-sweets",
     "Florbú Wholemeal Breakfast Biscuits No Added Sugar",
     "1 pcs",
@@ -3353,7 +3316,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breakfast Biscuits",
   ],
   [
-    "lezzoo-2321794",
+    "bm-2321794",
     "snacks-sweets",
     "Florbú Surtido Mix 0% Added Sugar Biscuits",
     "1 pcs",
@@ -3362,7 +3325,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Assorted Biscuits",
   ],
   [
-    "lezzoo-2321798",
+    "bm-2321798",
     "pantry-grains",
     "Al Jabal Australian Origin Honey",
     "1 pcs",
@@ -3371,7 +3334,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Honey",
   ],
   [
-    "lezzoo-2321806",
+    "bm-2321806",
     "pantry-grains",
     "Shailalmahal Empire Basmati Rice",
     "1 pcs",
@@ -3380,7 +3343,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2321808",
+    "bm-2321808",
     "pantry-grains",
     "Maharani Classic Reserve Basmati Rice",
     "1 pcs",
@@ -3389,7 +3352,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2321809",
+    "bm-2321809",
     "pantry-grains",
     "Maharani Parboiled Basmati Rice Suitable for Diabetic",
     "1 pcs",
@@ -3398,7 +3361,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2322357",
+    "bm-2322357",
     "household",
     "Fine Super Towel Pro Kitchen Towel 3 Ply - 2 Rolls",
     "2 rolls",
@@ -3407,7 +3370,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2322361",
+    "bm-2322361",
     "household",
     "Fine Comfort Silky Soft Toilet Paper 4 Rolls",
     "4 rolls",
@@ -3416,7 +3379,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2322362",
+    "bm-2322362",
     "household",
     "Fine Comfort Toilet Paper 28 + 4 Free Rolls",
     "1 pcs",
@@ -3425,7 +3388,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2322363",
+    "bm-2322363",
     "household",
     "Fine Deluxe Toilet Paper 4 Rolls",
     "4 rolls",
@@ -3434,7 +3397,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2324291",
+    "bm-2324291",
     "beverages",
     "Roja Lime Juice",
     "1 pcs",
@@ -3443,7 +3406,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lemon Juice",
   ],
   [
-    "lezzoo-2324303",
+    "bm-2324303",
     "chips-snacks",
     "Al-Diyafa Al-Arabiya Shredded Coconut",
     "1 pcs",
@@ -3452,7 +3415,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2324307",
+    "bm-2324307",
     "frozen-meats",
     "Altazaj Alzahabi Chicken Luncheon Meat",
     "1 pcs",
@@ -3461,7 +3424,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Luncheon",
   ],
   [
-    "lezzoo-2324309",
+    "bm-2324309",
     "pantry-grains",
     "Altazaj Alzahabi Hummus with Tahini",
     "1 pcs",
@@ -3470,7 +3433,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hummus",
   ],
   [
-    "lezzoo-2324315",
+    "bm-2324315",
     "pantry-grains",
     "Altazaj Alzahabi Pineapple Sliced in Light Syrup",
     "1 pcs",
@@ -3479,7 +3442,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Pineapple",
   ],
   [
-    "lezzoo-2324317",
+    "bm-2324317",
     "pantry-grains",
     "Steviana Sweetener 100 Slim Sticks",
     "1 pcs",
@@ -3488,7 +3451,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324318",
+    "bm-2324318",
     "pantry-grains",
     "Oscar Stevia Sweetener",
     "1 pcs",
@@ -3497,7 +3460,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324319",
+    "bm-2324319",
     "pantry-grains",
     "Steviana Sweetener 100 Sachets with Free Mug",
     "1 pcs",
@@ -3506,7 +3469,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324320",
+    "bm-2324320",
     "pantry-grains",
     "Steviana Sweetener Jar",
     "1 pcs",
@@ -3515,7 +3478,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324321",
+    "bm-2324321",
     "pantry-grains",
     "Steviana Sweetener 100 Sachets",
     "1 pcs",
@@ -3524,7 +3487,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324322",
+    "bm-2324322",
     "pantry-grains",
     "Steviana Sweetener from Stevia Leaves",
     "1 pcs",
@@ -3533,7 +3496,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324323",
+    "bm-2324323",
     "pantry-grains",
     "Steviana Sweetener 25 Sachets",
     "1 pcs",
@@ -3542,7 +3505,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2324328",
+    "bm-2324328",
     "household",
     "LPG Gas Cylinder 28kg ( Exchange )",
     "28 kg",
@@ -3551,7 +3514,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Gas Cylinders",
   ],
   [
-    "lezzoo-2324335",
+    "bm-2324335",
     "beverages",
     "Sairme Still Mineral Water 500ml x 1 pcs",
     "500 ml · 1 pcs",
@@ -3560,7 +3523,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324360",
+    "bm-2324360",
     "beverages",
     "Jaam Bottled Drinking Water Pack 1.5 Ltr x 6 Pcs",
     "6 pcs",
@@ -3569,7 +3532,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324361",
+    "bm-2324361",
     "beverages",
     "Jaam Bottled Drinking Water Pack 500ml x 12pcs",
     "500 ml · 12 pcs",
@@ -3578,7 +3541,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324362",
+    "bm-2324362",
     "beverages",
     "Jaam Natural Spring Water Cups Case - 60 x 200ml",
     "200 ml",
@@ -3587,7 +3550,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324364",
+    "bm-2324364",
     "beverages",
     "Jaam Bottled Drinking Water17L",
     "1 pcs",
@@ -3596,7 +3559,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324366",
+    "bm-2324366",
     "beverages",
     "Jaam Bottled Drinking Water Pack 330ml x 24 pcs",
     "330 ml · 24 pcs",
@@ -3605,7 +3568,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324394",
+    "bm-2324394",
     "beverages",
     "Lausanne Natural Mineral Water Cups 110ml x 100 Pieces",
     "110 ml · 100 pcs",
@@ -3614,7 +3577,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324398",
+    "bm-2324398",
     "beverages",
     "Lausanne Natural Mineral Water 330ml x 12pcs",
     "330 ml · 12 pcs",
@@ -3623,7 +3586,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324349",
+    "bm-2324349",
     "dairy-bakery",
     "Marina Pastry Leaves (Borek)",
     "1 pcs",
@@ -3632,7 +3595,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Leaves",
   ],
   [
-    "lezzoo-2324352",
+    "bm-2324352",
     "dairy-bakery",
     "Marina Baklava Yufkasi Dough",
     "1 pcs",
@@ -3641,7 +3604,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Dough",
   ],
   [
-    "lezzoo-2324358",
+    "bm-2324358",
     "dairy-bakery",
     "Marina Torto Lavas Saj Bread",
     "1 pcs",
@@ -3650,7 +3613,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2324363",
+    "bm-2324363",
     "vegetables",
     "Fresh Red Tomatoes ( turki ) 1 Kg",
     "1 kg",
@@ -3659,7 +3622,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tomatoes",
   ],
   [
-    "lezzoo-2324368",
+    "bm-2324368",
     "vegetables",
     "Fresh White Onion 1 Kg",
     "1 kg",
@@ -3668,7 +3631,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Onions",
   ],
   [
-    "lezzoo-2324390",
+    "bm-2324390",
     "vegetables",
     "Fresh Yellow Onions 1 Kg",
     "1 kg",
@@ -3677,7 +3640,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Onions",
   ],
   [
-    "lezzoo-2324370",
+    "bm-2324370",
     "vegetables",
     "Fresh Baby Potatoes 1 Kg",
     "1 kg",
@@ -3686,7 +3649,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Potatoes",
   ],
   [
-    "lezzoo-2324373",
+    "bm-2324373",
     "vegetables",
     "Fresh Iceberg Lettuce 1pcs",
     "1 pcs",
@@ -3695,7 +3658,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2324377",
+    "bm-2324377",
     "pantry-grains",
     "Kalleh Mayonnaise",
     "1 pcs",
@@ -3704,7 +3667,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mayonnaise Sauce",
   ],
   [
-    "lezzoo-2324388",
+    "bm-2324388",
     "vegetables",
     "Fresh Red Long Pepper 1 Kg",
     "1 kg",
@@ -3713,7 +3676,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Peppers",
   ],
   [
-    "lezzoo-2324392",
+    "bm-2324392",
     "vegetables",
     "Fresh Red Bell Pepper 1 Kg",
     "1 kg",
@@ -3722,7 +3685,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Peppers",
   ],
   [
-    "lezzoo-2324395",
+    "bm-2324395",
     "vegetables",
     "Fresh Hot Green Chili Peppers 1 Kg",
     "1 kg",
@@ -3731,7 +3694,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chili Peppers",
   ],
   [
-    "lezzoo-2324396",
+    "bm-2324396",
     "vegetables",
     "Fresh Sweet Green Chili Peppers 1 Kg",
     "1 kg",
@@ -3740,7 +3703,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chili Peppers",
   ],
   [
-    "lezzoo-2324403",
+    "bm-2324403",
     "vegetables",
     "Fresh Green Beans 1 Kg",
     "1 kg",
@@ -3749,7 +3712,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Green Beans",
   ],
   [
-    "lezzoo-2324405",
+    "bm-2324405",
     "vegetables",
     "Fresh Ginger 1 Kg",
     "1 kg",
@@ -3758,7 +3721,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Root Vegetables",
   ],
   [
-    "lezzoo-2324406",
+    "bm-2324406",
     "vegetables",
     "Fresh Beetroot 1 Kg",
     "1 kg",
@@ -3767,7 +3730,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Root Vegetables",
   ],
   [
-    "lezzoo-2324443",
+    "bm-2324443",
     "vegetables",
     "Fresh Red Radish 1 Bunch",
     "1 pcs",
@@ -3776,7 +3739,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Root Vegetables",
   ],
   [
-    "lezzoo-2324417",
+    "bm-2324417",
     "fruits",
     "Fresh Red Grapefruit 1 Kg",
     "1 kg",
@@ -3785,7 +3748,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Citrus",
   ],
   [
-    "lezzoo-2324419",
+    "bm-2324419",
     "fruits",
     "Fresh Green Lemon 1kg",
     "1 kg",
@@ -3794,7 +3757,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Citrus",
   ],
   [
-    "lezzoo-2324412",
+    "bm-2324412",
     "fruits",
     "Fresh Watermelon 1 Pcs",
     "1 pcs",
@@ -3803,7 +3766,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Melons",
   ],
   [
-    "lezzoo-2324421",
+    "bm-2324421",
     "fruits",
     "Fresh Cantaloupe Melon",
     "1 pcs",
@@ -3812,7 +3775,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Melons",
   ],
   [
-    "lezzoo-2324414",
+    "bm-2324414",
     "fruits",
     "Fresh Pineapple 1 Pcs",
     "1 pcs",
@@ -3821,7 +3784,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tropical & Exotic",
   ],
   [
-    "lezzoo-2324422",
+    "bm-2324422",
     "fruits",
     "Fresh Avocado 1kg",
     "1 kg",
@@ -3830,7 +3793,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tropical & Exotic",
   ],
   [
-    "lezzoo-2324430",
+    "bm-2324430",
     "fruits",
     "Fresh Mango 1kg",
     "1 kg",
@@ -3839,7 +3802,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tropical & Exotic",
   ],
   [
-    "lezzoo-2324432",
+    "bm-2324432",
     "fruits",
     "Fresh Dragon Fruit (Pitaya) 1kg",
     "1 kg",
@@ -3848,7 +3811,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tropical & Exotic",
   ],
   [
-    "lezzoo-2324428",
+    "bm-2324428",
     "fruits",
     "Fresh Golden Apples 1kg",
     "1 kg",
@@ -3857,7 +3820,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apples & Pears",
   ],
   [
-    "lezzoo-2324425",
+    "bm-2324425",
     "fruits",
     "Fresh Black Grapes 1kg",
     "1 kg",
@@ -3866,7 +3829,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Other Fruits",
   ],
   [
-    "lezzoo-2324427",
+    "bm-2324427",
     "chips-snacks",
     "Fresh Chestnuts 1kg",
     "1 kg",
@@ -3875,7 +3838,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chestnuts",
   ],
   [
-    "lezzoo-2324437",
+    "bm-2324437",
     "vegetables",
     "Fresh Spinach 1 Bunch",
     "1 pcs",
@@ -3884,7 +3847,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2324438",
+    "bm-2324438",
     "vegetables",
     "Fresh Arugula (Rocket) 1 Bunch",
     "1 pcs",
@@ -3893,7 +3856,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2324445",
+    "bm-2324445",
     "vegetables",
     "Fresh Chard (Silaq) Bundle 1 Bunch",
     "1 pcs",
@@ -3902,7 +3865,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2324449",
+    "bm-2324449",
     "vegetables",
     "Fresh Leeks (Bunch) 1pcs",
     "1 pcs",
@@ -3911,7 +3874,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2324439",
+    "bm-2324439",
     "fresh-herbs-greens",
     "Fresh Celery leaves 1 Bunch",
     "1 pcs",
@@ -3920,7 +3883,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fresh Herbs",
   ],
   [
-    "lezzoo-2324440",
+    "bm-2324440",
     "fresh-herbs-greens",
     "Fresh Mint 1 Bunch",
     "1 pcs",
@@ -3929,7 +3892,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fresh Mint",
   ],
   [
-    "lezzoo-2324442",
+    "bm-2324442",
     "fresh-herbs-greens",
     "Fresh Garden Cress 1 Bunch",
     "1 pcs",
@@ -3938,7 +3901,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garden Cress",
   ],
   [
-    "lezzoo-2324444",
+    "bm-2324444",
     "fresh-herbs-greens",
     "Fresh Dill 1 Bunch",
     "1 pcs",
@@ -3947,7 +3910,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fresh Dill",
   ],
   [
-    "lezzoo-2324448",
+    "bm-2324448",
     "vegetables",
     "Fresh Green Onions (Scallions) 1kg",
     "1 kg",
@@ -3956,7 +3919,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Onions",
   ],
   [
-    "lezzoo-2324451",
+    "bm-2324451",
     "beverages",
     "Life Natural Mineral Water 500ml x 12pcs",
     "500 ml · 12 pcs",
@@ -3965,7 +3928,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324458",
+    "bm-2324458",
     "beverages",
     "Life Natural Spring Water 1.5L x 6pcs",
     "1.5 L · 6 pcs",
@@ -3974,7 +3937,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324467",
+    "bm-2324467",
     "beverages",
     "Life Natural Spring Water Cups 60 x 180cc",
     "1 pcs",
@@ -3983,7 +3946,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324468",
+    "bm-2324468",
     "beverages",
     "Life Natural Spring Water 330ml x 24pcs",
     "330 ml · 24 pcs",
@@ -3992,7 +3955,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324469",
+    "bm-2324469",
     "beverages",
     "Life Natural Spring Water 450ml x 12pcs",
     "450 ml · 12 pcs",
@@ -4001,7 +3964,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324533",
+    "bm-2324533",
     "beverages",
     "180ml x 60pcsMassafi Natural Mineral Water Cups",
     "180 ml",
@@ -4010,7 +3973,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324534",
+    "bm-2324534",
     "beverages",
     "Massafi Bottled Drinking Water 16L",
     "16 L",
@@ -4019,7 +3982,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324535",
+    "bm-2324535",
     "beverages",
     "Massafi Bottled Drinking Water 330ML X 24PCS",
     "330 ml · 24 pcs",
@@ -4028,7 +3991,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324536",
+    "bm-2324536",
     "beverages",
     "Massafi Natural Mineral Water Pack 500ml x12",
     "500 ml",
@@ -4037,7 +4000,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324537",
+    "bm-2324537",
     "beverages",
     "Massafi Natural Mineral Water Cups 110ml x 100pcs",
     "110 ml · 100 pcs",
@@ -4046,7 +4009,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324538",
+    "bm-2324538",
     "beverages",
     "Massafi Natural Mineral Water 220ml x 48 Pieces",
     "220 ml · 48 pcs",
@@ -4055,7 +4018,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2324474",
+    "bm-2324474",
     "pantry-grains",
     "Mersin Cajun Seasoning for French Fries",
     "1 pcs",
@@ -4064,7 +4027,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324481",
+    "bm-2324481",
     "pantry-grains",
     "Kenton Cream Caramel with Caramel Powder",
     "1 pcs",
@@ -4073,7 +4036,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Custard & Puddings",
   ],
   [
-    "lezzoo-2324486",
+    "bm-2324486",
     "pantry-grains",
     "Kenton Cocoa Pudding Chocolate Love",
     "1 pcs",
@@ -4082,7 +4045,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2324488",
+    "bm-2324488",
     "pantry-grains",
     "Kenton Chocolate Hazelnut Pudding",
     "1 pcs",
@@ -4091,7 +4054,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2324500",
+    "bm-2324500",
     "pantry-grains",
     "Kenton Vanillin with Sugar",
     "1 pcs",
@@ -4100,7 +4063,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavoring Extracts",
   ],
   [
-    "lezzoo-2324508",
+    "bm-2324508",
     "snacks-sweets",
     "Gullon Cuor di Cereale Classico Whole Wheat Biscuits with Oat Flakes",
     "1 pcs",
@@ -4109,7 +4072,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wholewheat Biscuits",
   ],
   [
-    "lezzoo-2324509",
+    "bm-2324509",
     "snacks-sweets",
     "Gullon Zero Sugar Free Shortbread Biscuits",
     "1 pcs",
@@ -4118,7 +4081,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2324511",
+    "bm-2324511",
     "snacks-sweets",
     "Gullon Digestive Biscuits 33% Less Fat",
     "1 pcs",
@@ -4127,7 +4090,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2324513",
+    "bm-2324513",
     "snacks-sweets",
     "Gullon Digestive Oats Orange Biscuits",
     "1 pcs",
@@ -4136,7 +4099,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2324515",
+    "bm-2324515",
     "snacks-sweets",
     "Gullon Zero No Sugar Added Breakfast Biscuits with Whole Grains",
     "1 pcs",
@@ -4145,7 +4108,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breakfast Biscuits",
   ],
   [
-    "lezzoo-2324525",
+    "bm-2324525",
     "pantry-grains",
     "American Garden Real U.S Mayonnaise Original",
     "1 pcs",
@@ -4154,7 +4117,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mayonnaise Sauce",
   ],
   [
-    "lezzoo-2324539",
+    "bm-2324539",
     "beverages",
     "Mirinda Orange Soft Drink 250ml",
     "250 ml",
@@ -4163,7 +4126,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324541",
+    "bm-2324541",
     "beverages",
     "Mirinda Orange Soft Drink 300ml",
     "300 ml",
@@ -4172,7 +4135,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324543",
+    "bm-2324543",
     "beverages",
     "Mirinda Orange Soft Drink Can 330ml",
     "330 ml",
@@ -4181,7 +4144,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324545",
+    "bm-2324545",
     "beverages",
     "Mountain Dew Carbonated Soft Drink Can 150ml",
     "150 ml",
@@ -4190,7 +4153,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324546",
+    "bm-2324546",
     "beverages",
     "Mountain Dew Carbonated Soft Drink Glass Bottle",
     "1 pcs",
@@ -4199,7 +4162,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324567",
+    "bm-2324567",
     "beverages",
     "Pepsi Carbonated Soft Drink 150ml",
     "150 ml",
@@ -4208,7 +4171,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324580",
+    "bm-2324580",
     "beverages",
     "Tropia Mandarin Flavored Carbonated Drink",
     "1 pcs",
@@ -4217,7 +4180,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2324583",
+    "bm-2324583",
     "beverages",
     "Red Bull Energy Drink 250ml - Arabic",
     "250 ml",
@@ -4226,7 +4189,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2324584",
+    "bm-2324584",
     "beverages",
     "White Tiger Organic Energy Drink",
     "1 pcs",
@@ -4235,7 +4198,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2324587",
+    "bm-2324587",
     "beverages",
     "Wild Tiger Energy Drink",
     "1 pcs",
@@ -4244,7 +4207,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2324592",
+    "bm-2324592",
     "pantry-grains",
     "Meat Tashreeb Spices",
     "1 pcs",
@@ -4253,7 +4216,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324593",
+    "bm-2324593",
     "pantry-grains",
     "Chicken Spices",
     "1 pcs",
@@ -4262,7 +4225,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324599",
+    "bm-2324599",
     "pantry-grains",
     "Kleicha Filling Spice Mix",
     "1 pcs",
@@ -4271,7 +4234,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324606",
+    "bm-2324606",
     "pantry-grains",
     "Mixed 7 Spices",
     "1 pcs",
@@ -4280,7 +4243,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324608",
+    "bm-2324608",
     "pantry-grains",
     "Dolma Spices",
     "1 pcs",
@@ -4289,7 +4252,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324609",
+    "bm-2324609",
     "pantry-grains",
     "Chicken Tashreeb Spices",
     "1 pcs",
@@ -4298,7 +4261,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324611",
+    "bm-2324611",
     "pantry-grains",
     "Brown Biryani Spices",
     "1 pcs",
@@ -4307,7 +4270,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2324594",
+    "bm-2324594",
     "pantry-grains",
     "Coarse Cinnamon (Darsin)",
     "1 pcs",
@@ -4316,7 +4279,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cinnamon",
   ],
   [
-    "lezzoo-2324595",
+    "bm-2324595",
     "pantry-grains",
     "Turkish Red Pepper Flakes (Pul Biber)",
     "1 pcs",
@@ -4325,7 +4288,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2324596",
+    "bm-2324596",
     "pantry-grains",
     "Ground Black Pepper",
     "1 pcs",
@@ -4334,7 +4297,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2324598",
+    "bm-2324598",
     "pantry-grains",
     "Ground Cinnamon",
     "1 pcs",
@@ -4343,7 +4306,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2324601",
+    "bm-2324601",
     "pantry-grains",
     "Ground Cumin",
     "1 pcs",
@@ -4352,7 +4315,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2324603",
+    "bm-2324603",
     "pantry-grains",
     "Ground Turmeric",
     "1 pcs",
@@ -4361,7 +4324,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2324619",
+    "bm-2324619",
     "pantry-grains",
     "Alen Corn Flour",
     "1 pcs",
@@ -4370,7 +4333,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Starch",
   ],
   [
-    "lezzoo-2324625",
+    "bm-2324625",
     "chips-snacks",
     "Alen Coconut Powder",
     "1 pcs",
@@ -4379,7 +4342,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2324635",
+    "bm-2324635",
     "pantry-grains",
     "Alen Cream of Mushroom Soup",
     "1 pcs",
@@ -4388,7 +4351,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2324655",
+    "bm-2324655",
     "pantry-grains",
     "Alen Chicken Broth Vermicelli Soup",
     "1 pcs",
@@ -4397,7 +4360,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2324638",
+    "bm-2324638",
     "pantry-grains",
     "Nalin Ready Cold Amba Sauce",
     "1 pcs",
@@ -4406,7 +4369,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Amba",
   ],
   [
-    "lezzoo-2324640",
+    "bm-2324640",
     "pantry-grains",
     "Alen Cocoa Powder",
     "1 pcs",
@@ -4415,7 +4378,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cocoa Powder",
   ],
   [
-    "lezzoo-2324652",
+    "bm-2324652",
     "pantry-grains",
     "Alen Iodised Salt",
     "1 pcs",
@@ -4424,7 +4387,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Table Salt",
   ],
   [
-    "lezzoo-2324653",
+    "bm-2324653",
     "pantry-grains",
     "Alen Iodized Table Salt",
     "1 pcs",
@@ -4433,7 +4396,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Table Salt",
   ],
   [
-    "lezzoo-2324657",
+    "bm-2324657",
     "pantry-grains",
     "Alen Baking Powder 30x10g",
     "1 pcs",
@@ -4442,7 +4405,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2324658",
+    "bm-2324658",
     "pantry-grains",
     "Alen Vanilla with Sugar",
     "1 pcs",
@@ -4451,7 +4414,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavoring Extracts",
   ],
   [
-    "lezzoo-2324659",
+    "bm-2324659",
     "pantry-grains",
     "Alen Chicken Bouillon Cubes",
     "1 pcs",
@@ -4460,7 +4423,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2324683",
+    "bm-2324683",
     "beverages",
     "Nawras Ceylon Black Tea 25 Tea Bags",
     "1 pcs",
@@ -4469,7 +4432,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tea Bags",
   ],
   [
-    "lezzoo-2324684",
+    "bm-2324684",
     "chocolate-bars",
     "Florida American Chocolate Chip Cookies",
     "1 pcs",
@@ -4478,7 +4441,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2324692",
+    "bm-2324692",
     "beverages",
     "Rang Orange Drink",
     "1 pcs",
@@ -4487,7 +4450,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2327318",
+    "bm-2327318",
     "dairy-bakery",
     "Albashir Coconut Taste Cake",
     "1 pcs",
@@ -4496,7 +4459,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2327322",
+    "bm-2327322",
     "dairy-bakery",
     "Albashir Lemon Taste Cake",
     "1 pcs",
@@ -4505,7 +4468,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2327332",
+    "bm-2327332",
     "beverages",
     "Shireen Kani Mazi Natural Spring Water 48 pcs x 200 ml",
     "48 pcs · 200 ml",
@@ -4514,7 +4477,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2327333",
+    "bm-2327333",
     "beverages",
     "Daity Mint Drinking Yoghurt Doogh",
     "1 pcs",
@@ -4523,7 +4486,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Doogh",
   ],
   [
-    "lezzoo-2327334",
+    "bm-2327334",
     "household",
     "Pafin Extra Power Scouring Sponge",
     "1 pcs",
@@ -4532,7 +4495,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2327335",
+    "bm-2327335",
     "household",
     "Pafin Extra Power Cleaning Sponge",
     "1 pcs",
@@ -4541,7 +4504,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2327344",
+    "bm-2327344",
     "household",
     "Ucpinar Plastik Zumrut Triple Carpet Brush",
     "1 pcs",
@@ -4550,7 +4513,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2327345",
+    "bm-2327345",
     "household",
     "Ucpinar Plastic Carpet Sweeper Brush",
     "1 pcs",
@@ -4559,7 +4522,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2327348",
+    "bm-2327348",
     "household",
     "Pafin Tall Kitchen Rolled Garbage Bags",
     "1 pcs",
@@ -4568,7 +4531,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2327349",
+    "bm-2327349",
     "household",
     "Al-Janabi Rolled Garbage Bags 75x90cm",
     "1 pcs",
@@ -4577,7 +4540,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2327350",
+    "bm-2327350",
     "household",
     "Pafin Rolled Garbage Bags 100 x 150 cm",
     "150 cm",
@@ -4586,7 +4549,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2327352",
+    "bm-2327352",
     "household",
     "Pafin Rolled Garbage Bags 45x55cm 20 Pieces",
     "20 pcs",
@@ -4595,7 +4558,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2327353",
+    "bm-2327353",
     "household",
     "Al-Aila Glass Squeegee Red",
     "1 pcs",
@@ -4604,7 +4567,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Squeegees & Scrapers",
   ],
   [
-    "lezzoo-2327354",
+    "bm-2327354",
     "household",
     "Al-Hafidh Window Squeegee",
     "1 pcs",
@@ -4613,7 +4576,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Squeegees & Scrapers",
   ],
   [
-    "lezzoo-2327402",
+    "bm-2327402",
     "household",
     "Akfix 710 Professional Fast Adhesive Kit",
     "1 pcs",
@@ -4622,7 +4585,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2327413",
+    "bm-2327413",
     "baby-personal-care",
     "Deira Professional Beautycare Tweezers",
     "1 pcs",
@@ -4631,7 +4594,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Makeup Tools",
   ],
   [
-    "lezzoo-2327415",
+    "bm-2327415",
     "baby-personal-care",
     "Dajira Beautycare Professional Scissors",
     "1 pcs",
@@ -4640,7 +4603,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Manicure & Pedicure Tools",
   ],
   [
-    "lezzoo-2327416",
+    "bm-2327416",
     "baby-personal-care",
     "Della Beautycare Professional Quality Scissors",
     "1 pcs",
@@ -4649,7 +4612,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Manicure & Pedicure Tools",
   ],
   [
-    "lezzoo-2327422",
+    "bm-2327422",
     "baby-personal-care",
     "Neseem Cuticle Nipper 9cm",
     "9 cm",
@@ -4658,7 +4621,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Manicure & Pedicure Tools",
   ],
   [
-    "lezzoo-2327427",
+    "bm-2327427",
     "baby-personal-care",
     "Neseem Nail File 100/180 Grit - 2 Pieces",
     "2 pcs",
@@ -4667,7 +4630,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nail Files",
   ],
   [
-    "lezzoo-2327433",
+    "bm-2327433",
     "baby-personal-care",
     "Nezeem Eyelash Curler 10.5cm",
     "10.5 cm",
@@ -4676,7 +4639,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Makeup Tools",
   ],
   [
-    "lezzoo-2327442",
+    "bm-2327442",
     "baby-personal-care",
     "Spiffy Macromolecule Dental Floss Picks 50 Pcs",
     "50 pcs",
@@ -4685,7 +4648,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floss & Accessories",
   ],
   [
-    "lezzoo-2327454",
+    "bm-2327454",
     "baby-personal-care",
     "Maxpert Hair Styling Aqua Wax 6 Blue",
     "1 pcs",
@@ -4694,7 +4657,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2327467",
+    "bm-2327467",
     "household",
     "Energizer 2025 Lithium Coin Battery 3V",
     "1 pcs",
@@ -4703,7 +4666,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coin Cell Batteries",
   ],
   [
-    "lezzoo-2327470",
+    "bm-2327470",
     "beverages",
     "Good Day Cappuccino Instant Coffee with Cocoa Granule",
     "1 pcs",
@@ -4712,7 +4675,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cappuccino",
   ],
   [
-    "lezzoo-2327489",
+    "bm-2327489",
     "beverages",
     "Golden Best Cappuccino with Extra Choco Granule",
     "1 pcs",
@@ -4721,7 +4684,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cappuccino",
   ],
   [
-    "lezzoo-2327482",
+    "bm-2327482",
     "beverages",
     "Kharta Khadra Yerba Mate",
     "1 pcs",
@@ -4730,7 +4693,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Yerba Mate Leaves",
   ],
   [
-    "lezzoo-2327492",
+    "bm-2327492",
     "household",
     "Dips Naphthalene Balls Insecticide",
     "1 pcs",
@@ -4739,7 +4702,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2327494",
+    "bm-2327494",
     "household",
     "Dips Powerful Drain Cleaner",
     "1 pcs",
@@ -4748,7 +4711,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Drain Cleaners",
   ],
   [
-    "lezzoo-2327510",
+    "bm-2327510",
     "household",
     "SPUP White Shoes Cleaning Agent Foam Shoe Cleaner",
     "1 pcs",
@@ -4757,7 +4720,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Shoe Polish",
   ],
   [
-    "lezzoo-2327527",
+    "bm-2327527",
     "baby-personal-care",
     "Medital Neon Waterproof Plasters 40 Pieces",
     "40 pcs",
@@ -4766,7 +4729,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2327528",
+    "bm-2327528",
     "baby-personal-care",
     "First-aid Bandage 100 Pieces Various Sizes",
     "100 pcs",
@@ -4775,7 +4738,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2327532",
+    "bm-2327532",
     "baby-personal-care",
     "Hansung Pellet Hot Wax - Pink",
     "1 pcs",
@@ -4784,7 +4747,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Waxing & Hair Removal",
   ],
   [
-    "lezzoo-2327561",
+    "bm-2327561",
     "beverages",
     "Frida Lemon Carbonated Drink",
     "1 pcs",
@@ -4793,7 +4756,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Lemonade",
   ],
   [
-    "lezzoo-2327563",
+    "bm-2327563",
     "household",
     "Taba Rolled Garbage Bags 80x110cm 10 Pieces",
     "10 pcs",
@@ -4802,7 +4765,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2327565",
+    "bm-2327565",
     "frozen-meats",
     "Gold French Fries 2.5 kg",
     "2.5 kg",
@@ -4811,7 +4774,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2327570",
+    "bm-2327570",
     "frozen-meats",
     "Frozen Mackerel Fish Fillet",
     "1 pcs",
@@ -4820,7 +4783,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fillet",
   ],
   [
-    "lezzoo-2327576",
+    "bm-2327576",
     "beverages",
     "Nada Strawberry Flavored Milk",
     "1 pcs",
@@ -4829,7 +4792,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2327577",
+    "bm-2327577",
     "beverages",
     "Nada Premium Banana Flavored Milk",
     "1 pcs",
@@ -4838,7 +4801,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2327578",
+    "bm-2327578",
     "beverages",
     "Nada Chocolate Flavored Milk",
     "1 pcs",
@@ -4847,7 +4810,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2327597",
+    "bm-2327597",
     "beverages",
     "Nada Banana Milk Long Life",
     "1 pcs",
@@ -4856,7 +4819,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2327599",
+    "bm-2327599",
     "beverages",
     "Nada Chocolate Milk Long Life",
     "1 pcs",
@@ -4865,7 +4828,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2329073",
+    "bm-2329073",
     "beverages",
     "Al-Malleh Cocoa Milk",
     "1 pcs",
@@ -4874,7 +4837,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2329074",
+    "bm-2329074",
     "beverages",
     "Kalleh Banana Milk",
     "1 pcs",
@@ -4883,7 +4846,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2329075",
+    "bm-2329075",
     "beverages",
     "Kalleh Strawberry Milk",
     "1 pcs",
@@ -4892,7 +4855,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2329553",
+    "bm-2329553",
     "beverages",
     "Coco Queen Melon Milk Drink",
     "1 pcs",
@@ -4901,7 +4864,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2329062",
+    "bm-2329062",
     "dairy-bakery",
     "Kalleh Roja Arab Cheese",
     "1 pcs",
@@ -4910,7 +4873,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2329071",
+    "bm-2329071",
     "dairy-bakery",
     "Kalleh Low Fat Milk 1L",
     "1 L",
@@ -4919,7 +4882,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Low Fat Milk",
   ],
   [
-    "lezzoo-2329078",
+    "bm-2329078",
     "household",
     "Cif Cream Cleaner Ammonia",
     "1 pcs",
@@ -4928,7 +4891,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329442",
+    "bm-2329442",
     "household",
     "OMO Matic Expert Liquid Detergent Savon de Marseille",
     "1 pcs",
@@ -4937,7 +4900,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2329444",
+    "bm-2329444",
     "household",
     "Jif Ultra Fast Kitchen Spray Orange",
     "1 pcs",
@@ -4946,7 +4909,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2329446",
+    "bm-2329446",
     "frozen-meats",
     "Alrahma Crispy Chicken Nuggets",
     "1 pcs",
@@ -4955,7 +4918,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2329450",
+    "bm-2329450",
     "dairy-bakery",
     "Kalleh Light Cream",
     "1 pcs",
@@ -4964,7 +4927,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fresh",
   ],
   [
-    "lezzoo-2329459",
+    "bm-2329459",
     "beverages",
     "Shireen Natural Spring Water 12 pcs x 330ml",
     "12 pcs · 330 ml",
@@ -4973,7 +4936,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2329460",
+    "bm-2329460",
     "beverages",
     "Shireen Bottled Water Glass Bottles 330ML X 12 pcs",
     "330 ml · 12 pcs",
@@ -4982,7 +4945,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2329461",
+    "bm-2329461",
     "beverages",
     "Shireen Natural Spring Water Cups 180mlx 60",
     "1 pcs",
@@ -4991,7 +4954,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2329462",
+    "bm-2329462",
     "beverages",
     "Shireen Bottled Drinking Water 17ltr x 1pcs",
     "1 pcs",
@@ -5000,7 +4963,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2329463",
+    "bm-2329463",
     "beverages",
     "tavga Natural Drinking Water Cups Carton 60 pcs x 170 ml",
     "60 pcs · 170 ml",
@@ -5009,7 +4972,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329466",
+    "bm-2329466",
     "beverages",
     "Bakoor Natural Mineral Water Cups 180 ml x 60 pcs",
     "180 ml · 60 pcs",
@@ -5018,7 +4981,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329470",
+    "bm-2329470",
     "beverages",
     "Slemani Natural Drinking Water 6 pcs x 1.5L",
     "6 pcs · 1.5 L",
@@ -5027,7 +4990,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329472",
+    "bm-2329472",
     "beverages",
     "Slemani Bottled Drinking Water Pack 12 pcs0.5L",
     "5 L",
@@ -5036,7 +4999,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329473",
+    "bm-2329473",
     "beverages",
     "Slemani Natural Mineral Water 330ml x 24",
     "330 ml",
@@ -5045,7 +5008,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329474",
+    "bm-2329474",
     "beverages",
     "Lausanne Natural Mineral Water 17ltr",
     "1 pcs",
@@ -5054,7 +5017,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329475",
+    "bm-2329475",
     "beverages",
     "Safeen Bottled Drinking Water 17L",
     "17 L",
@@ -5063,7 +5026,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329476",
+    "bm-2329476",
     "beverages",
     "San Benedetto Still Natural Mineral Water 24 pcs x 330 ml",
     "24 pcs · 330 ml",
@@ -5072,7 +5035,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329478",
+    "bm-2329478",
     "beverages",
     "Al Waha Bottled Drinking Water 500ml x 12",
     "500 ml",
@@ -5081,7 +5044,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2329482",
+    "bm-2329482",
     "household",
     "Rang Charcoal 1.5kg",
     "1.5 kg",
@@ -5090,7 +5053,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cooking & Heating Fuel",
   ],
   [
-    "lezzoo-2329490",
+    "bm-2329490",
     "household",
     "Arimo Non-Stick Frying Pan 26cm",
     "26 cm",
@@ -5099,7 +5062,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frying Pans",
   ],
   [
-    "lezzoo-2329495",
+    "bm-2329495",
     "household",
     "teapot filter",
     "1 pcs",
@@ -5108,7 +5071,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Water Dispensers",
   ],
   [
-    "lezzoo-2329500",
+    "bm-2329500",
     "pantry-grains",
     "Henan Skipjack Tuna Meat in Vegetable Oil",
     "1 pcs",
@@ -5117,7 +5080,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2329502",
+    "bm-2329502",
     "pantry-grains",
     "Henan Garlic Sauce",
     "1 pcs",
@@ -5126,7 +5089,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garlic Mayonnaise",
   ],
   [
-    "lezzoo-2329515",
+    "bm-2329515",
     "pantry-grains",
     "Savory Lemon Culinary Essence",
     "1 pcs",
@@ -5135,7 +5098,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavoring Extracts",
   ],
   [
-    "lezzoo-2329531",
+    "bm-2329531",
     "beverages",
     "Royal Slimming Tea",
     "1 pcs",
@@ -5144,7 +5107,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Herbal Infusions",
   ],
   [
-    "lezzoo-2329539",
+    "bm-2329539",
     "beverages",
     "Kratos Energy Drink Zero Sugar 250ml",
     "250 ml",
@@ -5153,7 +5116,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2329541",
+    "bm-2329541",
     "beverages",
     "Kratus Bubble Gum Energy Drink",
     "1 pcs",
@@ -5162,7 +5125,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2329542",
+    "bm-2329542",
     "beverages",
     "Kraton Energy Drink Original Taste",
     "1 pcs",
@@ -5171,7 +5134,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2329548",
+    "bm-2329548",
     "beverages",
     "Coco Queen Melon Juice with Nata de Coco",
     "1 pcs",
@@ -5180,7 +5143,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juices",
   ],
   [
-    "lezzoo-2329554",
+    "bm-2329554",
     "beverages",
     "Coco Queen Banana Milk Drink",
     "1 pcs",
@@ -5189,7 +5152,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2329564",
+    "bm-2329564",
     "beverages",
     "Maresi Vienna Cacao Drink",
     "1 pcs",
@@ -5198,7 +5161,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Milk",
   ],
   [
-    "lezzoo-2329567",
+    "bm-2329567",
     "beverages",
     "Freez Mix Lychee Carbonated Drink",
     "1 pcs",
@@ -5207,7 +5170,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329569",
+    "bm-2329569",
     "beverages",
     "Freez Mix Carbonated Apple & Grape Drink 275ml",
     "275 ml",
@@ -5216,7 +5179,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329571",
+    "bm-2329571",
     "beverages",
     "Freez Mix Tamarind Carbonated Flavored Drink",
     "1 pcs",
@@ -5225,7 +5188,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329586",
+    "bm-2329586",
     "beverages",
     "Freez Mix Pineapple & Coconut Carbonated Drink 275ml",
     "275 ml",
@@ -5234,7 +5197,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329588",
+    "bm-2329588",
     "beverages",
     "Freez Mix Carbonated Flavored Drink Mango & Peach",
     "1 pcs",
@@ -5243,7 +5206,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329589",
+    "bm-2329589",
     "beverages",
     "Freez Mix Carbonated Lemon & Mint Drink",
     "1 pcs",
@@ -5252,7 +5215,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329590",
+    "bm-2329590",
     "beverages",
     "Freez Mix Strawberry Carbonated Flavored Drink",
     "1 pcs",
@@ -5261,7 +5224,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329591",
+    "bm-2329591",
     "beverages",
     "Freez Mix Blue Hawaii Tropical Fruits Carbonated Drink",
     "1 pcs",
@@ -5270,7 +5233,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329592",
+    "bm-2329592",
     "beverages",
     "Freez Mix Berry Mix Carbonated Drink",
     "1 pcs",
@@ -5279,7 +5242,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329595",
+    "bm-2329595",
     "beverages",
     "Freez Mix Kiwi & Lime Carbonated Drink",
     "1 pcs",
@@ -5288,7 +5251,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329596",
+    "bm-2329596",
     "beverages",
     "Freez Mix Pomegranate Carbonated Flavored Drink",
     "1 pcs",
@@ -5297,7 +5260,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329598",
+    "bm-2329598",
     "beverages",
     "Freez Mix Blue Hawaii Carbonated Drink Zero Sugar",
     "1 pcs",
@@ -5306,7 +5269,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329599",
+    "bm-2329599",
     "beverages",
     "Freez Mix Zero Sugar Mango & Peach Carbonated Drink",
     "1 pcs",
@@ -5315,7 +5278,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329677",
+    "bm-2329677",
     "beverages",
     "Sprite Lemon-Lime Flavoured Carbonated Soft Drink",
     "1 pcs",
@@ -5324,7 +5287,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329605",
+    "bm-2329605",
     "beverages",
     "Coco Queen Basil Seed Drink with Red Grape Flavor",
     "1 pcs",
@@ -5333,7 +5296,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2329606",
+    "bm-2329606",
     "beverages",
     "Coco Queen Basil Seed Drink with Mango",
     "1 pcs",
@@ -5342,7 +5305,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2329620",
+    "bm-2329620",
     "beverages",
     "Coco Queen Coconut Milk Drink with Nata de Coco Melon Flavor",
     "1 pcs",
@@ -5351,7 +5314,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2329607",
+    "bm-2329607",
     "beverages",
     "Coco Queen Basil Seed Drink with Lychee",
     "1 pcs",
@@ -5360,7 +5323,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2329608",
+    "bm-2329608",
     "beverages",
     "Coco Queen Basil Seed Drink with White Grape Flavor",
     "1 pcs",
@@ -5369,7 +5332,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2329625",
+    "bm-2329625",
     "household",
     "Al Emlaq Dishwashing Liquid Lemon",
     "1 pcs",
@@ -5378,7 +5341,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2329628",
+    "bm-2329628",
     "household",
     "Al-Emlaq Dishwashing Liquid Lily",
     "1 pcs",
@@ -5387,7 +5350,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2329631",
+    "bm-2329631",
     "household",
     "Al-Emlaq Multipurpose Freshener Flowers",
     "1 pcs",
@@ -5396,7 +5359,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329632",
+    "bm-2329632",
     "household",
     "Al-Emlaq Multipurpose Freshener Jasmine",
     "1 pcs",
@@ -5405,7 +5368,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329633",
+    "bm-2329633",
     "household",
     "Al Emlaq Multipurpose Freshener Lavender",
     "1 pcs",
@@ -5414,7 +5377,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329634",
+    "bm-2329634",
     "household",
     "Al-Emlaq Multipurpose Freshener Ocean Breeze",
     "1 pcs",
@@ -5423,7 +5386,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329637",
+    "bm-2329637",
     "household",
     "Al Emlaq Super Gel Multipurpose Cleaner Flower Rose",
     "1 pcs",
@@ -5432,7 +5395,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329638",
+    "bm-2329638",
     "household",
     "Al Emlaq Super Gel Lavender Twist Multipurpose Cleaner",
     "1 pcs",
@@ -5441,7 +5404,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329719",
+    "bm-2329719",
     "household",
     "Asperox Multi Purpose Cleaner",
     "1 pcs",
@@ -5450,7 +5413,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2329635",
+    "bm-2329635",
     "household",
     "Al-Emlaq Chlor Javel Multi-Action Bleach",
     "1 pcs",
@@ -5459,7 +5422,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2329694",
+    "bm-2329694",
     "household",
     "Peros Classic Bleach",
     "1 pcs",
@@ -5468,7 +5431,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2329653",
+    "bm-2329653",
     "household",
     "Orax Floor Cleaner Lavender & Margaret",
     "1 pcs",
@@ -5477,7 +5440,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2329654",
+    "bm-2329654",
     "household",
     "Orax Floor Cleaner Anemone Coronaria",
     "1 pcs",
@@ -5486,7 +5449,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2329655",
+    "bm-2329655",
     "household",
     "Orax Floor Cleaner Rosemary",
     "1 pcs",
@@ -5495,7 +5458,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2329656",
+    "bm-2329656",
     "household",
     "Orax Floor Cleaner Bakhour Al Oud",
     "1 pcs",
@@ -5504,7 +5467,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2329657",
+    "bm-2329657",
     "household",
     "Orax Floor Cleaner Sea Herbs",
     "1 pcs",
@@ -5513,7 +5476,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2329658",
+    "bm-2329658",
     "household",
     "Orax Floor Cleaner Gardenia",
     "1 pcs",
@@ -5522,7 +5485,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2329663",
+    "bm-2329663",
     "baby-personal-care",
     "Gersy Wet Wipes 80 Pieces",
     "80 pcs",
@@ -5531,7 +5494,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2329666",
+    "bm-2329666",
     "chips-snacks",
     "Castania Mixed Nuts",
     "1 pcs",
@@ -5540,7 +5503,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2329667",
+    "bm-2329667",
     "chips-snacks",
     "Castania Mixed Kernels",
     "1 pcs",
@@ -5549,7 +5512,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2329671",
+    "bm-2329671",
     "chips-snacks",
     "Castania Trio Mix Almonds, Cashews & Peanuts Blend",
     "1 pcs",
@@ -5558,7 +5521,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2329679",
+    "bm-2329679",
     "pantry-grains",
     "Golden Tak Distilled Vinegar",
     "1 pcs",
@@ -5567,7 +5530,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2329680",
+    "bm-2329680",
     "pantry-grains",
     "Golden Tak Distilled White Vinegar",
     "1 pcs",
@@ -5576,7 +5539,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2329686",
+    "bm-2329686",
     "pantry-grains",
     "Tak Makaron Farfalle Pasta",
     "1 pcs",
@@ -5585,7 +5548,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Farfalle",
   ],
   [
-    "lezzoo-2329693",
+    "bm-2329693",
     "household",
     "Peros Matic Lemon Freshness Laundry Detergent Powder",
     "1 pcs",
@@ -5594,7 +5557,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Laundry Powder",
   ],
   [
-    "lezzoo-2329715",
+    "bm-2329715",
     "household",
     "Peros Matik Eye-Catching Whites Laundry Detergent",
     "1 pcs",
@@ -5603,7 +5566,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Laundry Powder",
   ],
   [
-    "lezzoo-2329699",
+    "bm-2329699",
     "baby-personal-care",
     "Peros Olive Oil & Bergamot Flower Moisturizing Liquid Soap",
     "1 pcs",
@@ -5612,7 +5575,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2329700",
+    "bm-2329700",
     "baby-personal-care",
     "Peros Honey & Cotton Flower Nourishing Liquid Soap",
     "1 pcs",
@@ -5621,7 +5584,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2329701",
+    "bm-2329701",
     "household",
     "Asperox Sparx Diamond Dishwasher Capsules Vinegar, Lemon and Baking Soda",
     "1 pcs",
@@ -5630,7 +5593,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2329717",
+    "bm-2329717",
     "household",
     "Asperox Banyo Super Powerful Lime and Dirt Remover",
     "1 pcs",
@@ -5639,7 +5602,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bathroom Cleaner",
   ],
   [
-    "lezzoo-2329718",
+    "bm-2329718",
     "household",
     "Asperox Mutfak Super Powerful Oil and Dirt Remover",
     "1 pcs",
@@ -5648,7 +5611,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2329730",
+    "bm-2329730",
     "pantry-grains",
     "Henan Hummus Tahini",
     "1 pcs",
@@ -5657,7 +5620,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hummus",
   ],
   [
-    "lezzoo-2329756",
+    "bm-2329756",
     "pantry-grains",
     "Henan Ricotta Pasta Sauce",
     "1 pcs",
@@ -5666,7 +5629,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tomato Based Sauce",
   ],
   [
-    "lezzoo-2329764",
+    "bm-2329764",
     "pantry-grains",
     "Henan Whole Black Olives",
     "1 pcs",
@@ -5675,7 +5638,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Black Olives",
   ],
   [
-    "lezzoo-2329765",
+    "bm-2329765",
     "pantry-grains",
     "Henan Pitted Black Olives",
     "1 pcs",
@@ -5684,7 +5647,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Black Olives",
   ],
   [
-    "lezzoo-2329766",
+    "bm-2329766",
     "pantry-grains",
     "Henan White Vinegar",
     "1 pcs",
@@ -5693,7 +5656,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2334563",
+    "bm-2334563",
     "pantry-grains",
     "ZER White Vinegar",
     "1 pcs",
@@ -5702,7 +5665,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2329767",
+    "bm-2329767",
     "pantry-grains",
     "Henan Sliced Green Olives",
     "1 pcs",
@@ -5711,7 +5674,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sliced Olives",
   ],
   [
-    "lezzoo-2329771",
+    "bm-2329771",
     "beverages",
     "7up Lemon & Lime Soft Drink Glass Bottle",
     "1 pcs",
@@ -5720,7 +5683,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329774",
+    "bm-2329774",
     "beverages",
     "7UP Lemon & Lime Soft Drink Can",
     "1 pcs",
@@ -5729,7 +5692,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329782",
+    "bm-2329782",
     "beverages",
     "Mirinda Green Apple Soft Drink 250ml",
     "250 ml",
@@ -5738,7 +5701,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2329784",
+    "bm-2329784",
     "beverages",
     "Mountain Dew Carbonated Soft Drink Can",
     "1 pcs",
@@ -5747,7 +5710,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2330018",
+    "bm-2330018",
     "household",
     "A-Design Damla Series Plastic Bucket with Lid - 8L",
     "8 L",
@@ -5756,7 +5719,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2330020",
+    "bm-2330020",
     "household",
     "Sekizo Cut Stainless Steel Paring Knife 3148-P",
     "1 pcs",
@@ -5765,7 +5728,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2330021",
+    "bm-2330021",
     "household",
     "Shangxing Stainless Steel Kitchen Knife",
     "1 pcs",
@@ -5774,7 +5737,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2330023",
+    "bm-2330023",
     "household",
     "Deli Glass Je Belli Tea Glasses Set of 6",
     "1 pcs",
@@ -5783,7 +5746,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glassware",
   ],
   [
-    "lezzoo-2330042",
+    "bm-2330042",
     "household",
     "Glass4you Tea Glass Set with Handles - 6 Pieces",
     "6 pcs",
@@ -5792,7 +5755,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glassware",
   ],
   [
-    "lezzoo-2330031",
+    "bm-2330031",
     "household",
     "Al-Salami BBQ Grilling Basket with Wooden Handle",
     "1 pcs",
@@ -5801,7 +5764,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bbq Supplies",
   ],
   [
-    "lezzoo-2330034",
+    "bm-2330034",
     "household",
     "Traditional Clay Pot Lid with Steam Holes",
     "1 pcs",
@@ -5810,7 +5773,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pot Lids",
   ],
   [
-    "lezzoo-2330036",
+    "bm-2330036",
     "household",
     "Top Choice Slotted Spoon",
     "1 pcs",
@@ -5819,7 +5782,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spoons & Ladles",
   ],
   [
-    "lezzoo-2330061",
+    "bm-2330061",
     "household",
     "Stainless Steel Dinner Spoon",
     "1 pcs",
@@ -5828,7 +5791,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spoons & Ladles",
   ],
   [
-    "lezzoo-2330037",
+    "bm-2330037",
     "household",
     "Manual Food Chopper and Vegetable Cutter",
     "1 pcs",
@@ -5837,7 +5800,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Food Choppers",
   ],
   [
-    "lezzoo-2330040",
+    "bm-2330040",
     "household",
     "Stainless Steel Egg Whisk with Green Handle",
     "1 pcs",
@@ -5846,7 +5809,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whisks",
   ],
   [
-    "lezzoo-2330050",
+    "bm-2330050",
     "household",
     "Arimo Non-Stick Frying Pan 20cm",
     "20 cm",
@@ -5855,7 +5818,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frying Pans",
   ],
   [
-    "lezzoo-2330051",
+    "bm-2330051",
     "household",
     "Arimo Non-Stick Frying Pan 22cm",
     "22 cm",
@@ -5864,7 +5827,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frying Pans",
   ],
   [
-    "lezzoo-2330059",
+    "bm-2330059",
     "household",
     "Flame Gun No. 920 Electron Strike Light",
     "1 pcs",
@@ -5873,7 +5836,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Torch Lighters",
   ],
   [
-    "lezzoo-2330424",
+    "bm-2330424",
     "dairy-bakery",
     "Rami Farm Pasteurized Low-Fat Milk",
     "1 pcs",
@@ -5882,7 +5845,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Low Fat Milk",
   ],
   [
-    "lezzoo-2330432",
+    "bm-2330432",
     "dairy-bakery",
     "Rami Shallal Cheese",
     "1 pcs",
@@ -5891,7 +5854,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2330433",
+    "bm-2330433",
     "dairy-bakery",
     "Rami Full Fat Cheese",
     "1 pcs",
@@ -5900,7 +5863,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2330434",
+    "bm-2330434",
     "dairy-bakery",
     "Rami Shredded Mozzarella Cheese",
     "1 pcs",
@@ -5909,7 +5872,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2330459",
+    "bm-2330459",
     "beverages",
     "ASAN Active Energy Drink",
     "1 pcs",
@@ -5918,7 +5881,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2330460",
+    "bm-2330460",
     "beverages",
     "ASAN Gravity Energy Drink",
     "1 pcs",
@@ -5927,7 +5890,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2330461",
+    "bm-2330461",
     "beverages",
     "Asan Classic Energy Drink",
     "1 pcs",
@@ -5936,7 +5899,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2330468",
+    "bm-2330468",
     "pantry-grains",
     "Rafael Salgado Refined Olive Pomace Oil Blended with Extra Virgin Olive Oil",
     "1 pcs",
@@ -5945,7 +5908,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2334686",
+    "bm-2334686",
     "pantry-grains",
     "Luglio Olive Pomace Oil",
     "1 pcs",
@@ -5954,7 +5917,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2330469",
+    "bm-2330469",
     "beverages",
     "Sunquick Orange Fruit Drink Concentrate",
     "1 pcs",
@@ -5963,7 +5926,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cordial",
   ],
   [
-    "lezzoo-2330471",
+    "bm-2330471",
     "beverages",
     "Sunquick Tropical Fruit Drink Concentrate",
     "1 pcs",
@@ -5972,7 +5935,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cordial",
   ],
   [
-    "lezzoo-2330472",
+    "bm-2330472",
     "beverages",
     "Sunquick Orange & Peach Fruit Drink Concentrate",
     "1 pcs",
@@ -5981,7 +5944,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cordial",
   ],
   [
-    "lezzoo-2330477",
+    "bm-2330477",
     "beverages",
     "Sunquick Berry Mix Juice",
     "1 pcs",
@@ -5990,7 +5953,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cordial",
   ],
   [
-    "lezzoo-2330476",
+    "bm-2330476",
     "beverages",
     "Sunquick Orange Juice Drink",
     "1 pcs",
@@ -5999,7 +5962,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2333653",
+    "bm-2333653",
     "dairy-bakery",
     "Almarai Natural Salted Butter",
     "1 pcs",
@@ -6008,7 +5971,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salted",
   ],
   [
-    "lezzoo-2333658",
+    "bm-2333658",
     "dairy-bakery",
     "Almarai Pure Butter Ghee",
     "1 pcs",
@@ -6017,7 +5980,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Animal Ghee",
   ],
   [
-    "lezzoo-2334549",
+    "bm-2334549",
     "pantry-grains",
     "Zer Chickpeas",
     "1 pcs",
@@ -6026,7 +5989,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chickpeas",
   ],
   [
-    "lezzoo-2334564",
+    "bm-2334564",
     "pantry-grains",
     "Zer Gourmet Apple Vinegar",
     "1 pcs",
@@ -6035,7 +5998,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2334570",
+    "bm-2334570",
     "pantry-grains",
     "Betty Crocker Buttermilk Pancake Mix",
     "1 pcs",
@@ -6044,7 +6007,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pancake Mix",
   ],
   [
-    "lezzoo-2334707",
+    "bm-2334707",
     "pantry-grains",
     "Betty Crocker Pancake, Crêpe & Waffle Mix",
     "1 pcs",
@@ -6053,7 +6016,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pancake Mix",
   ],
   [
-    "lezzoo-2334571",
+    "bm-2334571",
     "frozen-meats",
     "Gold French Fries",
     "1 pcs",
@@ -6062,7 +6025,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2334574",
+    "bm-2334574",
     "pantry-grains",
     "Zer Sunflower Oil 1Ltr",
     "1 pcs",
@@ -6071,7 +6034,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sunflower Oil",
   ],
   [
-    "lezzoo-2334627",
+    "bm-2334627",
     "pantry-grains",
     "Luglio Sunflower Seed Oil",
     "1 pcs",
@@ -6080,7 +6043,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sunflower Oil",
   ],
   [
-    "lezzoo-2334584",
+    "bm-2334584",
     "pantry-grains",
     "Zer Vegetable Frying Oil",
     "1 pcs",
@@ -6089,7 +6052,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Vegetable Oil",
   ],
   [
-    "lezzoo-2334624",
+    "bm-2334624",
     "dairy-bakery",
     "Almarai Feta Cheese Full Fat",
     "1 pcs",
@@ -6098,7 +6061,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Feta Cheese",
   ],
   [
-    "lezzoo-2334635",
+    "bm-2334635",
     "pantry-grains",
     "Diamond All Purpose Seasoning",
     "1 pcs",
@@ -6107,7 +6070,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2334682",
+    "bm-2334682",
     "pantry-grains",
     "Knorr Smoky Grilled Chicken Mix",
     "1 pcs",
@@ -6116,7 +6079,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2334636",
+    "bm-2334636",
     "pantry-grains",
     "Koco Cuppoki Spicy Cream Carbonara Noodle Tteokbokki",
     "1 pcs",
@@ -6125,7 +6088,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2334637",
+    "bm-2334637",
     "pantry-grains",
     "Cuppoki Noodle Noodle Spicy Carbonara",
     "1 pcs",
@@ -6134,7 +6097,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2334659",
+    "bm-2334659",
     "household",
     "Black Double Sided Foam Tape 40mm x 5m",
     "1 pcs",
@@ -6143,7 +6106,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2334670",
+    "bm-2334670",
     "pantry-grains",
     "Diamond Chocolate Syrup",
     "1 pcs",
@@ -6152,7 +6115,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dessert Toppings & Syrups",
   ],
   [
-    "lezzoo-2334703",
+    "bm-2334703",
     "beverages",
     "Almarai Strawberry Flavored Milk",
     "1 pcs",
@@ -6161,7 +6124,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2334719",
+    "bm-2334719",
     "beverages",
     "Almarai Chocolate Milk",
     "1 pcs",
@@ -6170,7 +6133,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2334705",
+    "bm-2334705",
     "dairy-bakery",
     "Almarai Cream Cheese 6 Portions",
     "1 pcs",
@@ -6179,7 +6142,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2336645",
+    "bm-2336645",
     "household",
     "Vileda Gloves Comfort Extra Absorbent Large",
     "1 pcs",
@@ -6188,7 +6151,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Gloves",
   ],
   [
-    "lezzoo-2336655",
+    "bm-2336655",
     "beverages",
     "Rich Orange Juice",
     "1 pcs",
@@ -6197,7 +6160,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2336656",
+    "bm-2336656",
     "household",
     "Bingo Matik Powder Detergent",
     "1 pcs",
@@ -6206,7 +6169,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2336670",
+    "bm-2336670",
     "beverages",
     "Slemani Drinking Water, 60 ml x 200ml",
     "60 ml · 200 ml",
@@ -6215,7 +6178,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2336699",
+    "bm-2336699",
     "household",
     "Sanita Trash Small Bags, 20 Bags",
     "1 pcs",
@@ -6224,7 +6187,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2336731",
+    "bm-2336731",
     "pantry-grains",
     "Family Ginger",
     "1 pcs",
@@ -6233,7 +6196,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2336735",
+    "bm-2336735",
     "baby-personal-care",
     "On Orange Blossom Liquid Soap",
     "1 pcs",
@@ -6242,7 +6205,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2336745",
+    "bm-2336745",
     "dairy-bakery",
     "Reef Oats Bread 8 pcs",
     "8 pcs",
@@ -6251,7 +6214,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Specialty Breads",
   ],
   [
-    "lezzoo-2337027",
+    "bm-2337027",
     "dairy-bakery",
     "Reef Quinoa Seeds Bread, 8 Pieces",
     "8 pcs",
@@ -6260,7 +6223,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Specialty Breads",
   ],
   [
-    "lezzoo-2336767",
+    "bm-2336767",
     "pantry-grains",
     "Rio Mare Salatuna Couscous & Tuna Salad",
     "1 pcs",
@@ -6269,7 +6232,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2336788",
+    "bm-2336788",
     "household",
     "Taro Mar Green Flying Insect Killer, 400ml",
     "400 ml",
@@ -6278,7 +6241,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2336789",
+    "bm-2336789",
     "frozen-meats",
     "Nawras Chicken Luncheon Canned",
     "1 pcs",
@@ -6287,7 +6250,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Luncheon",
   ],
   [
-    "lezzoo-2337324",
+    "bm-2337324",
     "frozen-meats",
     "Henan Luncheon Chicken Meat",
     "1 pcs",
@@ -6296,7 +6259,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Luncheon",
   ],
   [
-    "lezzoo-2336794",
+    "bm-2336794",
     "household",
     "Selpak Dispenser Tissue 2 Ply, 200 Sheets",
     "1 pcs",
@@ -6305,7 +6268,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2336808",
+    "bm-2336808",
     "pantry-grains",
     "Kalleh Hot Ketchup",
     "1 pcs",
@@ -6314,7 +6277,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hot Ketchup",
   ],
   [
-    "lezzoo-2336816",
+    "bm-2336816",
     "chocolate-bars",
     "Toy Box Chocolate Egg Max Cagan Girl",
     "1 pcs",
@@ -6323,7 +6286,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Eggs",
   ],
   [
-    "lezzoo-2336839",
+    "bm-2336839",
     "dairy-bakery",
     "Yoruksut Kaymar Yogurt",
     "1 pcs",
@@ -6332,7 +6295,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2337312",
+    "bm-2337312",
     "dairy-bakery",
     "Manizan Cream Probiotic Yoghurt",
     "1 pcs",
@@ -6341,7 +6304,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2336873",
+    "bm-2336873",
     "pantry-grains",
     "Al Nema Red Beans",
     "1 pcs",
@@ -6350,7 +6313,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kidney Beans",
   ],
   [
-    "lezzoo-2336908",
+    "bm-2336908",
     "household",
     "Sarttol Brown Disinfectant",
     "1 pcs",
@@ -6359,7 +6322,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Anticeptic Disinfectants",
   ],
   [
-    "lezzoo-2336919",
+    "bm-2336919",
     "dairy-bakery",
     "Reef Whole Wheat Toast Flax Seeds And Oats Fiber",
     "1 pcs",
@@ -6368,7 +6331,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multigrain",
   ],
   [
-    "lezzoo-2336948",
+    "bm-2336948",
     "snacks-sweets",
     "Eti Darelo Cocoa Cream Filled Mosaic Biscuits",
     "1 pcs",
@@ -6377,7 +6340,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2337023",
+    "bm-2337023",
     "snacks-sweets",
     "Ozmo Hoppo Chocolate Cream Filled Biscuits",
     "1 pcs",
@@ -6386,7 +6349,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2337453",
+    "bm-2337453",
     "snacks-sweets",
     "Deemah Vanilla Cream Biscuits",
     "1 pcs",
@@ -6395,7 +6358,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2336974",
+    "bm-2336974",
     "pantry-grains",
     "Henan Sliced Mango Pickle",
     "1 pcs",
@@ -6404,7 +6367,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mango Pickle",
   ],
   [
-    "lezzoo-2337019",
+    "bm-2337019",
     "beverages",
     "Sunich Lemon Juice",
     "1 pcs",
@@ -6413,7 +6376,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lemon Juice",
   ],
   [
-    "lezzoo-2337021",
+    "bm-2337021",
     "pantry-grains",
     "Al Nema Rice Basmati 1121 Sella",
     "1 pcs",
@@ -6422,7 +6385,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2337025",
+    "bm-2337025",
     "pantry-grains",
     "Samyang Buldak Carbonara Hot Chicken Flavor Ramen Cup",
     "1 pcs",
@@ -6431,7 +6394,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2337040",
+    "bm-2337040",
     "dairy-bakery",
     "Puck Square Cream Cheese, 6 Portions, 108g",
     "108 g",
@@ -6440,7 +6403,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2337059",
+    "bm-2337059",
     "dairy-bakery",
     "The Laughing Cow Cheddar Triangle Cheese",
     "1 pcs",
@@ -6449,7 +6412,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2337263",
+    "bm-2337263",
     "dairy-bakery",
     "La Vache Qui Rit Triangle Cheese, 24 Portions, 300g",
     "300 g",
@@ -6458,7 +6421,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2337054",
+    "bm-2337054",
     "pantry-grains",
     "Diamond Hot Baby Pepper Pickle",
     "1 pcs",
@@ -6467,7 +6430,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2337062",
+    "bm-2337062",
     "pantry-grains",
     "Kasih Hommos With Tahini",
     "1 pcs",
@@ -6476,7 +6439,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hummus",
   ],
   [
-    "lezzoo-2337091",
+    "bm-2337091",
     "chocolate-bars",
     "Ulker Albeni Bites",
     "1 pcs",
@@ -6485,7 +6448,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2337113",
+    "bm-2337113",
     "frozen-meats",
     "Pinar Turkey Doyum Sausage",
     "1 pcs",
@@ -6494,7 +6457,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2337118",
+    "bm-2337118",
     "beverages",
     "Tropia Pomegranate Flavored Carbonated Drink",
     "1 pcs",
@@ -6503,7 +6466,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2337283",
+    "bm-2337283",
     "beverages",
     "7Up Soft Drink, 750ml",
     "750 ml",
@@ -6512,7 +6475,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2337344",
+    "bm-2337344",
     "beverages",
     "Mirinda Citrus Drink 300ml",
     "300 ml",
@@ -6521,7 +6484,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2337125",
+    "bm-2337125",
     "vegetables",
     "Asan Fresh Carved Zucchini, 7 Pieces",
     "7 pcs",
@@ -6530,7 +6493,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Squash & Pumpkins",
   ],
   [
-    "lezzoo-2337142",
+    "bm-2337142",
     "dairy-bakery",
     "Manizan Buffalo Yogurt",
     "1 pcs",
@@ -6539,7 +6502,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Buffalo Yogurt",
   ],
   [
-    "lezzoo-2337343",
+    "bm-2337343",
     "dairy-bakery",
     "Yoruksut Buffalo Yogurt",
     "1 pcs",
@@ -6548,7 +6511,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Buffalo Yogurt",
   ],
   [
-    "lezzoo-2337149",
+    "bm-2337149",
     "dairy-bakery",
     "Rahma Sambosa Leaves",
     "1 pcs",
@@ -6557,7 +6520,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Leaves",
   ],
   [
-    "lezzoo-2337150",
+    "bm-2337150",
     "dairy-bakery",
     "Torunoglu Chivil Cheese",
     "1 pcs",
@@ -6566,7 +6529,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2337412",
+    "bm-2337412",
     "dairy-bakery",
     "Yoruksut Full Fat Fiber Cheese (Civil Cheese)",
     "1 pcs",
@@ -6575,7 +6538,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2337172",
+    "bm-2337172",
     "household",
     "General Ocean Toilet Cleaner Bullets, 50 g",
     "50 g",
@@ -6584,7 +6547,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2337183",
+    "bm-2337183",
     "pantry-grains",
     "Family Doner Meat Spices",
     "1 pcs",
@@ -6593,7 +6556,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2337318",
+    "bm-2337318",
     "pantry-grains",
     "Afia Kabseh Spices",
     "1 pcs",
@@ -6602,7 +6565,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2337220",
+    "bm-2337220",
     "beverages",
     "C-Light Cappuccino Classic Taste Ice Coffee",
     "1 pcs",
@@ -6611,7 +6574,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cappuccino",
   ],
   [
-    "lezzoo-2337221",
+    "bm-2337221",
     "pantry-grains",
     "Herman Italian Dressing",
     "1 pcs",
@@ -6620,7 +6583,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Italian",
   ],
   [
-    "lezzoo-2337231",
+    "bm-2337231",
     "vegetables",
     "Asan Fresh Carved Eggplant, 7 Pieces",
     "7 pcs",
@@ -6629,7 +6592,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Eggplant",
   ],
   [
-    "lezzoo-2337233",
+    "bm-2337233",
     "beverages",
     "Nadec Uht Milk Strawberry",
     "1 pcs",
@@ -6638,7 +6601,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2337235",
+    "bm-2337235",
     "dairy-bakery",
     "Yoruksut Seven Full Cream Yoghurt",
     "1 pcs",
@@ -6647,7 +6610,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Full Fat Yogurt",
   ],
   [
-    "lezzoo-2337245",
+    "bm-2337245",
     "household",
     "Vileda Floor Wiper Classic, 52cm, 1 Piece",
     "52 cm · 1 pcs",
@@ -6656,7 +6619,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Squeegees & Scrapers",
   ],
   [
-    "lezzoo-2337261",
+    "bm-2337261",
     "household",
     "Fine Gel Cleans Lemon",
     "1 pcs",
@@ -6665,7 +6628,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2337273",
+    "bm-2337273",
     "pantry-grains",
     "Nuh'un Ankara Klasik Farfalle Pasta",
     "1 pcs",
@@ -6674,7 +6637,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Farfalle",
   ],
   [
-    "lezzoo-2337281",
+    "bm-2337281",
     "baby-personal-care",
     "Molfix Midi Pants No.3, 108 Pieces",
     "108 pcs",
@@ -6683,7 +6646,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2337301",
+    "bm-2337301",
     "pantry-grains",
     "Nawras Black Olive 750 g",
     "750 g",
@@ -6692,7 +6655,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Black Olives",
   ],
   [
-    "lezzoo-2337302",
+    "bm-2337302",
     "pantry-grains",
     "Ankara Irmik Semolina Wheat",
     "1 pcs",
@@ -6701,7 +6664,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Semolina",
   ],
   [
-    "lezzoo-2337388",
+    "bm-2337388",
     "beverages",
     "Relax Natural Apple Juice",
     "1 pcs",
@@ -6710,7 +6673,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2337420",
+    "bm-2337420",
     "chips-snacks",
     "Eti Crax Extra Herbs Stick Crackers",
     "1 pcs",
@@ -6719,7 +6682,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2337468",
+    "bm-2337468",
     "beverages",
     "Sunich Orange Nectar",
     "1 pcs",
@@ -6728,7 +6691,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2337497",
+    "bm-2337497",
     "household",
     "Vileda Squeegee Glass Wiper Cleaner",
     "1 pcs",
@@ -6737,7 +6700,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Squeegees & Scrapers",
   ],
   [
-    "lezzoo-2337510",
+    "bm-2337510",
     "beverages",
     "Rich Pomegranate Juice",
     "1 pcs",
@@ -6746,7 +6709,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2337513",
+    "bm-2337513",
     "beverages",
     "Freez Blue Hawaii Tropical Fruits Flavored Carbonated Drink",
     "1 pcs",
@@ -6755,7 +6718,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2337645",
+    "bm-2337645",
     "beverages",
     "Freez Strawberry Carbonated Drink",
     "1 pcs",
@@ -6764,7 +6727,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2337523",
+    "bm-2337523",
     "chocolate-bars",
     "Time Wafer Master Rolls with Strawberry Cream",
     "1 pcs",
@@ -6773,7 +6736,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2337544",
+    "bm-2337544",
     "pantry-grains",
     "Rio Mare Salatuna Quinoa with Chickpeas & Carrots",
     "1 pcs",
@@ -6782,7 +6745,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2337574",
+    "bm-2337574",
     "dairy-bakery",
     "La Vache Qui Rit Cheese, 8 Pieces",
     "8 pcs",
@@ -6791,7 +6754,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2338152",
+    "bm-2338152",
     "dairy-bakery",
     "Kiri Cheese With Fresh Cream 24 Portions",
     "1 pcs",
@@ -6800,7 +6763,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2337615",
+    "bm-2337615",
     "frozen-meats",
     "Gabrial French Fries",
     "1 pcs",
@@ -6809,7 +6772,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2337903",
+    "bm-2337903",
     "frozen-meats",
     "Pemina Classic French Fries",
     "1 pcs",
@@ -6818,7 +6781,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2337624",
+    "bm-2337624",
     "chips-snacks",
     "Loza Mixed Nuts",
     "1 pcs",
@@ -6827,7 +6790,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2337629",
+    "bm-2337629",
     "baby-personal-care",
     "Hero Baby Pear Peach Banana Puree",
     "1 pcs",
@@ -6836,7 +6799,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2338074",
+    "bm-2338074",
     "baby-personal-care",
     "Hero Baby Fruits with Carrots & Oats Puree",
     "1 pcs",
@@ -6845,7 +6808,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2337643",
+    "bm-2337643",
     "dairy-bakery",
     "Mersin Cheese Ropes",
     "1 pcs",
@@ -6854,7 +6817,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2337651",
+    "bm-2337651",
     "beverages",
     "Pling Classic Energy Drink",
     "1 pcs",
@@ -6863,7 +6826,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2337736",
+    "bm-2337736",
     "beverages",
     "Kratus Mojito Energy Drink",
     "1 pcs",
@@ -6872,7 +6835,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2337765",
+    "bm-2337765",
     "beverages",
     "Kratus Energy Drink",
     "1 pcs",
@@ -6881,7 +6844,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2338151",
+    "bm-2338151",
     "beverages",
     "White Tiger Energy Drink Mojito 330 ml",
     "330 ml",
@@ -6890,7 +6853,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2338212",
+    "bm-2338212",
     "beverages",
     "White Tiger Energy Drink Marshmallow 330 ml",
     "330 ml",
@@ -6899,7 +6862,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2337669",
+    "bm-2337669",
     "dairy-bakery",
     "Mersin Corn Tortilla",
     "1 pcs",
@@ -6908,7 +6871,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2337696",
+    "bm-2337696",
     "beverages",
     "Top Juice Banana With Basil Seeds",
     "1 pcs",
@@ -6917,7 +6880,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2337710",
+    "bm-2337710",
     "dairy-bakery",
     "Yoruksut Grated Mozzarella Cheese",
     "1 pcs",
@@ -6926,7 +6889,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2337733",
+    "bm-2337733",
     "frozen-meats",
     "Altunsa Round Chicken Luncheon",
     "1 pcs",
@@ -6935,7 +6898,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Luncheon",
   ],
   [
-    "lezzoo-2337830",
+    "bm-2337830",
     "dairy-bakery",
     "Yoruksut Rolled Cream",
     "1 pcs",
@@ -6944,7 +6907,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaymak",
   ],
   [
-    "lezzoo-2337762",
+    "bm-2337762",
     "beverages",
     "Yoruksut Ayran",
     "1 pcs",
@@ -6953,7 +6916,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2337763",
+    "bm-2337763",
     "household",
     "Fine Orange Dish Washing Liquid",
     "1 pcs",
@@ -6962,7 +6925,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2337766",
+    "bm-2337766",
     "frozen-meats",
     "Pinar Turkey Salami",
     "1 pcs",
@@ -6971,7 +6934,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2337779",
+    "bm-2337779",
     "chips-snacks",
     "Al Amira Coated Peanuts (Kri Kri)",
     "1 pcs",
@@ -6980,7 +6943,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2337784",
+    "bm-2337784",
     "pantry-grains",
     "Chtoura Garden Stuffed Grape Leaves",
     "1 pcs",
@@ -6989,7 +6952,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Stuffed Grape Leaves",
   ],
   [
-    "lezzoo-2337804",
+    "bm-2337804",
     "household",
     "Taro Mar Crawling Insect Killer Powder",
     "1 pcs",
@@ -6998,7 +6961,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2337853",
+    "bm-2337853",
     "beverages",
     "Barbican Apple Non Alcoholic Malt Drink, 330ml",
     "330 ml",
@@ -7007,7 +6970,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2337957",
+    "bm-2337957",
     "beverages",
     "Malt Premium Peach Malt Drink",
     "1 pcs",
@@ -7016,7 +6979,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2338291",
+    "bm-2338291",
     "beverages",
     "Barbican Pomegranate Non Alcoholic Malt Drink, 330ml",
     "330 ml",
@@ -7025,7 +6988,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2337874",
+    "bm-2337874",
     "snacks-sweets",
     "Ozmo Hoppo Biscuit with Chocolate Cream Filling",
     "1 pcs",
@@ -7034,7 +6997,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2337986",
+    "bm-2337986",
     "snacks-sweets",
     "Ulker Rondo Biscuit Banana Cream",
     "1 pcs",
@@ -7043,7 +7006,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2337875",
+    "bm-2337875",
     "household",
     "Selpak Super Soft Toilet Paper 4 Pcs",
     "4 pcs",
@@ -7052,7 +7015,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2337961",
+    "bm-2337961",
     "household",
     "Selpak Toilet Roll Soft 8 Rolls",
     "8 rolls",
@@ -7061,7 +7024,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2337984",
+    "bm-2337984",
     "household",
     "Fine Royal Scent Fabric Softener",
     "1 pcs",
@@ -7070,7 +7033,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2338274",
+    "bm-2338274",
     "household",
     "Fine Floral Scent Fabric Softener, 1L",
     "1 L",
@@ -7079,7 +7042,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2337996",
+    "bm-2337996",
     "household",
     "BIC Mega Lighter Flex, 1Pc",
     "1 pcs",
@@ -7088,7 +7051,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Torch Lighters",
   ],
   [
-    "lezzoo-2338030",
+    "bm-2338030",
     "chocolate-bars",
     "Ferrero Rocher T8, 100g",
     "100 g",
@@ -7097,7 +7060,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2338042",
+    "bm-2338042",
     "pantry-grains",
     "Yakamoz Pickled Hot Baby Peppers",
     "1 pcs",
@@ -7106,7 +7069,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2338090",
+    "bm-2338090",
     "vegetables",
     "Al Rahma Frozen Peas with Carrots",
     "1 pcs",
@@ -7115,7 +7078,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Vegetables",
   ],
   [
-    "lezzoo-2338092",
+    "bm-2338092",
     "chocolate-bars",
     "Ozmo Wonders Eggs Milk Chocolate",
     "1 pcs",
@@ -7124,7 +7087,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Eggs",
   ],
   [
-    "lezzoo-2338168",
+    "bm-2338168",
     "household",
     "Fine Pine Gel Cleaner",
     "1 pcs",
@@ -7133,7 +7096,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2338205",
+    "bm-2338205",
     "beverages",
     "Vitamilk Double Chocolate Shake Soya Milk",
     "1 pcs",
@@ -7142,7 +7105,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soy Milk",
   ],
   [
-    "lezzoo-2338214",
+    "bm-2338214",
     "pantry-grains",
     "Pinar Chocolate Sauce",
     "1 pcs",
@@ -7151,7 +7114,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dessert Toppings & Syrups",
   ],
   [
-    "lezzoo-2338222",
+    "bm-2338222",
     "chocolate-bars",
     "Ozmo Hoxi Poxi Biscuit Sticks Chocolate",
     "1 pcs",
@@ -7160,7 +7123,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2338245",
+    "bm-2338245",
     "household",
     "Shoof Perfumed Liquid Bleach",
     "1 pcs",
@@ -7169,7 +7132,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2338269",
+    "bm-2338269",
     "pantry-grains",
     "Camel Mango Slice Pickle In Mustard & Vinegar",
     "1 pcs",
@@ -7178,7 +7141,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mango Pickle",
   ],
   [
-    "lezzoo-2338279",
+    "bm-2338279",
     "dairy-bakery",
     "Nart Triangle Pastry Leaves",
     "1 pcs",
@@ -7187,7 +7150,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Leaves",
   ],
   [
-    "lezzoo-2338300",
+    "bm-2338300",
     "household",
     "The Pink Stuff The Miracle Toilet Gel Cleaner",
     "1 pcs",
@@ -7196,7 +7159,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2338310",
+    "bm-2338310",
     "baby-personal-care",
     "Nido One Plus Growing Up Formula Milk Powder",
     "1 pcs",
@@ -7205,7 +7168,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2338321",
+    "bm-2338321",
     "dairy-bakery",
     "Torunoglu Mozzarella Cheese",
     "1 pcs",
@@ -7214,7 +7177,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2338402",
+    "bm-2338402",
     "dairy-bakery",
     "Al Rahma Mozzarella Cheese",
     "1 pcs",
@@ -7223,7 +7186,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2338515",
+    "bm-2338515",
     "dairy-bakery",
     "Yoruksut Full Fat Mozzarella Cheese",
     "1 pcs",
@@ -7232,7 +7195,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2338322",
+    "bm-2338322",
     "chocolate-bars",
     "Amada Stix Biscuit Sticks with Milk Chocolate & Hazelnut",
     "1 pcs",
@@ -7241,7 +7204,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2338348",
+    "bm-2338348",
     "chocolate-bars",
     "Amada Starz Milky Milk Chocolate Coated Biscuit",
     "1 pcs",
@@ -7250,7 +7213,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2338327",
+    "bm-2338327",
     "dairy-bakery",
     "Reef Whole Wheat Bread",
     "1 pcs",
@@ -7259,7 +7222,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Arabic Bread",
   ],
   [
-    "lezzoo-2338329",
+    "bm-2338329",
     "beverages",
     "Rich Pomegranate Juice Bottle",
     "1 pcs",
@@ -7268,7 +7231,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2338726",
+    "bm-2338726",
     "beverages",
     "Tazech Pomegranate Glass Juice",
     "1 pcs",
@@ -7277,7 +7240,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2338333",
+    "bm-2338333",
     "dairy-bakery",
     "Reef Flax Seeds Bread 8 pcs",
     "8 pcs",
@@ -7286,7 +7249,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Specialty Breads",
   ],
   [
-    "lezzoo-2338770",
+    "bm-2338770",
     "dairy-bakery",
     "Reef Barley Bread 8 pcs",
     "8 pcs",
@@ -7295,7 +7258,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Specialty Breads",
   ],
   [
-    "lezzoo-2338358",
+    "bm-2338358",
     "dairy-bakery",
     "Al Rahma Baqlawa Dough",
     "1 pcs",
@@ -7304,7 +7267,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Leaves",
   ],
   [
-    "lezzoo-2338364",
+    "bm-2338364",
     "household",
     "Fine Orange Dishwashing Liquid",
     "1 pcs",
@@ -7313,7 +7276,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2338628",
+    "bm-2338628",
     "household",
     "Pril Apple Dishwashing Liquid",
     "1 pcs",
@@ -7322,7 +7285,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2338366",
+    "bm-2338366",
     "chips-snacks",
     "Loza Premium Kernels Mix",
     "1 pcs",
@@ -7331,7 +7294,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2338394",
+    "bm-2338394",
     "pantry-grains",
     "Family Spices Chicken",
     "1 pcs",
@@ -7340,7 +7303,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2338415",
+    "bm-2338415",
     "pantry-grains",
     "Family Teshrib Spices",
     "1 pcs",
@@ -7349,7 +7312,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2338432",
+    "bm-2338432",
     "pantry-grains",
     "Family Qozi Sham Spices",
     "1 pcs",
@@ -7358,7 +7321,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2338410",
+    "bm-2338410",
     "household",
     "Sanita Gipsy Soft Plus Toilet Paper 3 Ply, 4 Rolls",
     "4 rolls",
@@ -7367,7 +7330,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2338981",
+    "bm-2338981",
     "household",
     "Fine Deluxe Velvety Thick Toilet Paper, 3 Ply 10 Roll",
     "10 rolls",
@@ -7376,7 +7339,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2338411",
+    "bm-2338411",
     "beverages",
     "Pling Mojito Energy Drink",
     "1 pcs",
@@ -7385,7 +7348,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2339049",
+    "bm-2339049",
     "beverages",
     "Kratus Energy Drink Zero Sugar",
     "1 pcs",
@@ -7394,7 +7357,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2338435",
+    "bm-2338435",
     "baby-personal-care",
     "Molfix Ultra XL Pants No.6, 62 Pieces",
     "62 pcs",
@@ -7403,7 +7366,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Diapers",
   ],
   [
-    "lezzoo-2338448",
+    "bm-2338448",
     "household",
     "Sarttol Floors & Hard Surface Disinfectant Cleaner",
     "1 pcs",
@@ -7412,7 +7375,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2338481",
+    "bm-2338481",
     "pantry-grains",
     "Henan Sliced Black Olives",
     "1 pcs",
@@ -7421,7 +7384,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sliced Olives",
   ],
   [
-    "lezzoo-2338485",
+    "bm-2338485",
     "dairy-bakery",
     "Kibi Cream Cheese 6 Pieces, 100g",
     "6 pcs · 100 g",
@@ -7430,7 +7393,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2338498",
+    "bm-2338498",
     "dairy-bakery",
     "Ulker Kat Kat Tat Chocolate Puff Pastry",
     "1 pcs",
@@ -7439,7 +7402,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2338532",
+    "bm-2338532",
     "beverages",
     "Barbican Pineapple Non Alcoholic Malt Drink, 330ml",
     "330 ml",
@@ -7448,7 +7411,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2338645",
+    "bm-2338645",
     "beverages",
     "Karwanchi Lemon Malt Non Alcoholic Drink, 310ml",
     "310 ml",
@@ -7457,7 +7420,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2338722",
+    "bm-2338722",
     "beverages",
     "Barbican Strawberry Non Alcoholic Malt Drink",
     "1 pcs",
@@ -7466,7 +7429,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2338572",
+    "bm-2338572",
     "chips-snacks",
     "Lorenz Erdnuss Locken Loopy's Classic Peanut Snack",
     "1 pcs",
@@ -7475,7 +7438,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2338578",
+    "bm-2338578",
     "household",
     "Fine Tropical Breeze Fabric Softener, 1L",
     "1 L",
@@ -7484,7 +7447,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2338617",
+    "bm-2338617",
     "beverages",
     "Natural Strawberry and Apple Juice",
     "1 pcs",
@@ -7493,7 +7456,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2338807",
+    "bm-2338807",
     "beverages",
     "Sunich Pina Colada Juice Glass Bottle",
     "1 pcs",
@@ -7502,7 +7465,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2338873",
+    "bm-2338873",
     "beverages",
     "Natural 100% Apple, Carrot and Orange Juice",
     "1 pcs",
@@ -7511,7 +7474,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2338634",
+    "bm-2338634",
     "pantry-grains",
     "Al-Nema Groats",
     "1 pcs",
@@ -7520,7 +7483,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Grains",
   ],
   [
-    "lezzoo-2338642",
+    "bm-2338642",
     "baby-personal-care",
     "Hero Baby Mixed Fruits Puree",
     "1 pcs",
@@ -7529,7 +7492,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2338653",
+    "bm-2338653",
     "snacks-sweets",
     "Mentos Pure Fresh Chewing Gums with Green Tea Extract Bubble Fresh Flavor, 10 Pieces",
     "10 pcs",
@@ -7538,7 +7501,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2338654",
+    "bm-2338654",
     "pantry-grains",
     "Afia Cumin Whole 165 Gm",
     "165 g",
@@ -7547,7 +7510,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2338663",
+    "bm-2338663",
     "pantry-grains",
     "Rio Mare Salatuna Texana Recipe with Beans, Rice & Peppers",
     "1 pcs",
@@ -7556,7 +7519,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2338703",
+    "bm-2338703",
     "dairy-bakery",
     "Mersin Pizza Dough",
     "1 pcs",
@@ -7565,7 +7528,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Dough",
   ],
   [
-    "lezzoo-2338707",
+    "bm-2338707",
     "beverages",
     "Path Green Ninja Turtles Still Purified Water 500 ml",
     "500 ml",
@@ -7574,7 +7537,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2338711",
+    "bm-2338711",
     "pantry-grains",
     "Diamond Pizza Sauce",
     "1 pcs",
@@ -7583,7 +7546,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pizza Sauces",
   ],
   [
-    "lezzoo-2338746",
+    "bm-2338746",
     "pantry-grains",
     "Al Nema Mexican Chickpeas",
     "1 pcs",
@@ -7592,7 +7555,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chickpeas",
   ],
   [
-    "lezzoo-2338801",
+    "bm-2338801",
     "snacks-sweets",
     "Tic Tac Drops Spearmint 10.2 g",
     "10.2 g",
@@ -7601,7 +7564,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breath Mints",
   ],
   [
-    "lezzoo-2338884",
+    "bm-2338884",
     "dairy-bakery",
     "Manizan 10% Fat Probiotic Yoghurt",
     "1 pcs",
@@ -7610,7 +7573,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2338889",
+    "bm-2338889",
     "beverages",
     "Nestle Coffee Mate Original",
     "1 pcs",
@@ -7619,7 +7582,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Whitener",
   ],
   [
-    "lezzoo-2338909",
+    "bm-2338909",
     "household",
     "Spontex Griffmax Foam Scourer",
     "1 pcs",
@@ -7628,7 +7591,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2338985",
+    "bm-2338985",
     "household",
     "Vileda Tip Top Sponges, 5 Pc",
     "5 pcs",
@@ -7637,7 +7600,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2338931",
+    "bm-2338931",
     "household",
     "Vileda Active Max Mop System, 1 Piece",
     "1 pcs",
@@ -7646,7 +7609,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mops & Buckets",
   ],
   [
-    "lezzoo-2338945",
+    "bm-2338945",
     "beverages",
     "Sunich Nectar Orange Juice With Pulp",
     "1 pcs",
@@ -7655,7 +7618,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2338946",
+    "bm-2338946",
     "beverages",
     "Tonic Gum Soda",
     "1 pcs",
@@ -7664,7 +7627,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2339064",
+    "bm-2339064",
     "beverages",
     "Mountain Dew Soft Drink, 750ml",
     "750 ml",
@@ -7673,7 +7636,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2338972",
+    "bm-2338972",
     "beverages",
     "Vitamilk Strawberry Soy Milk",
     "1 pcs",
@@ -7682,7 +7645,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soy Milk",
   ],
   [
-    "lezzoo-2339023",
+    "bm-2339023",
     "pantry-grains",
     "Esnad Curry Powder",
     "1 pcs",
@@ -7691,7 +7654,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Curry Powder",
   ],
   [
-    "lezzoo-2339063",
+    "bm-2339063",
     "dairy-bakery",
     "Milka Cake & Choc Tender Cake",
     "1 pcs",
@@ -7700,7 +7663,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2339074",
+    "bm-2339074",
     "baby-personal-care",
     "Molfix Junior Ultra Pants No.5, 68 Pieces",
     "68 pcs",
@@ -7709,7 +7672,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2339075",
+    "bm-2339075",
     "household",
     "Vileda Lint Roller Set, 58 Sheets",
     "1 pcs",
@@ -7718,7 +7681,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2339076",
+    "bm-2339076",
     "dairy-bakery",
     "Yoruksut Greek Style Yoghurt",
     "1 pcs",
@@ -7727,7 +7690,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Greek Yoghurt",
   ],
   [
-    "lezzoo-2339077",
+    "bm-2339077",
     "household",
     "Energizer Max Alkaline AAA Batteries, 4+2 Pieces",
     "2 pcs",
@@ -7736,7 +7699,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "AAA Batteries",
   ],
   [
-    "lezzoo-2339100",
+    "bm-2339100",
     "pantry-grains",
     "Sunan Black Pitted Olives",
     "1 pcs",
@@ -7745,7 +7708,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Black Olives",
   ],
   [
-    "lezzoo-2339111",
+    "bm-2339111",
     "beverages",
     "Pling Mojito Honey Melon Energy Drink",
     "1 pcs",
@@ -7754,7 +7717,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2339388",
+    "bm-2339388",
     "beverages",
     "Pling Spearmint Energy Drink",
     "1 pcs",
@@ -7763,7 +7726,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2339682",
+    "bm-2339682",
     "beverages",
     "Pling Energy Drink Bubble Gum 330 Ml",
     "330 ml",
@@ -7772,7 +7735,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2339124",
+    "bm-2339124",
     "baby-personal-care",
     "Neutrogena Hydro Boost Face Gel Cream",
     "1 pcs",
@@ -7781,7 +7744,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Face Creams",
   ],
   [
-    "lezzoo-2339142",
+    "bm-2339142",
     "household",
     "Sanita Regular Trash Bags, Small, 30 Pieces",
     "30 pcs",
@@ -7790,7 +7753,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2339154",
+    "bm-2339154",
     "dairy-bakery",
     "Yoruksut Knitted Cheese",
     "1 pcs",
@@ -7799,7 +7762,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2339518",
+    "bm-2339518",
     "dairy-bakery",
     "Mersin Shallal Cheese",
     "1 pcs",
@@ -7808,7 +7771,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2339157",
+    "bm-2339157",
     "beverages",
     "Malt Strawberry Non Alcoholic Malt Drink, 310ml",
     "310 ml",
@@ -7817,7 +7780,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2339666",
+    "bm-2339666",
     "beverages",
     "Karwanchi Classic Malt Non Alcoholic Drink Glass, 310ml",
     "310 ml",
@@ -7826,7 +7789,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2339172",
+    "bm-2339172",
     "dairy-bakery",
     "Yoruksut Full Fat Fresh Feta Cheese",
     "1 pcs",
@@ -7835,7 +7798,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Feta Cheese",
   ],
   [
-    "lezzoo-2339296",
+    "bm-2339296",
     "dairy-bakery",
     "Almarai Feta Cheese",
     "1 pcs",
@@ -7844,7 +7807,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Feta Cheese",
   ],
   [
-    "lezzoo-2339202",
+    "bm-2339202",
     "household",
     "Pril Ultra Power Blue Dishwashing Liquid, 1.25L",
     "1.25 L",
@@ -7853,7 +7816,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2339400",
+    "bm-2339400",
     "household",
     "Fine Apple Dish Washing Liquid",
     "1 pcs",
@@ -7862,7 +7825,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2339210",
+    "bm-2339210",
     "beverages",
     "Sunich Pomegranate Juice",
     "1 pcs",
@@ -7871,7 +7834,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2339213",
+    "bm-2339213",
     "snacks-sweets",
     "Ulker Rondo Strawberry Cream Biscuits",
     "1 pcs",
@@ -7880,7 +7843,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2339639",
+    "bm-2339639",
     "snacks-sweets",
     "Ulker Vanilla Cream Sandwich Biscuit",
     "1 pcs",
@@ -7889,7 +7852,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2339214",
+    "bm-2339214",
     "beverages",
     "Sunich Apple Juice",
     "1 pcs",
@@ -7898,7 +7861,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2339679",
+    "bm-2339679",
     "beverages",
     "Sunich Apple Juice Glass Bottle",
     "1 pcs",
@@ -7907,7 +7870,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2339246",
+    "bm-2339246",
     "pantry-grains",
     "Al-Nema Macaroni",
     "1 pcs",
@@ -7916,7 +7879,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2339256",
+    "bm-2339256",
     "pantry-grains",
     "Vegeta All Purpose Seasoning",
     "1 pcs",
@@ -7925,7 +7888,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2339289",
+    "bm-2339289",
     "pantry-grains",
     "Family Falafel Spices",
     "1 pcs",
@@ -7934,7 +7897,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2339766",
+    "bm-2339766",
     "pantry-grains",
     "Family Cookie Spices",
     "1 pcs",
@@ -7943,7 +7906,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2339257",
+    "bm-2339257",
     "dairy-bakery",
     "Manizan Vita 10% Fat Cream Yoghurt",
     "1 pcs",
@@ -7952,7 +7915,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2339294",
+    "bm-2339294",
     "pantry-grains",
     "Esnad Garlic Powder",
     "1 pcs",
@@ -7961,7 +7924,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garlic Powder",
   ],
   [
-    "lezzoo-2339304",
+    "bm-2339304",
     "beverages",
     "Rami Farm Ayran",
     "1 pcs",
@@ -7970,7 +7933,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2339704",
+    "bm-2339704",
     "beverages",
     "Yoruksut Mint Drinking Yogurt",
     "1 pcs",
@@ -7979,7 +7942,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2339306",
+    "bm-2339306",
     "pantry-grains",
     "Henan Apple Vinegar",
     "1 pcs",
@@ -7988,7 +7951,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2339335",
+    "bm-2339335",
     "snacks-sweets",
     "Vivident Mega Comfort Cube Gum",
     "1 pcs",
@@ -7997,7 +7960,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2339428",
+    "bm-2339428",
     "snacks-sweets",
     "Wrigley's Extra Watermelon Chewing Gum, 10 Pieces",
     "10 pcs",
@@ -8006,7 +7969,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2339345",
+    "bm-2339345",
     "pantry-grains",
     "Kawel Tuna Flakes Light Meat in Sunflower Oil",
     "1 pcs",
@@ -8015,7 +7978,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2339431",
+    "bm-2339431",
     "pantry-grains",
     "Americana Shredded Light Tuna Meat In Oil With Chili",
     "1 pcs",
@@ -8024,7 +7987,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2339509",
+    "bm-2339509",
     "pantry-grains",
     "Affco Tuna Light Chunk",
     "1 pcs",
@@ -8033,7 +7996,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2339352",
+    "bm-2339352",
     "frozen-meats",
     "Pinar Alaturka Pizza",
     "1 pcs",
@@ -8042,7 +8005,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Pizza",
   ],
   [
-    "lezzoo-2339536",
+    "bm-2339536",
     "frozen-meats",
     "Pinar Pizzatto Margherita Pizza",
     "1 pcs",
@@ -8051,7 +8014,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Pizza",
   ],
   [
-    "lezzoo-2339376",
+    "bm-2339376",
     "chocolate-bars",
     "Ulker Halley Chocolate Coated Sandwich Biscuit with Marshmallow",
     "1 pcs",
@@ -8060,7 +8023,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2339833",
+    "bm-2339833",
     "chocolate-bars",
     "Ulker Cacao Biscuits",
     "1 pcs",
@@ -8069,7 +8032,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2339869",
+    "bm-2339869",
     "chocolate-bars",
     "Ulker Halley Chocolate Coated Marshmallow Biscuit",
     "1 pcs",
@@ -8078,7 +8041,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2339387",
+    "bm-2339387",
     "dairy-bakery",
     "Mersin Tortilla Bread",
     "1 pcs",
@@ -8087,7 +8050,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2339410",
+    "bm-2339410",
     "beverages",
     "Blend Cappuccino Ice Coffee",
     "1 pcs",
@@ -8096,7 +8059,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cappuccino",
   ],
   [
-    "lezzoo-2339491",
+    "bm-2339491",
     "baby-personal-care",
     "Lux Nourishing Skin Soap Bar with Vitamins C+E, Gardenia Extract & Glycerine, 170g",
     "170 g",
@@ -8105,7 +8068,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2339495",
+    "bm-2339495",
     "dairy-bakery",
     "Reef Chia Seeds Bread 8 pcs",
     "8 pcs",
@@ -8114,7 +8077,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Specialty Breads",
   ],
   [
-    "lezzoo-2339500",
+    "bm-2339500",
     "beverages",
     "Mirinda Citrus Soft Drink Can 250ml",
     "250 ml",
@@ -8123,7 +8086,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2339517",
+    "bm-2339517",
     "chips-snacks",
     "Ulker Cizi Cheese Crackers",
     "1 pcs",
@@ -8132,7 +8095,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2339804",
+    "bm-2339804",
     "chips-snacks",
     "Ulker Cubuk Stick Crackers",
     "1 pcs",
@@ -8141,7 +8104,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2339542",
+    "bm-2339542",
     "pantry-grains",
     "Diamond Sliced Jalapeno Pepper Pickle",
     "1 pcs",
@@ -8150,7 +8113,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2339545",
+    "bm-2339545",
     "chips-snacks",
     "Loza Pistachio",
     "1 pcs",
@@ -8159,7 +8122,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pistachios",
   ],
   [
-    "lezzoo-2339587",
+    "bm-2339587",
     "frozen-meats",
     "Al Taghziah Luncheon Beef Hotdog",
     "1 pcs",
@@ -8168,7 +8131,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hot Dogs",
   ],
   [
-    "lezzoo-2339624",
+    "bm-2339624",
     "pantry-grains",
     "Diamond Cucumber Pickle",
     "1 pcs",
@@ -8177,7 +8140,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cucumber Pickles",
   ],
   [
-    "lezzoo-2339631",
+    "bm-2339631",
     "dairy-bakery",
     "Kiri Spreadable Creamy Cheese with Fresh Cream 12 Portions",
     "1 pcs",
@@ -8186,7 +8149,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2339664",
+    "bm-2339664",
     "household",
     "Duracell AAA Type Alkaline Batteries, 2 Pieces",
     "2 pcs",
@@ -8195,7 +8158,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "AAA Batteries",
   ],
   [
-    "lezzoo-2339692",
+    "bm-2339692",
     "chips-snacks",
     "Castania Cashew 70g",
     "70 g",
@@ -8204,7 +8167,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cashews",
   ],
   [
-    "lezzoo-2339695",
+    "bm-2339695",
     "pantry-grains",
     "Family Ready Amba Sauce",
     "1 pcs",
@@ -8213,7 +8176,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Amba",
   ],
   [
-    "lezzoo-2339701",
+    "bm-2339701",
     "pantry-grains",
     "Family White Pepper",
     "1 pcs",
@@ -8222,7 +8185,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salt & Pepper",
   ],
   [
-    "lezzoo-2339724",
+    "bm-2339724",
     "snacks-sweets",
     "McVitie's Digestive Milk Chocolate Biscuits",
     "1 pcs",
@@ -8231,7 +8194,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2339758",
+    "bm-2339758",
     "dairy-bakery",
     "President Thick Cream Qaymaq",
     "1 pcs",
@@ -8240,7 +8203,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaymak",
   ],
   [
-    "lezzoo-2339817",
+    "bm-2339817",
     "household",
     "Selpak 3Ply Regular Kitchen Towel, 2 Pieces",
     "2 pcs",
@@ -8249,7 +8212,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Towels",
   ],
   [
-    "lezzoo-2339856",
+    "bm-2339856",
     "chocolate-bars",
     "Ferrero Rocher Collection Box, 24Pcs",
     "24 pcs",
@@ -8258,7 +8221,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2339871",
+    "bm-2339871",
     "pantry-grains",
     "Diamond Pineapple Slice in Syrup",
     "1 pcs",
@@ -8267,7 +8230,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Pineapple",
   ],
   [
-    "lezzoo-2339914",
+    "bm-2339914",
     "chips-snacks",
     "Al Amira Roasted Corn",
     "1 pcs",
@@ -8276,7 +8239,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2340933",
+    "bm-2340933",
     "chips-snacks",
     "Cerezos Ultra Cheese & Onion Rings",
     "1 pcs",
@@ -8285,7 +8248,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2340934",
+    "bm-2340934",
     "chips-snacks",
     "Cerezos Ultra Peanut Corn Snacks",
     "1 pcs",
@@ -8294,7 +8257,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2340938",
+    "bm-2340938",
     "chips-snacks",
     "Patos Tek Atımlık Taco Seasoned Corn Snack",
     "1 pcs",
@@ -8303,7 +8266,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2340939",
+    "bm-2340939",
     "chips-snacks",
     "Patos Tek Atımlık Atom Acısı Hot Spicy Corn Snack",
     "1 pcs",
@@ -8312,7 +8275,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2339939",
+    "bm-2339939",
     "pantry-grains",
     "Zott Zottis Chocolate Dessert",
     "1 pcs",
@@ -8321,7 +8284,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Custard & Puddings",
   ],
   [
-    "lezzoo-2339966",
+    "bm-2339966",
     "frozen-meats",
     "Al Rahma Peeled Green Beans",
     "1 pcs",
@@ -8330,7 +8293,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Beans",
   ],
   [
-    "lezzoo-2339988",
+    "bm-2339988",
     "pantry-grains",
     "Olivo Glass Olive Oil",
     "1 pcs",
@@ -8339,7 +8302,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2339991",
+    "bm-2339991",
     "dairy-bakery",
     "Ulker Dankek Lokmalik Cocoa Cake",
     "1 pcs",
@@ -8348,7 +8311,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2340003",
+    "bm-2340003",
     "frozen-meats",
     "Sadia Frozen Chicken Crispy Nuggets",
     "1 pcs",
@@ -8357,7 +8320,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2340008",
+    "bm-2340008",
     "household",
     "Fine Strawberry Dish Washing Liquid",
     "1 pcs",
@@ -8366,7 +8329,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2340056",
+    "bm-2340056",
     "dairy-bakery",
     "Zom Fresh Whole Milk Creamy Yoghurt",
     "1 pcs",
@@ -8375,7 +8338,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2340145",
+    "bm-2340145",
     "dairy-bakery",
     "Yoruksut Creamy Yoghurt",
     "1 pcs",
@@ -8384,7 +8347,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2340075",
+    "bm-2340075",
     "chocolate-bars",
     "Oreo Bañadas White Chocolate Coated Biscuits",
     "1 pcs",
@@ -8393,7 +8356,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2340105",
+    "bm-2340105",
     "chocolate-bars",
     "Amada Stix Coconut Biscuits 40g",
     "40 g",
@@ -8402,7 +8365,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2340155",
+    "bm-2340155",
     "chocolate-bars",
     "Amada Starz Milky Biscuits",
     "1 pcs",
@@ -8411,7 +8374,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2340106",
+    "bm-2340106",
     "dairy-bakery",
     "Yoruksut Breakfast Cream",
     "1 pcs",
@@ -8420,7 +8383,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaymak",
   ],
   [
-    "lezzoo-2340186",
+    "bm-2340186",
     "dairy-bakery",
     "Nada UHT Full Cream Qaymar",
     "1 pcs",
@@ -8429,7 +8392,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaymak",
   ],
   [
-    "lezzoo-2340149",
+    "bm-2340149",
     "pantry-grains",
     "Esnad The Secret Mix",
     "1 pcs",
@@ -8438,7 +8401,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2340156",
+    "bm-2340156",
     "pantry-grains",
     "Indomie Chicken Flavor Noodles Cup",
     "1 pcs",
@@ -8447,7 +8410,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2340427",
+    "bm-2340427",
     "pantry-grains",
     "Indomie Curry Flavor Noodles Cup",
     "1 pcs",
@@ -8456,7 +8419,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2340164",
+    "bm-2340164",
     "dairy-bakery",
     "Yoruksut Stick Cheese",
     "1 pcs",
@@ -8465,7 +8428,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2340178",
+    "bm-2340178",
     "pantry-grains",
     "Rio Mare Salatuna Maize Recipe with Peas, Carrots and Olives",
     "1 pcs",
@@ -8474,7 +8437,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2340201",
+    "bm-2340201",
     "beverages",
     "Rani Orange Juice, 250ml",
     "250 ml",
@@ -8483,7 +8446,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2340364",
+    "bm-2340364",
     "beverages",
     "Tazech Orange Vitamin C Juice",
     "1 pcs",
@@ -8492,7 +8455,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2340212",
+    "bm-2340212",
     "beverages",
     "Mirinda Citrus Soft Drink Can 150ml",
     "150 ml",
@@ -8501,7 +8464,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2340223",
+    "bm-2340223",
     "household",
     "Vileda Ultra Fresh Anti-bacterial Pan Scourer",
     "1 pcs",
@@ -8510,7 +8473,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2340248",
+    "bm-2340248",
     "frozen-meats",
     "Mersin Potato Wedges",
     "1 pcs",
@@ -8519,7 +8482,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wedges",
   ],
   [
-    "lezzoo-2340251",
+    "bm-2340251",
     "beverages",
     "Tazech Orange & Carrot Juice",
     "1 pcs",
@@ -8528,7 +8491,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2340283",
+    "bm-2340283",
     "baby-personal-care",
     "Dettol Sensitive Soap, 120g",
     "120 g",
@@ -8537,7 +8500,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2340284",
+    "bm-2340284",
     "snacks-sweets",
     "Florbu Sugar Free Oat Biscuits",
     "1 pcs",
@@ -8546,7 +8509,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oat Biscuits",
   ],
   [
-    "lezzoo-2340343",
+    "bm-2340343",
     "chips-snacks",
     "Castania Peanuts in Shell",
     "1 pcs",
@@ -8555,7 +8518,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2340350",
+    "bm-2340350",
     "dairy-bakery",
     "Hajdu Happy Triangles Spreadable Processed Cheese",
     "1 pcs",
@@ -8564,7 +8527,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2340411",
+    "bm-2340411",
     "dairy-bakery",
     "Kiri Greek Style Cheese Squares 6 Portions, 100g",
     "100 g",
@@ -8573,7 +8536,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2340354",
+    "bm-2340354",
     "dairy-bakery",
     "Mersin Soft Cheese",
     "1 pcs",
@@ -8582,7 +8545,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2340953",
+    "bm-2340953",
     "dairy-bakery",
     "Yörüksüt Semi-Skimmed Brine White Cheese",
     "1 pcs",
@@ -8591,7 +8554,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2340367",
+    "bm-2340367",
     "household",
     "Sanita Regular Trash Bags, 25L",
     "25 L",
@@ -8600,7 +8563,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2340416",
+    "bm-2340416",
     "dairy-bakery",
     "Almarai Lite Feta Cheese",
     "1 pcs",
@@ -8609,7 +8572,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Feta Cheese",
   ],
   [
-    "lezzoo-2340445",
+    "bm-2340445",
     "household",
     "Fine Flower Fabric Softener",
     "1 pcs",
@@ -8618,7 +8581,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2340905",
+    "bm-2340905",
     "beverages",
     "Sarıkız Natural Mineral Water with Magnesium and Bicarbonate 200ml",
     "200 ml",
@@ -8627,7 +8590,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2340941",
+    "bm-2340941",
     "beverages",
     "Hayat Natural Mineral Water 6 pcs x 1.5L",
     "6 pcs · 1.5 L",
@@ -8636,7 +8599,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2340942",
+    "bm-2340942",
     "beverages",
     "Hayat Natural Mineral Water 12 pcs x 330ml",
     "12 pcs · 330 ml",
@@ -8645,7 +8608,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2340907",
+    "bm-2340907",
     "beverages",
     "Barbican Berry Freeze Malt Beverage",
     "1 pcs",
@@ -8654,7 +8617,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2340908",
+    "bm-2340908",
     "beverages",
     "Barbican Orange Flavour Malt Beverage",
     "1 pcs",
@@ -8663,7 +8626,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2340910",
+    "bm-2340910",
     "beverages",
     "Barbican Passion Fruit Flavour Malt Beverage",
     "1 pcs",
@@ -8672,7 +8635,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2340923",
+    "bm-2340923",
     "beverages",
     "Barbican Malt Beverage",
     "1 pcs",
@@ -8681,7 +8644,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2340924",
+    "bm-2340924",
     "beverages",
     "Barbican Raspberry Flavour Malt Beverage",
     "1 pcs",
@@ -8690,7 +8653,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2340925",
+    "bm-2340925",
     "beverages",
     "Barbican Peach Flavor Malt Beverage",
     "1 pcs",
@@ -8699,7 +8662,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2340957",
+    "bm-2340957",
     "beverages",
     "Euro Süt Doogh Mint Flavor",
     "1 pcs",
@@ -8708,7 +8671,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Doogh",
   ],
   [
-    "lezzoo-2340958",
+    "bm-2340958",
     "beverages",
     "Yoruksut Lemon Doogh",
     "1 pcs",
@@ -8717,7 +8680,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Doogh",
   ],
   [
-    "lezzoo-2340990",
+    "bm-2340990",
     "pantry-grains",
     "Zer Iodized Salt",
     "1 pcs",
@@ -8726,7 +8689,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Table Salt",
   ],
   [
-    "lezzoo-2340993",
+    "bm-2340993",
     "pantry-grains",
     "Zer Chicken Bouillon",
     "1 pcs",
@@ -8735,7 +8698,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2340995",
+    "bm-2340995",
     "pantry-grains",
     "Zer Beef Bouillon",
     "1 pcs",
@@ -8744,7 +8707,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2340998",
+    "bm-2340998",
     "pantry-grains",
     "Zer Sunflower Oil",
     "1 pcs",
@@ -8753,7 +8716,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sunflower Oil",
   ],
   [
-    "lezzoo-2341484",
+    "bm-2341484",
     "baby-personal-care",
     "Molfix Premature Baby Diapers Size 0 (30 Count)",
     "30 pcs",
@@ -8762,7 +8725,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "New Born",
   ],
   [
-    "lezzoo-2341486",
+    "bm-2341486",
     "baby-personal-care",
     "Molfix Maxi Diapers Size 4 (7-14 kg) 40 Count",
     "40 pcs",
@@ -8771,7 +8734,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2341488",
+    "bm-2341488",
     "baby-personal-care",
     "Molfix Junior Size 5 Diapers - 30 Count",
     "30 pcs",
@@ -8780,7 +8743,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "2 - 3 Years",
   ],
   [
-    "lezzoo-2341489",
+    "bm-2341489",
     "baby-personal-care",
     "Molfix Fresh Clean Isotonic Water Baby Wipes",
     "1 pcs",
@@ -8789,7 +8752,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2341490",
+    "bm-2341490",
     "baby-personal-care",
     "Molfix Isotonic Water Baby Wipes Sensitive Skin",
     "1 pcs",
@@ -8798,7 +8761,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2341491",
+    "bm-2341491",
     "household",
     "Bingo Pratik Multi-Purpose Surface Cleaning Towel",
     "1 pcs",
@@ -8807,7 +8770,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2341492",
+    "bm-2341492",
     "household",
     "Bingo Pratik Multi-Purpose Surface Cleaning Towel Lavender",
     "1 pcs",
@@ -8816,7 +8779,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Tools",
   ],
   [
-    "lezzoo-2341506",
+    "bm-2341506",
     "chips-snacks",
     "R&J Organic Peeled Roasted Chestnuts",
     "1 pcs",
@@ -8825,7 +8788,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2341510",
+    "bm-2341510",
     "chips-snacks",
     "Aris Cheese Flavored Crunchy Chips",
     "1 pcs",
@@ -8834,7 +8797,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2343842",
+    "bm-2343842",
     "pantry-grains",
     "Altunsa Creme Chantilly Cocoa",
     "1 pcs",
@@ -8843,7 +8806,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whipped Cream",
   ],
   [
-    "lezzoo-2343902",
+    "bm-2343902",
     "pantry-grains",
     "Altunsa Creme Chantilly Plain",
     "1 pcs",
@@ -8852,7 +8815,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whipped Cream",
   ],
   [
-    "lezzoo-2343843",
+    "bm-2343843",
     "chocolate-bars",
     "Kinder Joy Chocolate with Surprise Toy 3-Pack",
     "1 pcs",
@@ -8861,7 +8824,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Eggs",
   ],
   [
-    "lezzoo-2343844",
+    "bm-2343844",
     "pantry-grains",
     "Yellow Biryani Spices",
     "1 pcs",
@@ -8870,7 +8833,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2343886",
+    "bm-2343886",
     "pantry-grains",
     "Afia Arabian Spices",
     "1 pcs",
@@ -8879,7 +8842,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2343856",
+    "bm-2343856",
     "pet-supplies",
     "Beak's Food Honey Sticks for Budgies",
     "1 pcs",
@@ -8888,7 +8851,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bird & Rodent Food",
   ],
   [
-    "lezzoo-2343857",
+    "bm-2343857",
     "pet-supplies",
     "Beak's Food Fruit Sticks for Budgies",
     "1 pcs",
@@ -8897,7 +8860,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bird & Rodent Food",
   ],
   [
-    "lezzoo-2343861",
+    "bm-2343861",
     "pet-supplies",
     "Beak's Deluxe Complete Food with Fruits for Budgies",
     "1 pcs",
@@ -8906,7 +8869,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bird & Rodent Food",
   ],
   [
-    "lezzoo-2343865",
+    "bm-2343865",
     "pet-supplies",
     "Oniks Premium Chicken Paté Cat Food",
     "1 pcs",
@@ -8915,7 +8878,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2343868",
+    "bm-2343868",
     "pet-supplies",
     "Chuck Adult Cat Food Fish Chunks in Gravy",
     "1 pcs",
@@ -8924,7 +8887,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2343869",
+    "bm-2343869",
     "pet-supplies",
     "Chuck Sterilized Adult Cat Food with Turkey in Gravy",
     "1 pcs",
@@ -8933,7 +8896,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2343871",
+    "bm-2343871",
     "pet-supplies",
     "Mio Adult Cat Food Finely Chopped with Salmon in Sauce",
     "1 pcs",
@@ -8942,7 +8905,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2344073",
+    "bm-2344073",
     "pet-supplies",
     "Chuck Adult Cat Food Chicken in Gravy",
     "1 pcs",
@@ -8951,7 +8914,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2344074",
+    "bm-2344074",
     "pet-supplies",
     "Chuck Adult Cat Food with Beef in Jelly",
     "1 pcs",
@@ -8960,7 +8923,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2344076",
+    "bm-2344076",
     "pet-supplies",
     "Mio Adult Cat Food Sterilized Finely Chopped with Tuna",
     "1 pcs",
@@ -8969,7 +8932,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2344077",
+    "bm-2344077",
     "pet-supplies",
     "Mio Adult Cat Food Finely Chopped with Veal in Sauce",
     "1 pcs",
@@ -8978,7 +8941,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2343887",
+    "bm-2343887",
     "pantry-grains",
     "Afia Coriander Whole",
     "1 pcs",
@@ -8987,7 +8950,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2343888",
+    "bm-2343888",
     "pantry-grains",
     "Afia Onion Powder",
     "1 pcs",
@@ -8996,7 +8959,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spices & Seasonings",
   ],
   [
-    "lezzoo-2343892",
+    "bm-2343892",
     "chips-snacks",
     "Patos Critos Hot Spice Flavour Corn Snacks",
     "1 pcs",
@@ -9005,7 +8968,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2343917",
+    "bm-2343917",
     "dairy-bakery",
     "Milka Choc & Choc Sponge Cakes",
     "1 pcs",
@@ -9014,7 +8977,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2343920",
+    "bm-2343920",
     "chocolate-bars",
     "Milka Choco Cow Biscuits",
     "1 pcs",
@@ -9023,7 +8986,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2343955",
+    "bm-2343955",
     "baby-personal-care",
     "Arko Nem Soft Touch Hand, Face and Body Cream",
     "1 pcs",
@@ -9032,7 +8995,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Body Lotion & Creams",
   ],
   [
-    "lezzoo-2344014",
+    "bm-2344014",
     "baby-personal-care",
     "Arko Nem Avocado Oil Nourishing Care Cream",
     "1 pcs",
@@ -9041,7 +9004,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Body Lotion & Creams",
   ],
   [
-    "lezzoo-2343963",
+    "bm-2343963",
     "frozen-meats",
     "Yara Frozen Chicken Breast",
     "1 pcs",
@@ -9050,7 +9013,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Breast",
   ],
   [
-    "lezzoo-2343972",
+    "bm-2343972",
     "dairy-bakery",
     "Muratbey Braided Cheese",
     "1 pcs",
@@ -9059,7 +9022,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2344018",
+    "bm-2344018",
     "baby-personal-care",
     "Duru Shower Bar Fresh Sensations Flower Infusion",
     "1 pcs",
@@ -9068,7 +9031,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2344020",
+    "bm-2344020",
     "baby-personal-care",
     "Duru Natural Olive Savon De Marseille Soap",
     "1 pcs",
@@ -9077,7 +9040,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2344024",
+    "bm-2344024",
     "baby-personal-care",
     "Duru Skin Care Caring Soap with Milk Protein",
     "1 pcs",
@@ -9086,7 +9049,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2344036",
+    "bm-2344036",
     "baby-personal-care",
     "Duru Nature's Olive Oil Extract Beauty Soap",
     "1 pcs",
@@ -9095,7 +9058,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2344038",
+    "bm-2344038",
     "baby-personal-care",
     "Duru Fresh Sensations Refreshing Lemon Beauty Soap",
     "1 pcs",
@@ -9104,7 +9067,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2344059",
+    "bm-2344059",
     "baby-personal-care",
     "Evy Baby Soap with Camomile Extract & Vitamin E",
     "1 pcs",
@@ -9113,7 +9076,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Soap & Wash",
   ],
   [
-    "lezzoo-2345634",
+    "bm-2345634",
     "pantry-grains",
     "Rummo Farfalle No. 85 Pasta",
     "1 pcs",
@@ -9122,7 +9085,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Farfalle",
   ],
   [
-    "lezzoo-2345655",
+    "bm-2345655",
     "household",
     "Tramontina Professional Master Chef's Knife 8\"",
     "1 pcs",
@@ -9131,7 +9094,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2345656",
+    "bm-2345656",
     "household",
     "Tramontina Professional Master Paring Knife",
     "1 pcs",
@@ -9140,7 +9103,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2345659",
+    "bm-2345659",
     "household",
     "Fashion Plastic Family Clothes Pegs - 12 Pieces",
     "12 pcs",
@@ -9149,7 +9112,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Storage Tins",
   ],
   [
-    "lezzoo-2345682",
+    "bm-2345682",
     "beverages",
     "Fruitland Lemonade Carbonated Soft Drink",
     "1 pcs",
@@ -9158,7 +9121,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Lemonade",
   ],
   [
-    "lezzoo-2345691",
+    "bm-2345691",
     "dairy-bakery",
     "Nazari Seeret Cocoa Hazelnut Brownie with Cocoa Syrup",
     "1 pcs",
@@ -9167,7 +9130,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brownies",
   ],
   [
-    "lezzoo-2346206",
+    "bm-2346206",
     "baby-personal-care",
     "Aqua Vera Liquid Hand Wash Lilac 500ml",
     "500 ml",
@@ -9176,7 +9139,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2346208",
+    "bm-2346208",
     "baby-personal-care",
     "Aqua Vera Bamboo Forest Liquid Hand Wash 500ml",
     "500 ml",
@@ -9185,7 +9148,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2346249",
+    "bm-2346249",
     "baby-personal-care",
     "Vip Liquid Soap Melon 500ml",
     "500 ml",
@@ -9194,7 +9157,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2346252",
+    "bm-2346252",
     "baby-personal-care",
     "Vip Liquid Soap Jasmine",
     "1 pcs",
@@ -9203,7 +9166,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2346299",
+    "bm-2346299",
     "household",
     "Fine Liquid Laundry Detergent Royal 1 Lt",
     "1 L",
@@ -9212,7 +9175,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2346311",
+    "bm-2346311",
     "household",
     "Vip Liquid Laundry Detergent White",
     "1 pcs",
@@ -9221,7 +9184,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2346300",
+    "bm-2346300",
     "household",
     "Vip Automatic Machine Laundry Detergent 4 Kg",
     "4 kg",
@@ -9230,7 +9193,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2346321",
+    "bm-2346321",
     "household",
     "Al Emlaq Green Dishwashing Liquid with Apple Scent",
     "1 pcs",
@@ -9239,7 +9202,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2346323",
+    "bm-2346323",
     "household",
     "Peros Apple Dishwashing Liquid 750ml",
     "750 ml",
@@ -9248,7 +9211,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2346322",
+    "bm-2346322",
     "household",
     "Albatal Multipurpose Liquid Cleaner Orange",
     "1 pcs",
@@ -9257,7 +9220,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2346344",
+    "bm-2346344",
     "household",
     "Comfort Comfy Fresh Lavender Fabric Softener",
     "1 pcs",
@@ -9266,7 +9229,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2346392",
+    "bm-2346392",
     "household",
     "Vip Glass Cleaner Ocean",
     "1 pcs",
@@ -9275,7 +9238,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2346393",
+    "bm-2346393",
     "household",
     "Vip Glass Cleaner Lemon 1L",
     "1 L",
@@ -9284,7 +9247,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2346394",
+    "bm-2346394",
     "household",
     "Alemlaq Glass Cleaner Rose 690ml",
     "690 ml",
@@ -9293,7 +9256,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2346397",
+    "bm-2346397",
     "household",
     "Vip Glass Cleaner Rose",
     "1 pcs",
@@ -9302,7 +9265,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2346419",
+    "bm-2346419",
     "household",
     "Asperox Surface Cleaner White 1l",
     "1 L",
@@ -9311,7 +9274,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2346465",
+    "bm-2346465",
     "household",
     "Vip Laundry Detergent White",
     "1 pcs",
@@ -9320,7 +9283,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2346466",
+    "bm-2346466",
     "household",
     "Vip Laundry Detergent Colors 2.5kg",
     "2.5 kg",
@@ -9329,7 +9292,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2346470",
+    "bm-2346470",
     "household",
     "Asperox Blue Power Surface Cleaner",
     "1 pcs",
@@ -9338,7 +9301,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2346476",
+    "bm-2346476",
     "household",
     "Mavi Beyaz Gold Series Toilet Paper 3 Ply 4 Rolls",
     "4 rolls",
@@ -9347,7 +9310,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2346477",
+    "bm-2346477",
     "household",
     "Mavi Beyaz Toilet Paper 3 Ply 4 Rolls",
     "4 rolls",
@@ -9356,7 +9319,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2346478",
+    "bm-2346478",
     "household",
     "Selpak Toilet Roll Soft 3ply 32+8 Rolls",
     "1 pcs",
@@ -9365,7 +9328,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2346487",
+    "bm-2346487",
     "beverages",
     "Sprite Can Soft Drink 150ml",
     "150 ml",
@@ -9374,7 +9337,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346488",
+    "bm-2346488",
     "beverages",
     "Mirinda Can Apple 150ml",
     "150 ml",
@@ -9383,7 +9346,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346491",
+    "bm-2346491",
     "beverages",
     "Shani Fruit Flavored Drink Can",
     "1 pcs",
@@ -9392,7 +9355,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346494",
+    "bm-2346494",
     "beverages",
     "7up Lemon Lime Soft Drink 1.75L",
     "1.75 L",
@@ -9401,7 +9364,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346498",
+    "bm-2346498",
     "beverages",
     "Mountain Dew Carbonated Soft Drink 1.75L",
     "1.75 L",
@@ -9410,7 +9373,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346500",
+    "bm-2346500",
     "beverages",
     "Mountain Dew Zero Sugar 185ml",
     "185 ml",
@@ -9419,7 +9382,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346502",
+    "bm-2346502",
     "beverages",
     "7up Lemon Zero Sugar 185ml",
     "185 ml",
@@ -9428,7 +9391,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2346505",
+    "bm-2346505",
     "beverages",
     "Sunich Apple Juice 200ml",
     "200 ml",
@@ -9437,7 +9400,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2346512",
+    "bm-2346512",
     "beverages",
     "Sunich Apple Juice 1 Ltr",
     "1 pcs",
@@ -9446,7 +9409,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2346528",
+    "bm-2346528",
     "beverages",
     "Tazech Pomegranate Juice 1L",
     "1 L",
@@ -9455,7 +9418,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2346533",
+    "bm-2346533",
     "beverages",
     "Tazech Premium Pomegranate Juice",
     "1 pcs",
@@ -9464,7 +9427,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2346558",
+    "bm-2346558",
     "beverages",
     "Smart Bubble Gum Blue Energy Drink",
     "1 pcs",
@@ -9473,7 +9436,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2346561",
+    "bm-2346561",
     "beverages",
     "Asan Energy Drink Mix Berry",
     "1 pcs",
@@ -9482,7 +9445,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2346565",
+    "bm-2346565",
     "dairy-bakery",
     "Lurpak Danish Salted Butter 100G",
     "100 g",
@@ -9491,7 +9454,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salted",
   ],
   [
-    "lezzoo-2346576",
+    "bm-2346576",
     "dairy-bakery",
     "Torunoglu Plaited Jeddal Cheese",
     "1 pcs",
@@ -9500,7 +9463,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2346674",
+    "bm-2346674",
     "beverages",
     "Nadec Chocolate Flavored Milk",
     "1 pcs",
@@ -9509,7 +9472,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2346700",
+    "bm-2346700",
     "frozen-meats",
     "Sadia Chicken Nuggets 270 Gm",
     "270 g",
@@ -9518,7 +9481,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2346705",
+    "bm-2346705",
     "frozen-meats",
     "Americana Chicken Nuggets 400g",
     "400 g",
@@ -9527,7 +9490,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2346706",
+    "bm-2346706",
     "frozen-meats",
     "Americana Chicken Nuggets",
     "1 pcs",
@@ -9536,7 +9499,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2346718",
+    "bm-2346718",
     "frozen-meats",
     "Kalleh Family Chicken Nuggets 800g",
     "800 g",
@@ -9545,7 +9508,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2346726",
+    "bm-2346726",
     "frozen-meats",
     "Americana Chicken Nuggets 750g",
     "750 g",
@@ -9554,7 +9517,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Nuggets",
   ],
   [
-    "lezzoo-2346732",
+    "bm-2346732",
     "frozen-meats",
     "Americana Beef Burger 1kg",
     "1 kg",
@@ -9563,7 +9526,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Beef Burgers",
   ],
   [
-    "lezzoo-2346743",
+    "bm-2346743",
     "frozen-meats",
     "Gozda Frozen Whole Chicken 1600g",
     "1600 g",
@@ -9572,7 +9535,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2346744",
+    "bm-2346744",
     "frozen-meats",
     "Gozda Frozen Whole Chicken 1.8kg",
     "1.8 kg",
@@ -9581,7 +9544,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2346879",
+    "bm-2346879",
     "snacks-sweets",
     "I Love You Lollipop 60g",
     "60 g",
@@ -9590,7 +9553,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2346888",
+    "bm-2346888",
     "snacks-sweets",
     "Kent Olips Eucalyptus & Mint",
     "1 pcs",
@@ -9599,7 +9562,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2346884",
+    "bm-2346884",
     "snacks-sweets",
     "Kent Olips Mint Candy",
     "1 pcs",
@@ -9608,7 +9571,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breath Mints",
   ],
   [
-    "lezzoo-2346913",
+    "bm-2346913",
     "chips-snacks",
     "Chipsana Tarboush Original",
     "1 pcs",
@@ -9617,7 +9580,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2346914",
+    "bm-2346914",
     "chips-snacks",
     "Chipsana Tarboush Nacho Cheese",
     "1 pcs",
@@ -9626,7 +9589,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2346966",
+    "bm-2346966",
     "chips-snacks",
     "Nabati SiiP Roasted Corn Snacks 5g",
     "5 g",
@@ -9635,7 +9598,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2346967",
+    "bm-2346967",
     "chips-snacks",
     "Nabati Siip Cheese Snacks",
     "1 pcs",
@@ -9644,7 +9607,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2346952",
+    "bm-2346952",
     "chocolate-bars",
     "Ness One Biscuits Covered With Milk Chocolate & Stuffed With Caramel",
     "1 pcs",
@@ -9653,7 +9616,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2347004",
+    "bm-2347004",
     "chocolate-bars",
     "Ulker Biskrem Extra Cocoa Filled Biscuits",
     "1 pcs",
@@ -9662,7 +9625,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2347007",
+    "bm-2347007",
     "chocolate-bars",
     "Ness 1 Biscuit Buns Chocolate",
     "1 pcs",
@@ -9671,7 +9634,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2347016",
+    "bm-2347016",
     "snacks-sweets",
     "Extra Bubblemint Chewing Gum 10 Pieces",
     "10 pcs",
@@ -9680,7 +9643,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2347022",
+    "bm-2347022",
     "snacks-sweets",
     "Relax Watermelon Flavor Chewing Gum",
     "1 pcs",
@@ -9689,7 +9652,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2347023",
+    "bm-2347023",
     "snacks-sweets",
     "Relax Strawberry Flavor Gum 14g",
     "14 g",
@@ -9698,7 +9661,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2347025",
+    "bm-2347025",
     "snacks-sweets",
     "Relax Cocktail Flavor Chewing Gum 14g",
     "14 g",
@@ -9707,7 +9670,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2347041",
+    "bm-2347041",
     "chips-snacks",
     "Halabi Extra Mix Nuts",
     "1 pcs",
@@ -9716,7 +9679,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2347045",
+    "bm-2347045",
     "chips-snacks",
     "Loza Thai Mixed Nuts 400g",
     "400 g",
@@ -9725,7 +9688,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2347074",
+    "bm-2347074",
     "pantry-grains",
     "Altunsa Creamy Mushroom Soup 60G",
     "60 g",
@@ -9734,7 +9697,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2347280",
+    "bm-2347280",
     "pantry-grains",
     "Faxir Flour 1kg",
     "1 kg",
@@ -9743,7 +9706,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wheat Flour",
   ],
   [
-    "lezzoo-2347282",
+    "bm-2347282",
     "pantry-grains",
     "Alaqiq Flour 800g",
     "800 g",
@@ -9752,7 +9715,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wheat Flour",
   ],
   [
-    "lezzoo-2347291",
+    "bm-2347291",
     "pantry-grains",
     "Alen Pet Cardamom 60g",
     "60 g",
@@ -9761,7 +9724,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2347293",
+    "bm-2347293",
     "pantry-grains",
     "Alen Ground Cumin",
     "1 pcs",
@@ -9770,7 +9733,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2347298",
+    "bm-2347298",
     "pantry-grains",
     "Alen Baking Soda 60g",
     "60 g",
@@ -9779,7 +9742,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Yeast & Leavening Agents",
   ],
   [
-    "lezzoo-2347339",
+    "bm-2347339",
     "pantry-grains",
     "Altunsa Salt 500g",
     "500 g",
@@ -9788,7 +9751,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Table Salt",
   ],
   [
-    "lezzoo-2347424",
+    "bm-2347424",
     "pantry-grains",
     "Baidar Sweet Corn Kernels",
     "1 pcs",
@@ -9797,7 +9760,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Corn",
   ],
   [
-    "lezzoo-2347454",
+    "bm-2347454",
     "pantry-grains",
     "Kellogg's Corn Flakes Honey & Nuts",
     "1 pcs",
@@ -9806,7 +9769,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Flakes",
   ],
   [
-    "lezzoo-2347489",
+    "bm-2347489",
     "baby-personal-care",
     "Confy Lac Infant Powder Milk No.1 400Gm",
     "400 g",
@@ -9815,7 +9778,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "0 - 6 Months",
   ],
   [
-    "lezzoo-2347491",
+    "bm-2347491",
     "baby-personal-care",
     "Confy Lac Growing Up Powder Milk No.3",
     "1 pcs",
@@ -9824,7 +9787,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2347517",
+    "bm-2347517",
     "household",
     "Fine Fabric Softener Almalaki",
     "1 pcs",
@@ -9833,7 +9796,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2347567",
+    "bm-2347567",
     "household",
     "Fine Fabric Softener Purple 3 Lt",
     "3 L",
@@ -9842,7 +9805,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2347521",
+    "bm-2347521",
     "household",
     "Alemlaq Green Clean Glass Cleaner",
     "1 pcs",
@@ -9851,7 +9814,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2347541",
+    "bm-2347541",
     "pantry-grains",
     "Henan Strawberry Syrup",
     "1 pcs",
@@ -9860,7 +9823,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dessert Toppings & Syrups",
   ],
   [
-    "lezzoo-2347594",
+    "bm-2347594",
     "chips-snacks",
     "Patos Rolls Hot Pepper Chips",
     "1 pcs",
@@ -9869,7 +9832,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2347660",
+    "bm-2347660",
     "household",
     "Alwazir Multipurpose Perfumed Cleaner Violet Magic",
     "1 pcs",
@@ -9878,7 +9841,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2347676",
+    "bm-2347676",
     "pantry-grains",
     "Alnema Indian Basmati Rice 9 Kg",
     "9 kg",
@@ -9887,7 +9850,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2347684",
+    "bm-2347684",
     "pantry-grains",
     "Altunsa Whole Flour 900 Gm",
     "900 g",
@@ -9896,7 +9859,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wheat Flour",
   ],
   [
-    "lezzoo-2347690",
+    "bm-2347690",
     "pantry-grains",
     "Family Dolma Spices",
     "1 pcs",
@@ -9905,7 +9868,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2347691",
+    "bm-2347691",
     "pantry-grains",
     "Family Salad Spices 65G",
     "65 g",
@@ -9914,7 +9877,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2347692",
+    "bm-2347692",
     "pantry-grains",
     "Family Laurel Leaves 20G",
     "20 g",
@@ -9923,7 +9886,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2347695",
+    "bm-2347695",
     "dairy-bakery",
     "Eti Gold Adicto Browni With Cherry",
     "1 pcs",
@@ -9932,7 +9895,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2347699",
+    "bm-2347699",
     "dairy-bakery",
     "Eti Pop Kek Mini with Chocolate",
     "1 pcs",
@@ -9941,7 +9904,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2347714",
+    "bm-2347714",
     "dairy-bakery",
     "Ulker Dankek Lokmalik Raisin Cake",
     "1 pcs",
@@ -9950,7 +9913,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2347715",
+    "bm-2347715",
     "dairy-bakery",
     "Ulker Dankek Poti With Coconut",
     "1 pcs",
@@ -9959,7 +9922,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2347703",
+    "bm-2347703",
     "dairy-bakery",
     "Eti Pop Kek Cocoa Patisserie Cake",
     "1 pcs",
@@ -9968,7 +9931,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2347843",
+    "bm-2347843",
     "dairy-bakery",
     "Etminan Ice Cake Vanilla Flavor",
     "1 pcs",
@@ -9977,7 +9940,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2347710",
+    "bm-2347710",
     "dairy-bakery",
     "Eti Pop Cake Banana",
     "1 pcs",
@@ -9986,7 +9949,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2347712",
+    "bm-2347712",
     "dairy-bakery",
     "Tiger Sponge Cake",
     "1 pcs",
@@ -9995,7 +9958,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2347830",
+    "bm-2347830",
     "pantry-grains",
     "Golden Tak Apple Vinegar 500ml",
     "500 ml",
@@ -10004,7 +9967,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2347833",
+    "bm-2347833",
     "pantry-grains",
     "Golden Tak Distilled White Vinegar 3 Lt",
     "3 L",
@@ -10013,7 +9976,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2347834",
+    "bm-2347834",
     "beverages",
     "Golden Tak Lime Juice 500 Gm",
     "500 g",
@@ -10022,7 +9985,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lemon Juice",
   ],
   [
-    "lezzoo-2347876",
+    "bm-2347876",
     "baby-personal-care",
     "Aqua Vera Rose Liquid Hand Wash 500ml",
     "500 ml",
@@ -10031,7 +9994,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2347881",
+    "bm-2347881",
     "baby-personal-care",
     "Oud Hand Wash Liquid Soap Oud With Musk",
     "1 pcs",
@@ -10040,7 +10003,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2347883",
+    "bm-2347883",
     "baby-personal-care",
     "Fine Hand And Body Washing Liquid Peony",
     "1 pcs",
@@ -10049,7 +10012,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2347884",
+    "bm-2347884",
     "baby-personal-care",
     "Fine Hand And Body Washing Liquid Orchids",
     "1 pcs",
@@ -10058,7 +10021,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2347887",
+    "bm-2347887",
     "baby-personal-care",
     "Fine Hand And Body Washing Liquid Oud 500 Ml",
     "500 ml",
@@ -10067,7 +10030,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2348155",
+    "bm-2348155",
     "baby-personal-care",
     "Oud Hand Wash Liquid Soap Oud With Rose",
     "1 pcs",
@@ -10076,7 +10039,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2347923",
+    "bm-2347923",
     "household",
     "Vip Liquid Laundry Detergent Black",
     "1 pcs",
@@ -10085,7 +10048,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2348336",
+    "bm-2348336",
     "household",
     "Fine Liquid Detergent Blue Spring 1 Ltr",
     "1 pcs",
@@ -10094,7 +10057,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2348339",
+    "bm-2348339",
     "household",
     "Alwazir Liquid Detergent Black Clothes Rio 1 Lt",
     "1 L",
@@ -10103,7 +10066,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2348342",
+    "bm-2348342",
     "household",
     "Alwazir Liquid Detergent Color Clothes 1.5 Lt",
     "1.5 L",
@@ -10112,7 +10075,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2347978",
+    "bm-2347978",
     "snacks-sweets",
     "Vivident Green Mint Extra Gum 67 Gm",
     "67 g",
@@ -10121,7 +10084,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2348002",
+    "bm-2348002",
     "chocolate-bars",
     "Time Wafer Master Rolls With Hazelnut Cream",
     "1 pcs",
@@ -10130,7 +10093,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2348084",
+    "bm-2348084",
     "chocolate-bars",
     "Kinder Cards Biscuit with Milk and Cocoa",
     "1 pcs",
@@ -10139,7 +10102,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2348143",
+    "bm-2348143",
     "chocolate-bars",
     "Ulker Halley Milk Chocolate Coated Sandwich Biscuits With Marshmallow",
     "1 pcs",
@@ -10148,7 +10111,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2348144",
+    "bm-2348144",
     "chocolate-bars",
     "Ulker Hanimeller Cocoa Biscuit",
     "1 pcs",
@@ -10157,7 +10120,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2348176",
+    "bm-2348176",
     "chocolate-bars",
     "Oreo Banadas Chocolate Coating",
     "1 pcs",
@@ -10166,7 +10129,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2348187",
+    "bm-2348187",
     "chocolate-bars",
     "Ozmo Hoxi Poxi Biscuit Sticks with Chocolate and Milky Cream",
     "1 pcs",
@@ -10175,7 +10138,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2348095",
+    "bm-2348095",
     "beverages",
     "Smart Bubble Gum Pink Energy Drink",
     "1 pcs",
@@ -10184,7 +10147,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2348096",
+    "bm-2348096",
     "beverages",
     "Smart Blueberry Energy Drink",
     "1 pcs",
@@ -10193,7 +10156,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2348097",
+    "bm-2348097",
     "beverages",
     "Smart Watermelon Energy Drink",
     "1 pcs",
@@ -10202,7 +10165,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2348100",
+    "bm-2348100",
     "beverages",
     "Red Bull Energy Drink 250ml",
     "250 ml",
@@ -10211,7 +10174,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2348102",
+    "bm-2348102",
     "beverages",
     "Smart Dragon Fruit Energy Drink",
     "1 pcs",
@@ -10220,7 +10183,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2348194",
+    "bm-2348194",
     "household",
     "Bright Washing Bleach Green 4 Lt",
     "4 L",
@@ -10229,7 +10192,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2348195",
+    "bm-2348195",
     "household",
     "Bright Washing Bleach Blue 4 Lt",
     "4 L",
@@ -10238,7 +10201,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2348213",
+    "bm-2348213",
     "beverages",
     "Amigo Orange Juice 200ml",
     "200 ml",
@@ -10247,7 +10210,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2348217",
+    "bm-2348217",
     "beverages",
     "Amigo Apple and Blueberry Juice",
     "1 pcs",
@@ -10256,7 +10219,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2348218",
+    "bm-2348218",
     "beverages",
     "Amigo Apple & Strawberry Juice 200ml",
     "200 ml",
@@ -10265,7 +10228,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2348232",
+    "bm-2348232",
     "beverages",
     "Tazech Exotic Juice 300ml",
     "300 ml",
@@ -10274,7 +10237,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2348277",
+    "bm-2348277",
     "baby-personal-care",
     "Papilion Baby Wet Wipes 100 Sheets",
     "1 pcs",
@@ -10283,7 +10246,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2348282",
+    "bm-2348282",
     "beverages",
     "Nestle Coffee Mate Creamer Plastic 400G",
     "400 g",
@@ -10292,7 +10255,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Whitener",
   ],
   [
-    "lezzoo-2348310",
+    "bm-2348310",
     "pantry-grains",
     "Tak Sufi Date Syrup",
     "1 pcs",
@@ -10301,7 +10264,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Date Syrup",
   ],
   [
-    "lezzoo-2348327",
+    "bm-2348327",
     "beverages",
     "Vitamilk Regular Soya Milk 300ml",
     "300 ml",
@@ -10310,7 +10273,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soy Milk",
   ],
   [
-    "lezzoo-2348341",
+    "bm-2348341",
     "household",
     "Klin Stain Remover Color Clothes Rose 2.9 Lt",
     "2.9 L",
@@ -10319,7 +10282,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Treatment",
   ],
   [
-    "lezzoo-2348356",
+    "bm-2348356",
     "beverages",
     "Nada Milk Strawberry 125 Ml",
     "125 ml",
@@ -10328,7 +10291,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2348357",
+    "bm-2348357",
     "beverages",
     "Nada Milk Cocoa 125 Ml",
     "125 ml",
@@ -10337,7 +10300,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2348371",
+    "bm-2348371",
     "chocolate-bars",
     "M&M's Minis Cookies",
     "1 pcs",
@@ -10346,7 +10309,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2349803",
+    "bm-2349803",
     "chocolate-bars",
     "Ulker Albeni Milk Chocolate Coated Biscuit with Caramel",
     "1 pcs",
@@ -10355,7 +10318,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2349813",
+    "bm-2349813",
     "chocolate-bars",
     "Ulker Hanımeller Cokodamla Chocolate Chip Cookies",
     "1 pcs",
@@ -10364,7 +10327,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2348383",
+    "bm-2348383",
     "beverages",
     "7Up Pink Lemonade Zero Sugar 330 Ml",
     "330 ml",
@@ -10373,7 +10336,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2348405",
+    "bm-2348405",
     "frozen-meats",
     "Akre Whole Frozen Chicken 1400g",
     "1400 g",
@@ -10382,7 +10345,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2348420",
+    "bm-2348420",
     "pantry-grains",
     "Bizim Mutfak Lentil Soup",
     "1 pcs",
@@ -10391,7 +10354,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2348422",
+    "bm-2348422",
     "pantry-grains",
     "Bizim Mutfak Chicken Flavoured Noodle Soup",
     "1 pcs",
@@ -10400,7 +10363,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2348424",
+    "bm-2348424",
     "pantry-grains",
     "Bizim Mutfak Cream of Mushroom Soup",
     "1 pcs",
@@ -10409,7 +10372,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2348428",
+    "bm-2348428",
     "pantry-grains",
     "Besler All Purpose Wheat Flour",
     "1 pcs",
@@ -10418,7 +10381,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wheat Flour",
   ],
   [
-    "lezzoo-2348437",
+    "bm-2348437",
     "beverages",
     "Frida Natural Mineral Water",
     "1 pcs",
@@ -10427,7 +10390,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2348542",
+    "bm-2348542",
     "beverages",
     "Safeen Mineral Water Cups 180 CC x 60 PCS",
     "60 pcs",
@@ -10436,7 +10399,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2348543",
+    "bm-2348543",
     "beverages",
     "Slemani Bottled Drinking Water",
     "1 pcs",
@@ -10445,7 +10408,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2349798",
+    "bm-2349798",
     "beverages",
     "Lausanne Natural Mineral Water 6 x 750ml .",
     "750 ml",
@@ -10454,7 +10417,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2351387",
+    "bm-2351387",
     "beverages",
     "Hayat Natural Spring Water 500ml x 12",
     "500 ml",
@@ -10463,7 +10426,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2348541",
+    "bm-2348541",
     "beverages",
     "Shireen Bottled Drinking Water 1.5 L x 6 Pack",
     "1.5 L",
@@ -10472,7 +10435,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2349383",
+    "bm-2349383",
     "beverages",
     "Shireen Bottled Drinking Water 500ml x 12",
     "500 ml",
@@ -10481,7 +10444,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2349179",
+    "bm-2349179",
     "fruits",
     "Fresh Blueberries 125gm",
     "125 g",
@@ -10490,7 +10453,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Fruit",
   ],
   [
-    "lezzoo-2349369",
+    "bm-2349369",
     "household",
     "Selpak Extra Paper Towel 3 Rolls",
     "3 rolls",
@@ -10499,7 +10462,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2349371",
+    "bm-2349371",
     "household",
     "Selpak Toilet Paper 3 Ply 7+2 Rolls",
     "1 pcs",
@@ -10508,7 +10471,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2349513",
+    "bm-2349513",
     "beverages",
     "Fawakeh Apple Basil Seed Drink",
     "1 pcs",
@@ -10517,7 +10480,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349514",
+    "bm-2349514",
     "beverages",
     "Fawaka Basil Seed Orange Drink",
     "1 pcs",
@@ -10526,7 +10489,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349515",
+    "bm-2349515",
     "beverages",
     "Fawaka Basil Seed Melon Drink",
     "1 pcs",
@@ -10535,7 +10498,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349516",
+    "bm-2349516",
     "beverages",
     "Fawaka Basil Seed Raspberry Drink",
     "1 pcs",
@@ -10544,7 +10507,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349517",
+    "bm-2349517",
     "beverages",
     "Fawaka Basil Seed Strawberry Drink",
     "1 pcs",
@@ -10553,7 +10516,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349518",
+    "bm-2349518",
     "beverages",
     "Fawaka Basil Seed Grape Drink",
     "1 pcs",
@@ -10562,7 +10525,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349519",
+    "bm-2349519",
     "beverages",
     "Fawaka Basil Seed Mango Drink",
     "1 pcs",
@@ -10571,7 +10534,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2349528",
+    "bm-2349528",
     "pantry-grains",
     "Milka Choco Corn Breakfast Cereal",
     "1 pcs",
@@ -10580,7 +10543,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2349795",
+    "bm-2349795",
     "pantry-grains",
     "Diamond Hot Pepper Paste",
     "1 pcs",
@@ -10589,7 +10552,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pepper Paste",
   ],
   [
-    "lezzoo-2349807",
+    "bm-2349807",
     "dairy-bakery",
     "Ulker Dankek Cocoa Cake",
     "1 pcs",
@@ -10598,7 +10561,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2349808",
+    "bm-2349808",
     "dairy-bakery",
     "Ulker Dankek Mozaik Kek",
     "1 pcs",
@@ -10607,7 +10570,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2349809",
+    "bm-2349809",
     "dairy-bakery",
     "Ulker Dankek Fruit Cake",
     "1 pcs",
@@ -10616,7 +10579,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2349818",
+    "bm-2349818",
     "dairy-bakery",
     "Alpella Bar Cake Cocoa Coated with Chocolate Filling",
     "1 pcs",
@@ -10625,7 +10588,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2351350",
+    "bm-2351350",
     "beverages",
     "Nish Coffee Milano Espresso Special Beans",
     "1 pcs",
@@ -10634,7 +10597,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Beans",
   ],
   [
-    "lezzoo-2351354",
+    "bm-2351354",
     "dairy-bakery",
     "Zom Traditional Yogurt Full Fat",
     "1 pcs",
@@ -10643,7 +10606,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Full Fat Yogurt",
   ],
   [
-    "lezzoo-2351368",
+    "bm-2351368",
     "pantry-grains",
     "Hamburger Spices",
     "1 pcs",
@@ -10652,7 +10615,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2351372",
+    "bm-2351372",
     "pantry-grains",
     "Salad Spices",
     "1 pcs",
@@ -10661,7 +10624,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2351369",
+    "bm-2351369",
     "pantry-grains",
     "Dried Mint",
     "1 pcs",
@@ -10670,7 +10633,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2351371",
+    "bm-2351371",
     "pantry-grains",
     "Ground Coriander",
     "1 pcs",
@@ -10679,7 +10642,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2351377",
+    "bm-2351377",
     "pantry-grains",
     "Sweet Paprika Powder",
     "1 pcs",
@@ -10688,7 +10651,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2351373",
+    "bm-2351373",
     "pantry-grains",
     "Ground Garlic Powder",
     "1 pcs",
@@ -10697,7 +10660,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garlic Powder",
   ],
   [
-    "lezzoo-2351385",
+    "bm-2351385",
     "pantry-grains",
     "Alen Beef Bouillon",
     "1 pcs",
@@ -10706,7 +10669,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2351386",
+    "bm-2351386",
     "pantry-grains",
     "Alen Chicken Bouillon",
     "1 pcs",
@@ -10715,7 +10678,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2351399",
+    "bm-2351399",
     "beverages",
     "Kighly Doogh Yogurt Drink",
     "1 pcs",
@@ -10724,7 +10687,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Doogh",
   ],
   [
-    "lezzoo-2351418",
+    "bm-2351418",
     "beverages",
     "Dorrin Gol Lime Juice",
     "1 pcs",
@@ -10733,7 +10696,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lemon Juice",
   ],
   [
-    "lezzoo-2351775",
+    "bm-2351775",
     "beverages",
     "Coca-Cola Original Taste Soft Drink 24 x 150ml Test",
     "150 ml",
@@ -10742,7 +10705,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2351784",
+    "bm-2351784",
     "beverages",
     "Sprite Lemon & Mint Soft Drink Pack 250ml × 30",
     "250 ml",
@@ -10751,7 +10714,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2351850",
+    "bm-2351850",
     "beverages",
     "Coca-Cola Original Taste Soft Drink Cans 250ml × 30",
     "250 ml",
@@ -10760,7 +10723,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2351852",
+    "bm-2351852",
     "beverages",
     "Coca-Cola Original Taste Glass Bottles Pack 240ml × 24",
     "240 ml",
@@ -10769,7 +10732,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2351853",
+    "bm-2351853",
     "beverages",
     "Coca-Cola Original Taste Soft Drink 330ml × 24",
     "330 ml",
@@ -10778,7 +10741,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2351931",
+    "bm-2351931",
     "beverages",
     "Fanta Orange Soft Drink Cans 250ml × 30",
     "250 ml",
@@ -10787,7 +10750,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2351932",
+    "bm-2351932",
     "beverages",
     "Fanta Orange Glass Bottle Case 24 x 250ml",
     "250 ml",
@@ -10796,7 +10759,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352111",
+    "bm-2352111",
     "beverages",
     "Pepsi Diet Soft Drink Cans 150ml × 30",
     "150 ml",
@@ -10805,7 +10768,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352117",
+    "bm-2352117",
     "beverages",
     "Diet Pepsi Cola Soft Drink Cans Pack 250ml × 30",
     "250 ml",
@@ -10814,7 +10777,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352121",
+    "bm-2352121",
     "beverages",
     "Mirinda Orange Soft Drink 150ml × 30",
     "150 ml",
@@ -10823,7 +10786,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352122",
+    "bm-2352122",
     "beverages",
     "Pepsi Soft Drink Cans Pack 250ml × 30",
     "250 ml",
@@ -10832,7 +10795,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352177",
+    "bm-2352177",
     "pantry-grains",
     "Inci Sunflower Oil",
     "1 pcs",
@@ -10841,7 +10804,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sunflower Oil",
   ],
   [
-    "lezzoo-2352184",
+    "bm-2352184",
     "beverages",
     "Al-Ni'ma Lemon Juice Substitute",
     "1 pcs",
@@ -10850,7 +10813,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Substitute",
   ],
   [
-    "lezzoo-2352191",
+    "bm-2352191",
     "chocolate-bars",
     "Kinder Duo Biscuits with Milk and White Chocolate",
     "1 pcs",
@@ -10859,7 +10822,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2352193",
+    "bm-2352193",
     "chips-snacks",
     "Gecchele Riccioli Al Mais Corn Snacks",
     "1 pcs",
@@ -10868,7 +10831,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2352957",
+    "bm-2352957",
     "chips-snacks",
     "Lorenz Curly Peanut Classic",
     "1 pcs",
@@ -10877,7 +10840,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2352365",
+    "bm-2352365",
     "beverages",
     "Coca-Cola Zero Sugar Mini Cans 250ml × 15",
     "250 ml",
@@ -10886,7 +10849,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352367",
+    "bm-2352367",
     "beverages",
     "Coca-Cola Zero Sugar Glass Bottles Case 250ml x 24",
     "250 ml",
@@ -10895,7 +10858,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2352956",
+    "bm-2352956",
     "dairy-bakery",
     "Mersin Mille Feuilles Borek Dough with Butter",
     "1 pcs",
@@ -10904,7 +10867,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Dough",
   ],
   [
-    "lezzoo-2352961",
+    "bm-2352961",
     "household",
     "Bingo Automat Rose Bouquet Laundry Detergent Powder",
     "1 pcs",
@@ -10913,7 +10876,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2352962",
+    "bm-2352962",
     "household",
     "Bingo Automat Spring Garden Laundry Detergent Powder for All Colors",
     "1 pcs",
@@ -10922,7 +10885,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2352963",
+    "bm-2352963",
     "household",
     "Bingo Automat Lavender Bouquet Laundry Powder",
     "1 pcs",
@@ -10931,7 +10894,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2355501",
+    "bm-2355501",
     "household",
     "Al Emlaq Semi-Automatic Laundry Powder Pearl",
     "1 pcs",
@@ -10940,7 +10903,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2355583",
+    "bm-2355583",
     "household",
     "VIP Powder Detergent For Hand Washing",
     "1 pcs",
@@ -10949,7 +10912,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2352972",
+    "bm-2352972",
     "pantry-grains",
     "Diamond Caramel Syrup",
     "1 pcs",
@@ -10958,7 +10921,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dessert Toppings & Syrups",
   ],
   [
-    "lezzoo-2352974",
+    "bm-2352974",
     "pantry-grains",
     "Koco Cuppoki Original Spicy Noodle",
     "1 pcs",
@@ -10967,7 +10930,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2352975",
+    "bm-2352975",
     "pantry-grains",
     "Koco Cuppoki Atomic Spicy Noodle",
     "1 pcs",
@@ -10976,7 +10939,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2355504",
+    "bm-2355504",
     "pantry-grains",
     "Dole Pineapple Slices in Heavy Syrup",
     "1 pcs",
@@ -10985,7 +10948,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Pineapple",
   ],
   [
-    "lezzoo-2355505",
+    "bm-2355505",
     "chips-snacks",
     "Castania Pumpkin Seeds",
     "1 pcs",
@@ -10994,7 +10957,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pumpkin Seeds",
   ],
   [
-    "lezzoo-2355514",
+    "bm-2355514",
     "pantry-grains",
     "Henan Pizza Sauce with Herbs",
     "1 pcs",
@@ -11003,7 +10966,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pizza Sauces",
   ],
   [
-    "lezzoo-2355524",
+    "bm-2355524",
     "chocolate-bars",
     "Saray Choco Rogo Rolled Wafer with Hazelnut Cream",
     "1 pcs",
@@ -11012,7 +10975,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2355525",
+    "bm-2355525",
     "snacks-sweets",
     "Saray Choco Top Marshmallow Cocoa Biscuit with Roasted Coconut",
     "1 pcs",
@@ -11021,7 +10984,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2359254",
+    "bm-2359254",
     "snacks-sweets",
     "COPA Cream Biscuit Orange",
     "1 pcs",
@@ -11030,7 +10993,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2355531",
+    "bm-2355531",
     "dairy-bakery",
     "Saray Choco Polo Original Chocolate Coated Cake",
     "1 pcs",
@@ -11039,7 +11002,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2355541",
+    "bm-2355541",
     "household",
     "Papilion Z-Fold Dispenser Towel",
     "1 pcs",
@@ -11048,7 +11011,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2355549",
+    "bm-2355549",
     "household",
     "VIP Jambo Roll Paper Towel",
     "1 pcs",
@@ -11057,7 +11020,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2355550",
+    "bm-2355550",
     "household",
     "VIP Jumbo Roll Paper Towel",
     "1 pcs",
@@ -11066,7 +11029,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2355559",
+    "bm-2355559",
     "baby-personal-care",
     "VIP Baby Wipes Alcohol & Paraben Free",
     "1 pcs",
@@ -11075,7 +11038,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2355560",
+    "bm-2355560",
     "baby-personal-care",
     "VIP Baby Wipes 100 Wipes",
     "1 pcs",
@@ -11084,7 +11047,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2355569",
+    "bm-2355569",
     "baby-personal-care",
     "Aqua Vera Lavender Liquid Hand Wash",
     "1 pcs",
@@ -11093,7 +11056,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2355570",
+    "bm-2355570",
     "baby-personal-care",
     "Aqua Vera Oriental Oud Liquid Hand Wash",
     "1 pcs",
@@ -11102,7 +11065,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2355571",
+    "bm-2355571",
     "baby-personal-care",
     "Aqua Vera Liquid Hand Wash Deep Ocean",
     "1 pcs",
@@ -11111,7 +11074,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2355572",
+    "bm-2355572",
     "baby-personal-care",
     "Aqua Vera Jasmin Liquid Hand Wash",
     "1 pcs",
@@ -11120,7 +11083,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2355573",
+    "bm-2355573",
     "baby-personal-care",
     "Aqua Vera Pomegranate Liquid Hand Wash",
     "1 pcs",
@@ -11129,7 +11092,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2355575",
+    "bm-2355575",
     "baby-personal-care",
     "VIP Liquid Hand Soap Fresh Rose",
     "1 pcs",
@@ -11138,7 +11101,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2355585",
+    "bm-2355585",
     "dairy-bakery",
     "Aseel Pure Butter Ghee",
     "1 pcs",
@@ -11147,7 +11110,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Animal Ghee",
   ],
   [
-    "lezzoo-2355586",
+    "bm-2355586",
     "beverages",
     "Monster Energy The Doctor VR46",
     "1 pcs",
@@ -11156,7 +11119,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2355593",
+    "bm-2355593",
     "beverages",
     "Monster Energy Juiced Monarch Peach Nectarine",
     "1 pcs",
@@ -11165,7 +11128,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2357658",
+    "bm-2357658",
     "beverages",
     "Hell Energy Drink Classic - 24 x 250ml",
     "250 ml",
@@ -11174,7 +11137,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2357809",
+    "bm-2357809",
     "beverages",
     "Hell Energy Drink Classic",
     "1 pcs",
@@ -11183,7 +11146,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2355595",
+    "bm-2355595",
     "pantry-grains",
     "Pasti Crem Spray Topping",
     "1 pcs",
@@ -11192,7 +11155,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whipped Cream",
   ],
   [
-    "lezzoo-2358414",
+    "bm-2358414",
     "frozen-meats",
     "Alrahma French Fries",
     "1 pcs",
@@ -11201,7 +11164,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2359250",
+    "bm-2359250",
     "household",
     "Orax Glass Cleaner Spray",
     "1 pcs",
@@ -11210,7 +11173,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2359251",
+    "bm-2359251",
     "household",
     "Orax Glass Cleaner",
     "1 pcs",
@@ -11219,7 +11182,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2359267",
+    "bm-2359267",
     "pantry-grains",
     "American Garden Italian Dressing & Marinade",
     "1 pcs",
@@ -11228,7 +11191,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Italian",
   ],
   [
-    "lezzoo-2359268",
+    "bm-2359268",
     "pantry-grains",
     "American Garden Double Refined Iodized Salt",
     "1 pcs",
@@ -11237,7 +11200,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Table Salt",
   ],
   [
-    "lezzoo-2359284",
+    "bm-2359284",
     "snacks-sweets",
     "Yellow and White Swirl Lollipop",
     "1 pcs",
@@ -11246,7 +11209,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2359285",
+    "bm-2359285",
     "dairy-bakery",
     "Manizan Full Fat Yogurt 3%",
     "1 pcs",
@@ -11255,7 +11218,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Full Fat Yogurt",
   ],
   [
-    "lezzoo-2359287",
+    "bm-2359287",
     "dairy-bakery",
     "Mersin Tortilla Saj Bread for Fajitas",
     "1 pcs",
@@ -11264,7 +11227,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2359335",
+    "bm-2359335",
     "baby-personal-care",
     "Della Professional Nail File",
     "1 pcs",
@@ -11273,7 +11236,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nail Files",
   ],
   [
-    "lezzoo-2359349",
+    "bm-2359349",
     "household",
     "Black Electrical Insulation Tape",
     "1 pcs",
@@ -11282,7 +11245,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2359365",
+    "bm-2359365",
     "baby-personal-care",
     "Hello Kitty Lip Balm - Strawberry",
     "1 pcs",
@@ -11291,7 +11254,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lip Care",
   ],
   [
-    "lezzoo-2359374",
+    "bm-2359374",
     "baby-personal-care",
     "Kuromi Character Lip Balm",
     "1 pcs",
@@ -11300,7 +11263,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lip Care",
   ],
   [
-    "lezzoo-2359375",
+    "bm-2359375",
     "chocolate-bars",
     "PJ Masks Surprise Egg with Cocoa, Milk and Hazelnut Cream",
     "1 pcs",
@@ -11309,7 +11272,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Eggs",
   ],
   [
-    "lezzoo-2359386",
+    "bm-2359386",
     "household",
     "Hao Ge Natural Wooden Hangers - 3 Pieces",
     "3 pcs",
@@ -11318,7 +11281,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Clothes Hangers",
   ],
   [
-    "lezzoo-2361694",
+    "bm-2361694",
     "beverages",
     "Lausanne Bottled Drinking Water 330mlx24 pcs",
     "1 pcs",
@@ -11327,7 +11290,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2365789",
+    "bm-2365789",
     "beverages",
     "Tazij Natural Orange Drink",
     "1 pcs",
@@ -11336,7 +11299,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2365791",
+    "bm-2365791",
     "beverages",
     "Tazech Natural Apple Drink",
     "1 pcs",
@@ -11345,7 +11308,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2365814",
+    "bm-2365814",
     "beverages",
     "Red Strong Classic Energy Drink",
     "1 pcs",
@@ -11354,7 +11317,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2365818",
+    "bm-2365818",
     "beverages",
     "K9 BetaPower Energy Drink",
     "1 pcs",
@@ -11363,7 +11326,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2365820",
+    "bm-2365820",
     "beverages",
     "K9 Sleeky 1 Energy Drink",
     "1 pcs",
@@ -11372,7 +11335,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2365821",
+    "bm-2365821",
     "beverages",
     "K9 Super Human Performance Energy Drink",
     "1 pcs",
@@ -11381,7 +11344,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2365824",
+    "bm-2365824",
     "beverages",
     "K9 Energy Drink",
     "1 pcs",
@@ -11390,7 +11353,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2365856",
+    "bm-2365856",
     "dairy-bakery",
     "Eti Popkek with Caramel",
     "1 pcs",
@@ -11399,7 +11362,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2365873",
+    "bm-2365873",
     "chocolate-bars",
     "Milka Choco Cookies Nut",
     "1 pcs",
@@ -11408,7 +11371,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2365881",
+    "bm-2365881",
     "beverages",
     "Piporé Yerba Mate Elaborada con Palo",
     "1 pcs",
@@ -11417,7 +11380,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Yerba Mate Leaves",
   ],
   [
-    "lezzoo-2366094",
+    "bm-2366094",
     "pantry-grains",
     "Dr. Oetker Cocoa Powder",
     "1 pcs",
@@ -11426,7 +11389,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cocoa Powder",
   ],
   [
-    "lezzoo-2366110",
+    "bm-2366110",
     "household",
     "Akfix 705 Fast Adhesive Kit",
     "1 pcs",
@@ -11435,7 +11398,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2366112",
+    "bm-2366112",
     "household",
     "Vatti Stainless Steel Kitchen Knife - Black",
     "1 pcs",
@@ -11444,7 +11407,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2366116",
+    "bm-2366116",
     "household",
     "Plastic Kitchen Serving Spoon - Pink & White",
     "1 pcs",
@@ -11453,7 +11416,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spoons & Ladles",
   ],
   [
-    "lezzoo-2366127",
+    "bm-2366127",
     "household",
     "Pafin Microfiber Cleaning Cloth",
     "1 pcs",
@@ -11462,7 +11425,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Cloths",
   ],
   [
-    "lezzoo-2366128",
+    "bm-2366128",
     "household",
     "Puffin Microfiber Cleaning Cloth 5 Pieces",
     "5 pcs",
@@ -11471,7 +11434,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Cloths",
   ],
   [
-    "lezzoo-2366130",
+    "bm-2366130",
     "chips-snacks",
     "Dana Dana Original Cheese Corn Puffs",
     "1 pcs",
@@ -11480,7 +11443,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2366131",
+    "bm-2366131",
     "chips-snacks",
     "Dana Dana Cheese Flavor Corn Puffs",
     "1 pcs",
@@ -11489,7 +11452,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2366136",
+    "bm-2366136",
     "chips-snacks",
     "Dana Dana Sweet Corn Snack Balls",
     "1 pcs",
@@ -11498,7 +11461,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2366134",
+    "bm-2366134",
     "chips-snacks",
     "Dana Dana Original Corn Snack",
     "1 pcs",
@@ -11507,7 +11470,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2366135",
+    "bm-2366135",
     "chips-snacks",
     "Dana Dana Ring Cheese Snack",
     "1 pcs",
@@ -11516,7 +11479,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2366138",
+    "bm-2366138",
     "chips-snacks",
     "Dana Dana Pizza Flavored Ring Snacks",
     "1 pcs",
@@ -11525,7 +11488,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2366263",
+    "bm-2366263",
     "beverages",
     "JAAM Stainless Steel Water Bottle - Navy Blue",
     "1 pcs",
@@ -11534,7 +11497,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2366528",
+    "bm-2366528",
     "beverages",
     "Lausanne Bottled Drinking Water - 500ml x 12",
     "500 ml",
@@ -11543,7 +11506,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2366529",
+    "bm-2366529",
     "beverages",
     "Lausanne Natural Mineral Water Case - 220ml x 48",
     "220 ml",
@@ -11552,7 +11515,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2366531",
+    "bm-2366531",
     "dairy-bakery",
     "Bread House Lebanese Brown Bread",
     "1 pcs",
@@ -11561,7 +11524,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Arabic Bread",
   ],
   [
-    "lezzoo-2366532",
+    "bm-2366532",
     "dairy-bakery",
     "House Bakery Lebanese Bread",
     "1 pcs",
@@ -11570,7 +11533,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Arabic Bread",
   ],
   [
-    "lezzoo-2366534",
+    "bm-2366534",
     "dairy-bakery",
     "Bread House Bakery Burger Buns with Sesame",
     "1 pcs",
@@ -11579,7 +11542,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Burger Buns",
   ],
   [
-    "lezzoo-2366538",
+    "bm-2366538",
     "dairy-bakery",
     "Bread House Bakery White Toast",
     "1 pcs",
@@ -11588,7 +11551,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White",
   ],
   [
-    "lezzoo-2366539",
+    "bm-2366539",
     "dairy-bakery",
     "Bread House Bakery Brown Toast",
     "1 pcs",
@@ -11597,7 +11560,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brown",
   ],
   [
-    "lezzoo-2367730",
+    "bm-2367730",
     "dairy-bakery",
     "Bread House Bakery Sliced Brown Toast",
     "1 pcs",
@@ -11606,7 +11569,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brown",
   ],
   [
-    "lezzoo-2366541",
+    "bm-2366541",
     "snacks-sweets",
     "Bread House Bakery Mixed Sesame Sweets",
     "1 pcs",
@@ -11615,7 +11578,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oriental Sweets",
   ],
   [
-    "lezzoo-2366542",
+    "bm-2366542",
     "dairy-bakery",
     "Bread House Bakery Healthy Bran Cake",
     "1 pcs",
@@ -11624,7 +11587,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Souffle",
   ],
   [
-    "lezzoo-2367595",
+    "bm-2367595",
     "household",
     "Fine Multipurpose Liquid Gardenia",
     "1 pcs",
@@ -11633,7 +11596,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2367599",
+    "bm-2367599",
     "household",
     "Fine J-Gel All Purpose Cleaner Wild Berry Fragrance",
     "1 pcs",
@@ -11642,7 +11605,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2367700",
+    "bm-2367700",
     "household",
     "Fine Multi-Purpose Degreaser Spray",
     "1 pcs",
@@ -11651,7 +11614,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2367702",
+    "bm-2367702",
     "household",
     "Al-Batal Multi-Purpose Gel Wild Berry Fragrance",
     "1 pcs",
@@ -11660,7 +11623,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2367703",
+    "bm-2367703",
     "household",
     "Al Batal Multi-Purpose Cleaning Gel Sea Breeze Fragrance",
     "1 pcs",
@@ -11669,7 +11632,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2367596",
+    "bm-2367596",
     "household",
     "Fine Fabric Softener Tropical Breeze",
     "1 pcs",
@@ -11678,7 +11641,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2367598",
+    "bm-2367598",
     "household",
     "Fine Fabric Softener Malaki",
     "1 pcs",
@@ -11687,7 +11650,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2367623",
+    "bm-2367623",
     "pantry-grains",
     "Valencia Gardens Light Meat Tuna Flakes in Vegetable Oil with Chili",
     "1 pcs",
@@ -11696,7 +11659,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2367625",
+    "bm-2367625",
     "pantry-grains",
     "Valencia Gardens Sweet Corn Whole Kernel",
     "1 pcs",
@@ -11705,7 +11668,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Corn",
   ],
   [
-    "lezzoo-2367679",
+    "bm-2367679",
     "chips-snacks",
     "Krikita Classic Regular Mix Nuts",
     "1 pcs",
@@ -11714,7 +11677,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2367680",
+    "bm-2367680",
     "chips-snacks",
     "Krikita Prime Extra Mix Premium Nuts & Kernels",
     "1 pcs",
@@ -11723,7 +11686,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2367681",
+    "bm-2367681",
     "chips-snacks",
     "Krikita Silver Super Extra Premium Mixed Nuts",
     "1 pcs",
@@ -11732,7 +11695,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2367682",
+    "bm-2367682",
     "chips-snacks",
     "Krikita Gold Kernels Mix",
     "1 pcs",
@@ -11741,7 +11704,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2367687",
+    "bm-2367687",
     "chips-snacks",
     "Wonderful Roasted Salted XXL Pistachios",
     "1 pcs",
@@ -11750,7 +11713,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pistachios",
   ],
   [
-    "lezzoo-2367697",
+    "bm-2367697",
     "household",
     "Fine Liquid Laundry Detergent Morning Fresh",
     "1 pcs",
@@ -11759,7 +11722,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2367707",
+    "bm-2367707",
     "pantry-grains",
     "Esnad Ginger Powder",
     "1 pcs",
@@ -11768,7 +11731,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2367721",
+    "bm-2367721",
     "dairy-bakery",
     "Buda Spreadable Creamy Cheese",
     "1 pcs",
@@ -11777,7 +11740,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2367732",
+    "bm-2367732",
     "chips-snacks",
     "Castania Cashews",
     "1 pcs",
@@ -11786,7 +11749,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cashews",
   ],
   [
-    "lezzoo-2369426",
+    "bm-2369426",
     "pantry-grains",
     "Andrea Milano Organic Apple Cider Vinegar with the Mother",
     "1 pcs",
@@ -11795,7 +11758,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2369429",
+    "bm-2369429",
     "pantry-grains",
     "Henan Chicken Stock",
     "1 pcs",
@@ -11804,7 +11767,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2369431",
+    "bm-2369431",
     "pantry-grains",
     "Henan Barbecue Sauce",
     "1 pcs",
@@ -11813,7 +11776,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "BBQ Sauce",
   ],
   [
-    "lezzoo-2369437",
+    "bm-2369437",
     "pantry-grains",
     "Afia Paprika",
     "1 pcs",
@@ -11822,7 +11785,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2383986",
+    "bm-2383986",
     "pantry-grains",
     "Alen Grinded Black Pepper",
     "1 pcs",
@@ -11831,7 +11794,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2369450",
+    "bm-2369450",
     "pantry-grains",
     "Al Tazaj Sliced Mango Pickle in Mustard & Vinegar",
     "1 pcs",
@@ -11840,7 +11803,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mango Pickle",
   ],
   [
-    "lezzoo-2369453",
+    "bm-2369453",
     "pantry-grains",
     "Shahri Premium Persian Saffron",
     "1 pcs",
@@ -11849,7 +11812,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2369454",
+    "bm-2369454",
     "pantry-grains",
     "Shahri Saffron",
     "1 pcs",
@@ -11858,7 +11821,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2369487",
+    "bm-2369487",
     "household",
     "Al-Emlaq Ultra Strawberry Dishwashing Liquid",
     "1 pcs",
@@ -11867,7 +11830,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2369488",
+    "bm-2369488",
     "baby-personal-care",
     "Enaya Baby Aqua Soft Wipes",
     "1 pcs",
@@ -11876,7 +11839,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2369490",
+    "bm-2369490",
     "baby-personal-care",
     "Enaya Baby Wet Wipes",
     "1 pcs",
@@ -11885,7 +11848,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2369494",
+    "bm-2369494",
     "beverages",
     "Juiced Monster Monarch Energy + Juice",
     "1 pcs",
@@ -11894,7 +11857,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2369499",
+    "bm-2369499",
     "beverages",
     "ASAN Zero Energy Drink",
     "1 pcs",
@@ -11903,7 +11866,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2382590",
+    "bm-2382590",
     "beverages",
     "Level Inferno Energy Drink",
     "1 pcs",
@@ -11912,7 +11875,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2383255",
+    "bm-2383255",
     "beverages",
     "Jaguar Energy Drink",
     "1 pcs",
@@ -11921,7 +11884,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2369503",
+    "bm-2369503",
     "beverages",
     "ASAN Sparkling Watermelon, Strawberry & Candy Carbonated Drink",
     "1 pcs",
@@ -11930,7 +11893,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2369657",
+    "bm-2369657",
     "baby-personal-care",
     "Confy Baby Diapers Maxi Size 4 (8-18 kg) 32 Pcs",
     "32 pcs",
@@ -11939,7 +11902,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2382043",
+    "bm-2382043",
     "baby-personal-care",
     "Johnson's Soft Cream Face & Body",
     "1 pcs",
@@ -11948,7 +11911,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Body Lotion & Creams",
   ],
   [
-    "lezzoo-2382046",
+    "bm-2382046",
     "baby-personal-care",
     "Johnson's Chamomile Baby Shampoo",
     "1 pcs",
@@ -11957,7 +11920,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Shampoo",
   ],
   [
-    "lezzoo-2382054",
+    "bm-2382054",
     "beverages",
     "Safra Apple Nectar",
     "1 pcs",
@@ -11966,7 +11929,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2382566",
+    "bm-2382566",
     "beverages",
     "Al Rabie 100% Apple Juice",
     "1 pcs",
@@ -11975,7 +11938,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2382578",
+    "bm-2382578",
     "beverages",
     "Al Rabie 100% Apple Juice No Added Sugar",
     "1 pcs",
@@ -11984,7 +11947,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2383252",
+    "bm-2383252",
     "beverages",
     "Campa 100% Apple Juice",
     "1 pcs",
@@ -11993,7 +11956,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2383279",
+    "bm-2383279",
     "beverages",
     "Campa Apple Juice",
     "1 pcs",
@@ -12002,7 +11965,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2382186",
+    "bm-2382186",
     "dairy-bakery",
     "Rami Braided Cheese",
     "1 pcs",
@@ -12011,7 +11974,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "String Cheese",
   ],
   [
-    "lezzoo-2382233",
+    "bm-2382233",
     "chips-snacks",
     "Patos Sticks Cheese Flavored Corn Chips",
     "1 pcs",
@@ -12020,7 +11983,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2382288",
+    "bm-2382288",
     "chips-snacks",
     "Dana Dana Chicken Legs Snack",
     "1 pcs",
@@ -12029,7 +11992,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2382289",
+    "bm-2382289",
     "chips-snacks",
     "Dana Dana Hot Lemon Sticks",
     "1 pcs",
@@ -12038,7 +12001,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2382577",
+    "bm-2382577",
     "beverages",
     "Al Rabie Lemon and Apple with Mint Drink",
     "1 pcs",
@@ -12047,7 +12010,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2383250",
+    "bm-2383250",
     "beverages",
     "Campa Sour Cherry & Pomegranate Juice",
     "1 pcs",
@@ -12056,7 +12019,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2383263",
+    "bm-2383263",
     "beverages",
     "Yan Tropical 100% Juice Blend",
     "1 pcs",
@@ -12065,7 +12028,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2383281",
+    "bm-2383281",
     "beverages",
     "Campa Orange & Passion Fruit Juice",
     "1 pcs",
@@ -12074,7 +12037,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2382581",
+    "bm-2382581",
     "beverages",
     "Al Rabie Iced Cappuccino",
     "1 pcs",
@@ -12083,7 +12046,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cappuccino",
   ],
   [
-    "lezzoo-2383249",
+    "bm-2383249",
     "beverages",
     "Campa Orange Juice",
     "1 pcs",
@@ -12092,7 +12055,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2383253",
+    "bm-2383253",
     "beverages",
     "Campa Orange Juice 100%",
     "1 pcs",
@@ -12101,7 +12064,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2383258",
+    "bm-2383258",
     "beverages",
     "SIS Orange Juice 1.6L",
     "1.6 L",
@@ -12110,7 +12073,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2383280",
+    "bm-2383280",
     "beverages",
     "Campa Blood Orange Juice Drink",
     "1 pcs",
@@ -12119,7 +12082,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2383262",
+    "bm-2383262",
     "beverages",
     "Yan Pomegranate Juice",
     "1 pcs",
@@ -12128,7 +12091,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2383278",
+    "bm-2383278",
     "beverages",
     "Rani Pomegranate Fruit Drink",
     "1 pcs",
@@ -12137,7 +12100,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2383857",
+    "bm-2383857",
     "snacks-sweets",
     "Cry Babies Magic Tears Cloudiz Mini Biscuits Filled with Cocoa Cream",
     "1 pcs",
@@ -12146,7 +12109,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2383985",
+    "bm-2383985",
     "pantry-grains",
     "Alen Chicken Spices",
     "1 pcs",
@@ -12155,7 +12118,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2383988",
+    "bm-2383988",
     "pantry-grains",
     "Talin Hot Amba Sauce",
     "1 pcs",
@@ -12164,7 +12127,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Amba",
   ],
   [
-    "lezzoo-2383989",
+    "bm-2383989",
     "household",
     "Alen Color Care Stain Remover",
     "1 pcs",
@@ -12173,7 +12136,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Treatment",
   ],
   [
-    "lezzoo-2384001",
+    "bm-2384001",
     "dairy-bakery",
     "Eurocake Jumbo Twin Cakes Coconut",
     "1 pcs",
@@ -12182,7 +12145,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2384003",
+    "bm-2384003",
     "dairy-bakery",
     "Eurocake Jumbo Twin Cakes Fruit",
     "1 pcs",
@@ -12191,7 +12154,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2384007",
+    "bm-2384007",
     "dairy-bakery",
     "Eurocake Jumbo Twin Cakes Banana",
     "1 pcs",
@@ -12200,7 +12163,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2384010",
+    "bm-2384010",
     "dairy-bakery",
     "Eurocake Orange Filling Croissant",
     "1 pcs",
@@ -12209,7 +12172,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Croissant & Puffs",
   ],
   [
-    "lezzoo-2384014",
+    "bm-2384014",
     "dairy-bakery",
     "Eurocake Jumbo Croissant Strawberry",
     "1 pcs",
@@ -12218,7 +12181,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Croissant & Puffs",
   ],
   [
-    "lezzoo-2384019",
+    "bm-2384019",
     "dairy-bakery",
     "Ruby Jumbo Caramel Pie",
     "1 pcs",
@@ -12227,7 +12190,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2386818",
+    "bm-2386818",
     "pet-supplies",
     "Royal Canin Hair & Skin Care Wet Cat Food in Gravy",
     "1 pcs",
@@ -12236,7 +12199,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386819",
+    "bm-2386819",
     "pet-supplies",
     "Royal Canin Mother & Babycat Ultra Soft Mousse",
     "1 pcs",
@@ -12245,7 +12208,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386820",
+    "bm-2386820",
     "pet-supplies",
     "Royal Canin Digestive Care Wet Cat Food Thin Slices in Gravy",
     "1 pcs",
@@ -12254,7 +12217,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386821",
+    "bm-2386821",
     "pet-supplies",
     "Royal Canin Adult Persian Wet Cat Food",
     "1 pcs",
@@ -12263,7 +12226,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386822",
+    "bm-2386822",
     "pet-supplies",
     "Royal Canin Hairball Care Wet Cat Food",
     "1 pcs",
@@ -12272,7 +12235,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386823",
+    "bm-2386823",
     "pet-supplies",
     "Royal Canin Sterilised Wet Cat Food in Gravy",
     "1 pcs",
@@ -12281,7 +12244,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386824",
+    "bm-2386824",
     "pet-supplies",
     "Royal Canin Kitten Gravy Wet Cat Food",
     "1 pcs",
@@ -12290,7 +12253,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386825",
+    "bm-2386825",
     "pet-supplies",
     "Royal Canin Urinary Care Thin Slices in Gravy",
     "1 pcs",
@@ -12299,7 +12262,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386826",
+    "bm-2386826",
     "pet-supplies",
     "Royal Canin Indoor Sterilised Wet Cat Food in Gravy",
     "1 pcs",
@@ -12308,7 +12271,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386827",
+    "bm-2386827",
     "pet-supplies",
     "Royal Canin Adult British Shorthair Wet Cat Food",
     "1 pcs",
@@ -12317,7 +12280,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2386828",
+    "bm-2386828",
     "pet-supplies",
     "Royal Canin Instinctive Adult Cat Food in Gravy",
     "1 pcs",
@@ -12326,7 +12289,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2387328",
+    "bm-2387328",
     "vegetables",
     "Fresh Broccoli 1kg",
     "1 kg",
@@ -12335,7 +12298,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cruciferous Vegetables",
   ],
   [
-    "lezzoo-2387332",
+    "bm-2387332",
     "vegetables",
     "Cherry Tomatoes",
     "1 pcs",
@@ -12344,7 +12307,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tomatoes",
   ],
   [
-    "lezzoo-2387391",
+    "bm-2387391",
     "baby-personal-care",
     "Eti Cicibebe Baby Biscuits",
     "1 pcs",
@@ -12353,7 +12316,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Biscuits",
   ],
   [
-    "lezzoo-2387392",
+    "bm-2387392",
     "baby-personal-care",
     "Eti Cicibebe Banana Baby Biscuits",
     "1 pcs",
@@ -12362,7 +12325,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Biscuits",
   ],
   [
-    "lezzoo-2387393",
+    "bm-2387393",
     "dairy-bakery",
     "Eti Popkek Patisserie Marble Cake",
     "1 pcs",
@@ -12371,7 +12334,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2387394",
+    "bm-2387394",
     "dairy-bakery",
     "Eti Popkek Patisserie Cocoa Cake",
     "1 pcs",
@@ -12380,7 +12343,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2387396",
+    "bm-2387396",
     "dairy-bakery",
     "Eti Popkek with Coconut",
     "1 pcs",
@@ -12389,7 +12352,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2387756",
+    "bm-2387756",
     "household",
     "Orax Extra Dishwashing Liquid Orange",
     "1 pcs",
@@ -12398,7 +12361,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2387808",
+    "bm-2387808",
     "household",
     "Nesting Scoop Set of 3",
     "1 pcs",
@@ -12407,7 +12370,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spoons & Ladles",
   ],
   [
-    "lezzoo-2387810",
+    "bm-2387810",
     "household",
     "Cavin Magic Sponge",
     "1 pcs",
@@ -12416,7 +12379,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2387908",
+    "bm-2387908",
     "pantry-grains",
     "Alen Vegetable Powder All Purpose Seasoning",
     "1 pcs",
@@ -12425,7 +12388,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2387992",
+    "bm-2387992",
     "household",
     "Kungfu Master Herbal Fresh Insect Aerosol Lemon",
     "1 pcs",
@@ -12434,7 +12397,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2387993",
+    "bm-2387993",
     "household",
     "Kungfu Master Odorless Insect Aerosol",
     "1 pcs",
@@ -12443,7 +12406,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2387994",
+    "bm-2387994",
     "household",
     "Kungfu Master Powerful Insecticide Aerosol - Orange",
     "1 pcs",
@@ -12452,7 +12415,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2387998",
+    "bm-2387998",
     "baby-personal-care",
     "Nezeem Cuticle Nipper 10cm",
     "10 cm",
@@ -12461,7 +12424,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Manicure & Pedicure Tools",
   ],
   [
-    "lezzoo-2388285",
+    "bm-2388285",
     "beverages",
     "Rami Farm Mastaw",
     "1 pcs",
@@ -12470,7 +12433,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2388286",
+    "bm-2388286",
     "beverages",
     "Rami Farm Mastaw Shanina Yogurt Drink",
     "1 pcs",
@@ -12479,7 +12442,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2389551",
+    "bm-2389551",
     "beverages",
     "Yoruksut Ayran (Mastaw)",
     "1 pcs",
@@ -12488,7 +12451,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2388287",
+    "bm-2388287",
     "dairy-bakery",
     "Rami Farm Gaimar",
     "1 pcs",
@@ -12497,7 +12460,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaymak",
   ],
   [
-    "lezzoo-2388292",
+    "bm-2388292",
     "snacks-sweets",
     "AK-SUFI Golden Raisins",
     "1 pcs",
@@ -12506,7 +12469,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2388909",
+    "bm-2388909",
     "household",
     "Lenor Summer Breeze Fabric Softener",
     "1 pcs",
@@ -12515,7 +12478,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2388911",
+    "bm-2388911",
     "household",
     "Lenor Cotton Clean & Fresh Fabric Softener",
     "1 pcs",
@@ -12524,7 +12487,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2388913",
+    "bm-2388913",
     "household",
     "Lenor Sensitive Hypoallergenic Fabric Softener",
     "1 pcs",
@@ -12533,7 +12496,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2388915",
+    "bm-2388915",
     "household",
     "Lenor Apple Fresh Fabric Conditioner",
     "1 pcs",
@@ -12542,7 +12505,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2388972",
+    "bm-2388972",
     "baby-personal-care",
     "elmex Training Toothbrush 0-3 Years",
     "1 pcs",
@@ -12551,7 +12514,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Oral Care",
   ],
   [
-    "lezzoo-2388999",
+    "bm-2388999",
     "baby-personal-care",
     "Elmex Kids Toothpaste 0-6 Years",
     "1 pcs",
@@ -12560,7 +12523,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Oral Care",
   ],
   [
-    "lezzoo-2389018",
+    "bm-2389018",
     "pantry-grains",
     "Altunsa Light Tuna Chunk",
     "1 pcs",
@@ -12569,7 +12532,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2389561",
+    "bm-2389561",
     "pantry-grains",
     "Americana Light Meat Tuna Chunks in Soya Bean Oil",
     "1 pcs",
@@ -12578,7 +12541,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2394576",
+    "bm-2394576",
     "pantry-grains",
     "Diamond Tuna Meat in Sunflower Oil",
     "1 pcs",
@@ -12587,7 +12550,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2389559",
+    "bm-2389559",
     "pantry-grains",
     "Knorr Cream of Chicken Soup",
     "1 pcs",
@@ -12596,7 +12559,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2390142",
+    "bm-2390142",
     "household",
     "Generic Charcoal 1 bag",
     "1 pcs",
@@ -12605,7 +12568,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bbq Supplies",
   ],
   [
-    "lezzoo-2391259",
+    "bm-2391259",
     "beverages",
     "Fruitland Sourcherry Basil Seed Drink",
     "1 pcs",
@@ -12614,7 +12577,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2391301",
+    "bm-2391301",
     "dairy-bakery",
     "Bread House Bakery Burger Buns Without sesame",
     "1 pcs",
@@ -12623,7 +12586,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Burger Buns",
   ],
   [
-    "lezzoo-2391969",
+    "bm-2391969",
     "pantry-grains",
     "Dorrin Gol Rose Water",
     "1 pcs",
@@ -12632,7 +12595,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavoring Extracts",
   ],
   [
-    "lezzoo-2392099",
+    "bm-2392099",
     "chips-snacks",
     "Bread House Bakery Simit",
     "1 pcs",
@@ -12641,7 +12604,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bagels & Pretzels",
   ],
   [
-    "lezzoo-2392100",
+    "bm-2392100",
     "baby-personal-care",
     "Bread House Bakery Mini White Rusk",
     "1 pcs",
@@ -12650,7 +12613,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Rusk",
   ],
   [
-    "lezzoo-2392101",
+    "bm-2392101",
     "beverages",
     "Juiced Monster Khaotic Tropical Orange Energy Drink",
     "1 pcs",
@@ -12659,7 +12622,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2392374",
+    "bm-2392374",
     "beverages",
     "Monster Energy Nitro Super Dry",
     "1 pcs",
@@ -12668,7 +12631,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2392262",
+    "bm-2392262",
     "snacks-sweets",
     "Ruya Sesame Sweet (Simsimiya)",
     "1 pcs",
@@ -12677,7 +12640,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oriental Sweets",
   ],
   [
-    "lezzoo-2392263",
+    "bm-2392263",
     "snacks-sweets",
     "Sweet Ruya Black Sesame Sweets",
     "1 pcs",
@@ -12686,7 +12649,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oriental Sweets",
   ],
   [
-    "lezzoo-2393237",
+    "bm-2393237",
     "household",
     "TC-10 Electrical Tape",
     "1 pcs",
@@ -12695,7 +12658,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2393241",
+    "bm-2393241",
     "snacks-sweets",
     "Yas Cookie Collection with Teddy Bear",
     "1 pcs",
@@ -12704,7 +12667,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Assorted Biscuits",
   ],
   [
-    "lezzoo-2393242",
+    "bm-2393242",
     "snacks-sweets",
     "Mas Dojico Wholesome Cookies",
     "1 pcs",
@@ -12713,7 +12676,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Assorted Biscuits",
   ],
   [
-    "lezzoo-2393248",
+    "bm-2393248",
     "household",
     "Plastic Cup Set - 4 Pieces",
     "4 pcs",
@@ -12722,7 +12685,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cups & Mugs",
   ],
   [
-    "lezzoo-2393311",
+    "bm-2393311",
     "beverages",
     "JAAM Mini USB Charging Water Pump",
     "1 pcs",
@@ -12731,7 +12694,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2393320",
+    "bm-2393320",
     "baby-personal-care",
     "Spiffy Macromolecule Dental Floss Picks",
     "1 pcs",
@@ -12740,7 +12703,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floss & Accessories",
   ],
   [
-    "lezzoo-2393979",
+    "bm-2393979",
     "baby-personal-care",
     "Evy Baby Diapers Size 6 Extra Large 26 Count",
     "26 pcs",
@@ -12749,7 +12712,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2393980",
+    "bm-2393980",
     "baby-personal-care",
     "Evy Baby Diapers Size 6 Extra Large 62 Count",
     "62 pcs",
@@ -12758,7 +12721,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "3+ Years",
   ],
   [
-    "lezzoo-2394199",
+    "bm-2394199",
     "snacks-sweets",
     "Maohuat Pop Candy with Whistle Lollipop Orange",
     "1 pcs",
@@ -12767,7 +12730,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2394200",
+    "bm-2394200",
     "snacks-sweets",
     "Maohuat Popping Candy with Whistle Lollipop Lemon",
     "1 pcs",
@@ -12776,7 +12739,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2394201",
+    "bm-2394201",
     "snacks-sweets",
     "Maohuat Pop Candy with Whistle Lollipop Cola",
     "1 pcs",
@@ -12785,7 +12748,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2394202",
+    "bm-2394202",
     "snacks-sweets",
     "Maohuat Pop Candy with Whistle Lollipop Strawberry",
     "1 pcs",
@@ -12794,7 +12757,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2394328",
+    "bm-2394328",
     "chips-snacks",
     "Bazz Sweet Chili Corn Cones",
     "1 pcs",
@@ -12803,7 +12766,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2394329",
+    "bm-2394329",
     "chips-snacks",
     "Baz Chips",
     "1 pcs",
@@ -12812,7 +12775,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2394331",
+    "bm-2394331",
     "chips-snacks",
     "Bazz Cheese Flavored Corn Cones",
     "1 pcs",
@@ -12821,7 +12784,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2394333",
+    "bm-2394333",
     "chips-snacks",
     "Baz French Cheese Chips",
     "1 pcs",
@@ -12830,7 +12793,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2394579",
+    "bm-2394579",
     "pantry-grains",
     "Diamond Black Pepper Powder",
     "1 pcs",
@@ -12839,7 +12802,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salt & Pepper",
   ],
   [
-    "lezzoo-2395445",
+    "bm-2395445",
     "beverages",
     "Meysu Apple Nectar",
     "1 pcs",
@@ -12848,7 +12811,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2395456",
+    "bm-2395456",
     "household",
     "Alen Plus Liquid Laundry Detergent",
     "1 pcs",
@@ -12857,7 +12820,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2395457",
+    "bm-2395457",
     "household",
     "Alen Plus Liquid Laundry Detergent for Delicate and Woolen Clothes",
     "1 pcs",
@@ -12866,7 +12829,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2396552",
+    "bm-2396552",
     "household",
     "Al-Wazir Liquid Detergent for Black Clothes - Perfume Flowers",
     "1 pcs",
@@ -12875,7 +12838,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2396556",
+    "bm-2396556",
     "household",
     "Al-Wazir Concentrated Power Gel Automatic Laundry Detergent",
     "1 pcs",
@@ -12884,7 +12847,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2395715",
+    "bm-2395715",
     "dairy-bakery",
     "Luppo Cake Bite Mini with Real Chocolate",
     "1 pcs",
@@ -12893,7 +12856,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2395716",
+    "bm-2395716",
     "dairy-bakery",
     "Luppo Cake Bite Mini Dark",
     "1 pcs",
@@ -12902,7 +12865,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2396745",
+    "bm-2396745",
     "dairy-bakery",
     "Eti Popkek Mini Cakes with Caramel Sauce",
     "1 pcs",
@@ -12911,7 +12874,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2396156",
+    "bm-2396156",
     "beverages",
     "Kra-Tug Pomegranate Energy Drink",
     "1 pcs",
@@ -12920,7 +12883,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2396157",
+    "bm-2396157",
     "beverages",
     "Kratus Blueberry Energy Drink",
     "1 pcs",
@@ -12929,7 +12892,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2396178",
+    "bm-2396178",
     "beverages",
     "Kratos Energy Drink Cherry",
     "1 pcs",
@@ -12938,7 +12901,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2396547",
+    "bm-2396547",
     "household",
     "Alwazir Automatic Low Foam Powder Detergent Nature Beauty",
     "1 pcs",
@@ -12947,7 +12910,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2396551",
+    "bm-2396551",
     "household",
     "Al Wazir Fabric Softener Fragrance of Nature",
     "1 pcs",
@@ -12956,7 +12919,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2397506",
+    "bm-2397506",
     "dairy-bakery",
     "Marini Sfogliatine Zuccherate Sugar Topped Puff Pastry",
     "1 pcs",
@@ -12965,7 +12928,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2397507",
+    "bm-2397507",
     "dairy-bakery",
     "Marini Sfogliatine Glassate Glazed Puff Pastry",
     "1 pcs",
@@ -12974,7 +12937,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2397509",
+    "bm-2397509",
     "snacks-sweets",
     "Marini Savoiardi Al Cacao Cocoa Ladyfingers",
     "1 pcs",
@@ -12983,7 +12946,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2397510",
+    "bm-2397510",
     "snacks-sweets",
     "Marini Savoiardi Ladyfingers Biscuits",
     "1 pcs",
@@ -12992,7 +12955,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2397611",
+    "bm-2397611",
     "beverages",
     "Life Still Water Glass Bottles Pack - 330ML X12",
     "330 ml",
@@ -13001,7 +12964,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2401522",
+    "bm-2401522",
     "household",
     "Papilion Jumbo Paper Towel",
     "1 pcs",
@@ -13010,7 +12973,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2401885",
+    "bm-2401885",
     "household",
     "Saman Z Fold Towels Premium Quality",
     "1 pcs",
@@ -13019,7 +12982,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2401566",
+    "bm-2401566",
     "household",
     "Pif Paf Liquid Mosquito Killer Lemon 120 Nights",
     "1 pcs",
@@ -13028,7 +12991,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2401873",
+    "bm-2401873",
     "household",
     "Packland Garbage Bags 20 Pieces",
     "20 pcs",
@@ -13037,7 +13000,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2401876",
+    "bm-2401876",
     "household",
     "Packland Plant-Based Disposable Bowls 500ml",
     "500 ml",
@@ -13046,7 +13009,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Bowls",
   ],
   [
-    "lezzoo-2401877",
+    "bm-2401877",
     "household",
     "Packland Disposable Plastic Bowls 20 Pieces",
     "20 pcs",
@@ -13055,7 +13018,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Bowls",
   ],
   [
-    "lezzoo-2401880",
+    "bm-2401880",
     "household",
     "Packland Zipper Bags 25 x 30 cm",
     "30 cm",
@@ -13064,7 +13027,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Aluminum Foil",
   ],
   [
-    "lezzoo-2401887",
+    "bm-2401887",
     "baby-personal-care",
     "Saman Baby Wet Wipes",
     "1 pcs",
@@ -13073,7 +13036,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2401889",
+    "bm-2401889",
     "baby-personal-care",
     "Saman Soft Kids Wet Wipes - 15 Pieces",
     "15 pcs",
@@ -13082,7 +13045,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2402016",
+    "bm-2402016",
     "baby-personal-care",
     "Cosmaline Skinnet Gold Young Bleaching Cream for Face and Body Hair",
     "1 pcs",
@@ -13091,7 +13054,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Waxing & Hair Removal",
   ],
   [
-    "lezzoo-2402017",
+    "bm-2402017",
     "baby-personal-care",
     "Cosmaline Skinnet Rejuvenating Body Lotion with Caffeine & Almond Oil",
     "1 pcs",
@@ -13100,7 +13063,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Body Lotion & Creams",
   ],
   [
-    "lezzoo-2402218",
+    "bm-2402218",
     "pantry-grains",
     "Family Apple Vinegar",
     "1 pcs",
@@ -13109,7 +13072,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2402219",
+    "bm-2402219",
     "pantry-grains",
     "Family Chicken Bouillon",
     "1 pcs",
@@ -13118,7 +13081,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2402220",
+    "bm-2402220",
     "pantry-grains",
     "Family Beef Bouillon",
     "1 pcs",
@@ -13127,7 +13090,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2402224",
+    "bm-2402224",
     "pantry-grains",
     "Family Mango Slice Pickle in Mustard & Vinegar",
     "1 pcs",
@@ -13136,7 +13099,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mango Pickle",
   ],
   [
-    "lezzoo-2402231",
+    "bm-2402231",
     "pantry-grains",
     "Family Hot Ketchup",
     "1 pcs",
@@ -13145,7 +13108,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hot Ketchup",
   ],
   [
-    "lezzoo-2402232",
+    "bm-2402232",
     "pantry-grains",
     "Family Baking Powder",
     "1 pcs",
@@ -13154,7 +13117,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2402237",
+    "bm-2402237",
     "pantry-grains",
     "Family Cocoa Powder",
     "1 pcs",
@@ -13163,7 +13126,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cocoa Powder",
   ],
   [
-    "lezzoo-2402245",
+    "bm-2402245",
     "pantry-grains",
     "Family Tea Flavor",
     "1 pcs",
@@ -13172,7 +13135,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavoring Extracts",
   ],
   [
-    "lezzoo-2402248",
+    "bm-2402248",
     "pantry-grains",
     "Family Yellow Biryani Spice",
     "1 pcs",
@@ -13181,7 +13144,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402317",
+    "bm-2402317",
     "pantry-grains",
     "Family Biryani Brown Spices",
     "1 pcs",
@@ -13190,7 +13153,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402320",
+    "bm-2402320",
     "pantry-grains",
     "Family Chicken Shawarma Spices",
     "1 pcs",
@@ -13199,7 +13162,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402322",
+    "bm-2402322",
     "pantry-grains",
     "Family Chicken Mandi Spice Mix",
     "1 pcs",
@@ -13208,7 +13171,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402325",
+    "bm-2402325",
     "pantry-grains",
     "Family Potato Spices",
     "1 pcs",
@@ -13217,7 +13180,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402249",
+    "bm-2402249",
     "pantry-grains",
     "Family Curry Powder",
     "1 pcs",
@@ -13226,7 +13189,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Curry Powder",
   ],
   [
-    "lezzoo-2402251",
+    "bm-2402251",
     "pantry-grains",
     "Family Black Pepper",
     "1 pcs",
@@ -13235,7 +13198,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402252",
+    "bm-2402252",
     "pantry-grains",
     "Family Cardamom Powder",
     "1 pcs",
@@ -13244,7 +13207,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402253",
+    "bm-2402253",
     "pantry-grains",
     "Family Cumin Powder",
     "1 pcs",
@@ -13253,7 +13216,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402319",
+    "bm-2402319",
     "pantry-grains",
     "Family Sweet Paprika",
     "1 pcs",
@@ -13262,7 +13225,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402326",
+    "bm-2402326",
     "pantry-grains",
     "Family Ground Sumac",
     "1 pcs",
@@ -13271,7 +13234,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402315",
+    "bm-2402315",
     "pantry-grains",
     "Family Cinnamon Powder",
     "1 pcs",
@@ -13280,7 +13243,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cinnamon",
   ],
   [
-    "lezzoo-2402316",
+    "bm-2402316",
     "pantry-grains",
     "Family Cardamom Pods",
     "1 pcs",
@@ -13289,7 +13252,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2402318",
+    "bm-2402318",
     "pantry-grains",
     "Family Cloves",
     "1 pcs",
@@ -13298,7 +13261,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2402321",
+    "bm-2402321",
     "pantry-grains",
     "Family Dried Mint",
     "1 pcs",
@@ -13307,7 +13270,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2402324",
+    "bm-2402324",
     "pantry-grains",
     "Family Oregano",
     "1 pcs",
@@ -13316,7 +13279,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2402328",
+    "bm-2402328",
     "pantry-grains",
     "Family Garlic Powder",
     "1 pcs",
@@ -13325,7 +13288,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garlic Powder",
   ],
   [
-    "lezzoo-2402329",
+    "bm-2402329",
     "pantry-grains",
     "Family Baking Soda",
     "1 pcs",
@@ -13334,7 +13297,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Yeast & Leavening Agents",
   ],
   [
-    "lezzoo-2402330",
+    "bm-2402330",
     "pantry-grains",
     "Family Turkish Pul Pepper",
     "1 pcs",
@@ -13343,7 +13306,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402339",
+    "bm-2402339",
     "pantry-grains",
     "Family Ground Coriander",
     "1 pcs",
@@ -13352,7 +13315,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402660",
+    "bm-2402660",
     "pantry-grains",
     "Esnad Cumin Powder",
     "1 pcs",
@@ -13361,7 +13324,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2402331",
+    "bm-2402331",
     "pantry-grains",
     "Family 7 Spices",
     "1 pcs",
@@ -13370,7 +13333,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402332",
+    "bm-2402332",
     "pantry-grains",
     "Family Mixed Spices",
     "1 pcs",
@@ -13379,7 +13342,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402368",
+    "bm-2402368",
     "pantry-grains",
     "Family Tapsi Spices",
     "1 pcs",
@@ -13388,7 +13351,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402658",
+    "bm-2402658",
     "pantry-grains",
     "Esnad Seven Spices",
     "1 pcs",
@@ -13397,7 +13360,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402690",
+    "bm-2402690",
     "pantry-grains",
     "Esnad BBQ Spices",
     "1 pcs",
@@ -13406,7 +13369,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2402335",
+    "bm-2402335",
     "pantry-grains",
     "Family Black Seed",
     "1 pcs",
@@ -13415,7 +13378,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2402340",
+    "bm-2402340",
     "pantry-grains",
     "Family Cinnamon Sticks",
     "1 pcs",
@@ -13424,7 +13387,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cinnamon",
   ],
   [
-    "lezzoo-2402367",
+    "bm-2402367",
     "pantry-grains",
     "Family Turmeric Powder",
     "1 pcs",
@@ -13433,7 +13396,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turmeric",
   ],
   [
-    "lezzoo-2402661",
+    "bm-2402661",
     "pantry-grains",
     "Esnad Turmeric Powder",
     "1 pcs",
@@ -13442,7 +13405,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turmeric",
   ],
   [
-    "lezzoo-2402650",
+    "bm-2402650",
     "dairy-bakery",
     "Ruby Chocolate Pie",
     "1 pcs",
@@ -13451,7 +13414,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2402651",
+    "bm-2402651",
     "dairy-bakery",
     "Ruby Pizza Pie",
     "1 pcs",
@@ -13460,7 +13423,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2402693",
+    "bm-2402693",
     "beverages",
     "Alattar Ultra Slimming Herbal Tea",
     "1 pcs",
@@ -13469,7 +13432,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Herbal Infusions",
   ],
   [
-    "lezzoo-2402911",
+    "bm-2402911",
     "household",
     "Power Multipurpose Freshener Oud Fragrance",
     "1 pcs",
@@ -13478,7 +13441,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2402924",
+    "bm-2402924",
     "household",
     "Al-Batal Multi-Purpose Pine Fragrance Gel",
     "1 pcs",
@@ -13487,7 +13450,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2403241",
+    "bm-2403241",
     "pantry-grains",
     "Cerera Fruity Hoops Cereal",
     "1 pcs",
@@ -13496,7 +13459,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kids Cereals",
   ],
   [
-    "lezzoo-2403255",
+    "bm-2403255",
     "pantry-grains",
     "Shiyat Super Special Pickled Cucumber",
     "1 pcs",
@@ -13505,7 +13468,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cucumber Pickles",
   ],
   [
-    "lezzoo-2403256",
+    "bm-2403256",
     "chips-snacks",
     "Aydin Blanched Slivered Almonds",
     "1 pcs",
@@ -13514,7 +13477,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2403257",
+    "bm-2403257",
     "pantry-grains",
     "Shiyat Pickled Green Chili Peppers",
     "1 pcs",
@@ -13523,7 +13486,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2403263",
+    "bm-2403263",
     "snacks-sweets",
     "Van Natural Chewing Gum with Xylitol",
     "1 pcs",
@@ -13532,7 +13495,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2403784",
+    "bm-2403784",
     "frozen-meats",
     "Americana Jumbo Classic Beef Burger",
     "1 pcs",
@@ -13541,7 +13504,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Beef Burgers",
   ],
   [
-    "lezzoo-2403860",
+    "bm-2403860",
     "pantry-grains",
     "Sunbulat Ditalini Rigati Pasta",
     "1 pcs",
@@ -13550,7 +13513,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2403959",
+    "bm-2403959",
     "pet-supplies",
     "Mio Cat Chunks in Gravy with Beef Adult Cat Food",
     "1 pcs",
@@ -13559,7 +13522,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2404638",
+    "bm-2404638",
     "beverages",
     "Pepsi Cola Glass Bottles Case 24 x 250ml",
     "250 ml",
@@ -13568,7 +13531,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2405354",
+    "bm-2405354",
     "beverages",
     "Lausanne Natural Mineral Water Cups 180ML X 60",
     "180 ml",
@@ -13577,7 +13540,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2405978",
+    "bm-2405978",
     "beverages",
     "Nish Coffee Milano Special Beans",
     "1 pcs",
@@ -13586,7 +13549,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Beans",
   ],
   [
-    "lezzoo-2406241",
+    "bm-2406241",
     "chips-snacks",
     "Hello Kitty Munchiz Sweet Corn Puffs",
     "1 pcs",
@@ -13595,7 +13558,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2406242",
+    "bm-2406242",
     "chips-snacks",
     "Kandiz Kuromi Munchiz Corn Puffs with Cheddar Cheese Flavor",
     "1 pcs",
@@ -13604,7 +13567,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2413673",
+    "bm-2413673",
     "chips-snacks",
     "Dana Dana Ketchup Flavored Corn Puffs",
     "1 pcs",
@@ -13613,7 +13576,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2406248",
+    "bm-2406248",
     "pantry-grains",
     "Bizim Mutfak White Vinegar",
     "1 pcs",
@@ -13622,7 +13585,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2411224",
+    "bm-2411224",
     "dairy-bakery",
     "Al-Bashir Cashew Cake",
     "1 pcs",
@@ -13631,7 +13594,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2411762",
+    "bm-2411762",
     "chips-snacks",
     "Loza Premium Sweet Chilli Mix Nuts",
     "1 pcs",
@@ -13640,7 +13603,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2411763",
+    "bm-2411763",
     "chips-snacks",
     "Loza Nuts Premium Mexican Mix",
     "1 pcs",
@@ -13649,7 +13612,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2411764",
+    "bm-2411764",
     "chips-snacks",
     "Loza Nuts Premium Cheesy Mix",
     "1 pcs",
@@ -13658,7 +13621,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2412433",
+    "bm-2412433",
     "snacks-sweets",
     "Polo Spearmint Mints",
     "1 pcs",
@@ -13667,7 +13630,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breath Mints",
   ],
   [
-    "lezzoo-2412853",
+    "bm-2412853",
     "beverages",
     "Wild Tiger Energy Drink 355ML ( Large )",
     "355 ml",
@@ -13676,7 +13639,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2413285",
+    "bm-2413285",
     "dairy-bakery",
     "Yummy Fresh Cow Yogurt",
     "1 pcs",
@@ -13685,7 +13648,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2413288",
+    "bm-2413288",
     "household",
     "Pasabahce Aida Tea Glasses Set of 6",
     "1 pcs",
@@ -13694,7 +13657,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glassware",
   ],
   [
-    "lezzoo-2413289",
+    "bm-2413289",
     "household",
     "Medium Glass Tea Mug",
     "1 pcs",
@@ -13703,7 +13666,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cups & Mugs",
   ],
   [
-    "lezzoo-2413523",
+    "bm-2413523",
     "snacks-sweets",
     "Nazari Otte Cocoa Biscuit with Caramel Cream",
     "1 pcs",
@@ -13712,7 +13675,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2413524",
+    "bm-2413524",
     "snacks-sweets",
     "Zooo Compound Chocolate Lollipop",
     "1 pcs",
@@ -13721,7 +13684,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2413650",
+    "bm-2413650",
     "snacks-sweets",
     "Nawras Raisins",
     "1 pcs",
@@ -13730,7 +13693,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2413651",
+    "bm-2413651",
     "household",
     "Asperox Gün Işığı Orange & Lemon Blossom Scented Surface Cleaner",
     "1 pcs",
@@ -13739,7 +13702,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floor Cleaners",
   ],
   [
-    "lezzoo-2413665",
+    "bm-2413665",
     "snacks-sweets",
     "Gullon Zero Sugar Free Digestive Choco Biscuits",
     "1 pcs",
@@ -13748,7 +13711,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Digestive Biscuits",
   ],
   [
-    "lezzoo-2413671",
+    "bm-2413671",
     "snacks-sweets",
     "Gullón Gluten Free Chocolate Cream Sandwich Biscuits",
     "1 pcs",
@@ -13757,7 +13720,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Gluten Free Biscuits",
   ],
   [
-    "lezzoo-2414306",
+    "bm-2414306",
     "household",
     "Bright Dishwashing Liquid Flowers Extract",
     "1 pcs",
@@ -13766,7 +13729,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414307",
+    "bm-2414307",
     "household",
     "Bright Dishwashing Liquid Orange Extract",
     "1 pcs",
@@ -13775,7 +13738,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414309",
+    "bm-2414309",
     "household",
     "Bright Dishwashing Liquid Red Roses Scent",
     "1 pcs",
@@ -13784,7 +13747,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414312",
+    "bm-2414312",
     "household",
     "Nux Anti-Bacterial Dishwashing Liquid Orange Extract",
     "1 pcs",
@@ -13793,7 +13756,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414313",
+    "bm-2414313",
     "household",
     "Nux Deep Cleaning Anti-Bacterial Dishwashing Liquid Lavender Extract",
     "1 pcs",
@@ -13802,7 +13765,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414314",
+    "bm-2414314",
     "household",
     "Nux Anti-Bacterial Dishwashing Liquid Apple Extract",
     "1 pcs",
@@ -13811,7 +13774,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414370",
+    "bm-2414370",
     "household",
     "Bright Lavender Liquid Detergent",
     "1 pcs",
@@ -13820,7 +13783,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2414372",
+    "bm-2414372",
     "household",
     "Bright Clothes Power Gel Liquid Detergent",
     "1 pcs",
@@ -13829,7 +13792,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2414371",
+    "bm-2414371",
     "household",
     "Brittol Antiseptic Liquid",
     "1 pcs",
@@ -13838,7 +13801,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Anticeptic Disinfectants",
   ],
   [
-    "lezzoo-2414374",
+    "bm-2414374",
     "household",
     "Bright Cleaning King Sponges",
     "1 pcs",
@@ -13847,7 +13810,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2414376",
+    "bm-2414376",
     "household",
     "Bright Kitchen Cleaner Pad",
     "1 pcs",
@@ -13856,7 +13819,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2414378",
+    "bm-2414378",
     "household",
     "Bright Cleaning King Sponge",
     "1 pcs",
@@ -13865,7 +13828,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2414389",
+    "bm-2414389",
     "household",
     "Bright Black Clothes Power Gel",
     "1 pcs",
@@ -13874,7 +13837,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2414413",
+    "bm-2414413",
     "household",
     "Bright Liquid Detergent for Black & Dark Clothes",
     "1 pcs",
@@ -13883,7 +13846,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2414393",
+    "bm-2414393",
     "household",
     "Bright Oxagen Powder Laundry Detergent",
     "1 pcs",
@@ -13892,7 +13855,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2414415",
+    "bm-2414415",
     "household",
     "Bright Detergent Powder for Regular & Automatic Washing Machines",
     "1 pcs",
@@ -13901,7 +13864,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2414401",
+    "bm-2414401",
     "household",
     "Dr. Bright Oil Remover Spray",
     "1 pcs",
@@ -13910,7 +13873,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2414402",
+    "bm-2414402",
     "household",
     "Bright Glass Cleaner Spray",
     "1 pcs",
@@ -13919,7 +13882,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2414406",
+    "bm-2414406",
     "household",
     "Bright Fabric Softener Lavender & Violet",
     "1 pcs",
@@ -13928,7 +13891,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2414407",
+    "bm-2414407",
     "household",
     "Bright Washing Colors Stain Remover Spray",
     "1 pcs",
@@ -13937,7 +13900,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Treatment",
   ],
   [
-    "lezzoo-2414408",
+    "bm-2414408",
     "household",
     "Nux Anti-Bacterial Dishwashing Liquid Double Lemon Extract",
     "1 pcs",
@@ -13946,7 +13909,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414409",
+    "bm-2414409",
     "household",
     "Nux Anti-Bacterial Dishwashing Liquid Flowers Extract",
     "1 pcs",
@@ -13955,7 +13918,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2414412",
+    "bm-2414412",
     "household",
     "Bright Washing Bleach Pine Scent",
     "1 pcs",
@@ -13964,7 +13927,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2414712",
+    "bm-2414712",
     "beverages",
     "Monster Juiced Aussie Lemonade Energy Drink",
     "1 pcs",
@@ -13973,7 +13936,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2420294",
+    "bm-2420294",
     "beverages",
     "Red Bull Sugarfree Energy Drink",
     "1 pcs",
@@ -13982,7 +13945,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2423597",
+    "bm-2423597",
     "beverages",
     "Monster Energy Rio Punch Juice Energy Drink",
     "1 pcs",
@@ -13991,7 +13954,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2415768",
+    "bm-2415768",
     "beverages",
     "Fanta Orange Carbonated Soft Drink Pack 24 x 330ml",
     "330 ml",
@@ -14000,7 +13963,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416381",
+    "bm-2416381",
     "beverages",
     "Mirinda Orange Carbonated Soft Drink Cans 24x330ml",
     "1 pcs",
@@ -14009,7 +13972,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416390",
+    "bm-2416390",
     "beverages",
     "Mirinda Green Apple Carbonated Soft Drink Case 150ml x30",
     "150 ml",
@@ -14018,7 +13981,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416392",
+    "bm-2416392",
     "beverages",
     "Mountain Dew Soft Drink Cans 30 x 150ml",
     "150 ml",
@@ -14027,7 +13990,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416395",
+    "bm-2416395",
     "beverages",
     "Mountain Dew Carbonated Soft Drink Cans Pack 250mlx30",
     "1 pcs",
@@ -14036,7 +13999,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416396",
+    "bm-2416396",
     "beverages",
     "Mountain Dew Soft Drink Cans 24 x 330ml",
     "330 ml",
@@ -14045,7 +14008,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416397",
+    "bm-2416397",
     "beverages",
     "Pepsi can Zero 250ml x 24",
     "250 ml",
@@ -14054,7 +14017,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416401",
+    "bm-2416401",
     "beverages",
     "Pepsi Soft Drink Cans 30 x 150ml",
     "150 ml",
@@ -14063,7 +14026,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416402",
+    "bm-2416402",
     "beverages",
     "7up Lemon Lime Soft Drink Cans 150ml x 30",
     "150 ml",
@@ -14072,7 +14035,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416403",
+    "bm-2416403",
     "beverages",
     "Diet Pepsi Glass Bottles Case 250ml x 24",
     "250 ml",
@@ -14081,7 +14044,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2416405",
+    "bm-2416405",
     "beverages",
     "Pepsi Cola Soft Drink 6 x 1.75L",
     "1.75 L",
@@ -14090,7 +14053,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2418582",
+    "bm-2418582",
     "beverages",
     "7UP Zero Sugar Extra Fizz Carbonated Soft Drink 185ml x 30",
     "185 ml",
@@ -14099,7 +14062,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2418583",
+    "bm-2418583",
     "beverages",
     "7up Lemon Lime Soft Drink Cans 250ml x30",
     "250 ml",
@@ -14108,7 +14071,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2418584",
+    "bm-2418584",
     "beverages",
     "Pepsi Cola Soft Drink Pack PET 12 x 300ml",
     "300 ml",
@@ -14117,7 +14080,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2418585",
+    "bm-2418585",
     "beverages",
     "Mirinda Orange Carbonated Soft Drink Pack 300ml x 12",
     "300 ml",
@@ -14126,7 +14089,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2418586",
+    "bm-2418586",
     "beverages",
     "Mountain Dew Citrus Flavored Carbonated Drink Pack ( 1 x 12 )",
     "1 pcs",
@@ -14135,7 +14098,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2415913",
+    "bm-2415913",
     "beverages",
     "Sprite Lemon & Mint Soft Drink",
     "1 pcs",
@@ -14144,7 +14107,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2416212",
+    "bm-2416212",
     "dairy-bakery",
     "Eti Tutku Cocoa Cream Tart",
     "1 pcs",
@@ -14153,7 +14116,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2417166",
+    "bm-2417166",
     "household",
     "Selpak Professional Extra Z-Fold Dispenser Paper Towels",
     "1 pcs",
@@ -14162,7 +14125,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2417179",
+    "bm-2417179",
     "snacks-sweets",
     "Ulker Hanımeller Asorti Cookies",
     "1 pcs",
@@ -14171,7 +14134,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Assorted Biscuits",
   ],
   [
-    "lezzoo-2417187",
+    "bm-2417187",
     "dairy-bakery",
     "Ulker Dankek Ikramlik Mekik Cherry Cake",
     "1 pcs",
@@ -14180,7 +14143,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2418476",
+    "bm-2418476",
     "chips-snacks",
     "Dana Dana Roll Corn Puffs",
     "1 pcs",
@@ -14189,7 +14152,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2418506",
+    "bm-2418506",
     "beverages",
     "Nestle Coffee Mate Coffee Creamer",
     "1 pcs",
@@ -14198,7 +14161,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Whitener",
   ],
   [
-    "lezzoo-2418516",
+    "bm-2418516",
     "baby-personal-care",
     "Delira Beautycare Professional Scissors and Tweezers Set",
     "1 pcs",
@@ -14207,7 +14170,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Manicure & Pedicure Tools",
   ],
   [
-    "lezzoo-2418674",
+    "bm-2418674",
     "frozen-meats",
     "Alrahma Sandwich Kubbah Filled with Beef Meat",
     "1 pcs",
@@ -14216,7 +14179,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Kubba",
   ],
   [
-    "lezzoo-2418676",
+    "bm-2418676",
     "snacks-sweets",
     "Nawras Dried Apricots",
     "1 pcs",
@@ -14225,7 +14188,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2418678",
+    "bm-2418678",
     "chips-snacks",
     "Nawras Coconut Powder",
     "1 pcs",
@@ -14234,7 +14197,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2418851",
+    "bm-2418851",
     "chips-snacks",
     "Family Coconut Powder",
     "1 pcs",
@@ -14243,7 +14206,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2418823",
+    "bm-2418823",
     "beverages",
     "Family Lemon Sauce",
     "1 pcs",
@@ -14252,7 +14215,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lemon Juice",
   ],
   [
-    "lezzoo-2418825",
+    "bm-2418825",
     "pantry-grains",
     "Family Meat Mandi Spices",
     "1 pcs",
@@ -14261,7 +14224,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2418850",
+    "bm-2418850",
     "pantry-grains",
     "Family Fish Spice",
     "1 pcs",
@@ -14270,7 +14233,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2418955",
+    "bm-2418955",
     "frozen-meats",
     "Erpiliç Frozen Whole Chicken Without Giblets",
     "1 pcs",
@@ -14279,7 +14242,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2419060",
+    "bm-2419060",
     "household",
     "D.S.A Coconut Charcoal BBQ",
     "1 pcs",
@@ -14288,7 +14251,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bbq Supplies",
   ],
   [
-    "lezzoo-2420281",
+    "bm-2420281",
     "snacks-sweets",
     "Smile Apricot Fruit Leather with Pomegranate Sauce",
     "1 pcs",
@@ -14297,7 +14260,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Leather",
   ],
   [
-    "lezzoo-2420282",
+    "bm-2420282",
     "snacks-sweets",
     "Sharen Processed Apricot Fruity Bar (10 pcs)",
     "10 pcs",
@@ -14306,7 +14269,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Bars",
   ],
   [
-    "lezzoo-2421125",
+    "bm-2421125",
     "pantry-grains",
     "Shiyat Canned Salted Green Olives with Core",
     "1 pcs",
@@ -14315,7 +14278,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2421126",
+    "bm-2421126",
     "pantry-grains",
     "Shiyat Canned Pickled Green Olives",
     "1 pcs",
@@ -14324,7 +14287,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2421127",
+    "bm-2421127",
     "frozen-meats",
     "Shenger Canned Chicken Breast",
     "1 pcs",
@@ -14333,7 +14296,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken",
   ],
   [
-    "lezzoo-2421133",
+    "bm-2421133",
     "pantry-grains",
     "Altazaj Alzahabi Sliced Black Olives",
     "1 pcs",
@@ -14342,7 +14305,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sliced Olives",
   ],
   [
-    "lezzoo-2421275",
+    "bm-2421275",
     "baby-personal-care",
     "LM Baby air freshener",
     "1 pcs",
@@ -14351,7 +14314,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Oil & Powder",
   ],
   [
-    "lezzoo-2423598",
+    "bm-2423598",
     "dairy-bakery",
     "Milka Choco Brownie",
     "1 pcs",
@@ -14360,7 +14323,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brownies",
   ],
   [
-    "lezzoo-2423599",
+    "bm-2423599",
     "snacks-sweets",
     "Mentos Pure Fresh Tropical Flavour Sugarfree Gum",
     "1 pcs",
@@ -14369,7 +14332,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2423600",
+    "bm-2423600",
     "snacks-sweets",
     "Mentos Pure Fresh Cherry Sugarfree Gum",
     "1 pcs",
@@ -14378,7 +14341,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2423608",
+    "bm-2423608",
     "snacks-sweets",
     "Mentos Pure Fresh Spearmint Sugar Free Gum",
     "1 pcs",
@@ -14387,7 +14350,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2423622",
+    "bm-2423622",
     "chips-snacks",
     "Lorenz Curly Tex-Mex Style Peanut Snacks",
     "1 pcs",
@@ -14396,7 +14359,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2426799",
+    "bm-2426799",
     "chips-snacks",
     "Baz Potato Rings",
     "1 pcs",
@@ -14405,7 +14368,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2423704",
+    "bm-2423704",
     "baby-personal-care",
     "Kuptplest Standard First Aid Plaster 10 Strips",
     "1 pcs",
@@ -14414,7 +14377,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423706",
+    "bm-2423706",
     "baby-personal-care",
     "Medisist Cold Plaster",
     "1 pcs",
@@ -14423,7 +14386,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423710",
+    "bm-2423710",
     "baby-personal-care",
     "Apex Health Gauze Swab 10cm x 10cm 8-Ply",
     "10 cm",
@@ -14432,7 +14395,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423738",
+    "bm-2423738",
     "baby-personal-care",
     "Figo First Aid Plaster Set - 36 Pieces",
     "36 pcs",
@@ -14441,7 +14404,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423758",
+    "bm-2423758",
     "baby-personal-care",
     "Good Crepe Elastic Bandage 15cm x 4y",
     "15 cm",
@@ -14450,7 +14413,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423767",
+    "bm-2423767",
     "baby-personal-care",
     "Sterilized Wound Pad Size 5 x 10 1Pic _ good",
     "1 pcs",
@@ -14459,7 +14422,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423790",
+    "bm-2423790",
     "baby-personal-care",
     "Sterilized Wound Pad Size 10*25 1Pic _ good",
     "1 pcs",
@@ -14468,7 +14431,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bandages & Plasters",
   ],
   [
-    "lezzoo-2423737",
+    "bm-2423737",
     "baby-personal-care",
     "Beesline Lip Care Shimmery Cherry 1+1 Offer",
     "1 pcs",
@@ -14477,7 +14440,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lip Care",
   ],
   [
-    "lezzoo-2423740",
+    "bm-2423740",
     "snacks-sweets",
     "Elder Breath Fresh Sugar Free Mints with Vitamin C & Probiotic Mango & Lemon",
     "1 pcs",
@@ -14486,7 +14449,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breath Mints",
   ],
   [
-    "lezzoo-2423742",
+    "bm-2423742",
     "pantry-grains",
     "Süssina Low Calorie Sweetener 200 Tablets",
     "1 pcs",
@@ -14495,7 +14458,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2423745",
+    "bm-2423745",
     "baby-personal-care",
     "AZ MDF Expanding Dental Floss",
     "1 pcs",
@@ -14504,7 +14467,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floss & Accessories",
   ],
   [
-    "lezzoo-2423797",
+    "bm-2423797",
     "beverages",
     "Coca-Cola Zero Sugar 30x150ml",
     "1 pcs",
@@ -14513,7 +14476,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2423865",
+    "bm-2423865",
     "frozen-meats",
     "Akre Whole Chicken",
     "1 pcs",
@@ -14522,7 +14485,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2423866",
+    "bm-2423866",
     "frozen-meats",
     "Banvit Frozen Whole Chicken 1800g",
     "1800 g",
@@ -14531,7 +14494,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2424907",
+    "bm-2424907",
     "pantry-grains",
     "Diamond Pizza Flour",
     "1 pcs",
@@ -14540,7 +14503,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wheat Flour",
   ],
   [
-    "lezzoo-2424927",
+    "bm-2424927",
     "household",
     "Packland Garbage Bag Ultra Strong 70x90cm",
     "1 pcs",
@@ -14549,7 +14512,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2424928",
+    "bm-2424928",
     "household",
     "Packland Garbage Bag Ultra Strong 100 x 130 CM",
     "130 cm",
@@ -14558,7 +14521,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2425292",
+    "bm-2425292",
     "baby-personal-care",
     "Alen Plus Baby Liquid Laundry Detergent",
     "1 pcs",
@@ -14567,7 +14530,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Detergents",
   ],
   [
-    "lezzoo-2425295",
+    "bm-2425295",
     "pantry-grains",
     "Jader Mixed Spices",
     "1 pcs",
@@ -14576,7 +14539,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2429031",
+    "bm-2429031",
     "pantry-grains",
     "Badia Chile & Lime Seasoning",
     "1 pcs",
@@ -14585,7 +14548,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2429054",
+    "bm-2429054",
     "pantry-grains",
     "Badia Taco Seasoning",
     "1 pcs",
@@ -14594,7 +14557,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2429063",
+    "bm-2429063",
     "pantry-grains",
     "Badia Fajita Seasoning",
     "1 pcs",
@@ -14603,7 +14566,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2425302",
+    "bm-2425302",
     "snacks-sweets",
     "Ruya Sweet Sesame Brittle",
     "1 pcs",
@@ -14612,7 +14575,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oriental Sweets",
   ],
   [
-    "lezzoo-2425304",
+    "bm-2425304",
     "snacks-sweets",
     "Kargay Italia Fruit Leather & Sauce Mix",
     "1 pcs",
@@ -14621,7 +14584,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Leather",
   ],
   [
-    "lezzoo-2426795",
+    "bm-2426795",
     "beverages",
     "Laziza Non-Alcoholic Malt Beverage Regular",
     "1 pcs",
@@ -14630,7 +14593,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2426800",
+    "bm-2426800",
     "chips-snacks",
     "Milano Salty Cracker Sticks",
     "1 pcs",
@@ -14639,7 +14602,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2427212",
+    "bm-2427212",
     "snacks-sweets",
     "Mentos Pure Fresh Mint Sugar Free Gum",
     "1 pcs",
@@ -14648,7 +14611,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2427295",
+    "bm-2427295",
     "beverages",
     "PXL Hallon & Körsbär Energy Drink",
     "1 pcs",
@@ -14657,7 +14620,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2427296",
+    "bm-2427296",
     "beverages",
     "PXL Peach & Nectarine Sugar Free Energy Drink",
     "1 pcs",
@@ -14666,7 +14629,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2427297",
+    "bm-2427297",
     "beverages",
     "PXL Speed Run Energy Drink Pineapple & Lemon",
     "1 pcs",
@@ -14675,7 +14638,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2427298",
+    "bm-2427298",
     "beverages",
     "PXL Kiwi & Pear Energy Drink",
     "1 pcs",
@@ -14684,7 +14647,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2427301",
+    "bm-2427301",
     "beverages",
     "Gowell Tropical Vitamin Drink",
     "1 pcs",
@@ -14693,7 +14656,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2427300",
+    "bm-2427300",
     "beverages",
     "Gowell Raspberry, Strawberry & Mint Functional Drink",
     "1 pcs",
@@ -14702,7 +14665,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2427302",
+    "bm-2427302",
     "beverages",
     "Gowell Pineapple & Cactus Functional Drink",
     "1 pcs",
@@ -14711,7 +14674,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2427303",
+    "bm-2427303",
     "beverages",
     "Gowell Strawberry & Lime Functional Drink",
     "1 pcs",
@@ -14720,7 +14683,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2427304",
+    "bm-2427304",
     "beverages",
     "Gowell Cola Functional Drink",
     "1 pcs",
@@ -14729,7 +14692,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2428025",
+    "bm-2428025",
     "pet-supplies",
     "Royal Canin Light Weight Care Wet Cat Food",
     "1 pcs",
@@ -14738,7 +14701,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2428459",
+    "bm-2428459",
     "baby-personal-care",
     "Dr. Noora Citrus Gentle Foaming Hand Wash",
     "1 pcs",
@@ -14747,7 +14710,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2428624",
+    "bm-2428624",
     "household",
     "Peros Color Expert Liquid Laundry Detergent Wool & Delicates",
     "1 pcs",
@@ -14756,7 +14719,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2428631",
+    "bm-2428631",
     "household",
     "Jif Ultra Degreaser All Purpose Lemon Spray",
     "1 pcs",
@@ -14765,7 +14728,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2429025",
+    "bm-2429025",
     "beverages",
     "Lauretana Natural Mineral Water",
     "1 pcs",
@@ -14774,7 +14737,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2429029",
+    "bm-2429029",
     "pantry-grains",
     "Badia Whole Cloves",
     "1 pcs",
@@ -14783,7 +14746,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2429030",
+    "bm-2429030",
     "pantry-grains",
     "Badia Cinnamon Sticks",
     "1 pcs",
@@ -14792,7 +14755,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cinnamon",
   ],
   [
-    "lezzoo-2429032",
+    "bm-2429032",
     "pantry-grains",
     "Badia Cinnamon Powder",
     "1 pcs",
@@ -14801,7 +14764,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cinnamon",
   ],
   [
-    "lezzoo-2429034",
+    "bm-2429034",
     "pantry-grains",
     "Badia Peppercorn Mélange Grinder",
     "1 pcs",
@@ -14810,7 +14773,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salt & Pepper",
   ],
   [
-    "lezzoo-2429053",
+    "bm-2429053",
     "pantry-grains",
     "Badia Black Pepper Grinder",
     "1 pcs",
@@ -14819,7 +14782,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salt & Pepper",
   ],
   [
-    "lezzoo-2429038",
+    "bm-2429038",
     "dairy-bakery",
     "Antonelli Apricot Croissant With No Added Sugar",
     "1 pcs",
@@ -14828,7 +14791,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2429039",
+    "bm-2429039",
     "dairy-bakery",
     "Antonelli Croissant with Pastry Cream No Added Sugar",
     "1 pcs",
@@ -14837,7 +14800,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2429042",
+    "bm-2429042",
     "dairy-bakery",
     "Antonelli Pistachio Croissants",
     "1 pcs",
@@ -14846,7 +14809,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2429040",
+    "bm-2429040",
     "dairy-bakery",
     "Dora3 Cherry Croissant",
     "1 pcs",
@@ -14855,7 +14818,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Croissant & Puffs",
   ],
   [
-    "lezzoo-2429041",
+    "bm-2429041",
     "dairy-bakery",
     "Dora3 Bigusto Chocolate and Milk Cream Croissants",
     "1 pcs",
@@ -14864,7 +14827,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Croissant & Puffs",
   ],
   [
-    "lezzoo-2429046",
+    "bm-2429046",
     "household",
     "6-Piece Colorful Measuring Cup Set",
     "1 pcs",
@@ -14873,7 +14836,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Tools",
   ],
   [
-    "lezzoo-2429058",
+    "bm-2429058",
     "pantry-grains",
     "Badia Ground Black Pepper",
     "1 pcs",
@@ -14882,7 +14845,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2429061",
+    "bm-2429061",
     "pantry-grains",
     "Badia Ground Ginger",
     "1 pcs",
@@ -14891,7 +14854,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2429062",
+    "bm-2429062",
     "pantry-grains",
     "Badia Ground Coriander",
     "1 pcs",
@@ -14900,7 +14863,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2429064",
+    "bm-2429064",
     "pantry-grains",
     "Badia Jamaican Style Curry Powder",
     "1 pcs",
@@ -14909,7 +14872,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Curry Powder",
   ],
   [
-    "lezzoo-2429065",
+    "bm-2429065",
     "pantry-grains",
     "Badia Ground Cumin",
     "1 pcs",
@@ -14918,7 +14881,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2429067",
+    "bm-2429067",
     "pantry-grains",
     "Badia Sazón Tropical with Coriander and Annatto",
     "1 pcs",
@@ -14927,7 +14890,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2436291",
+    "bm-2436291",
     "pantry-grains",
     "Family Chicken Tikka Spices",
     "1 pcs",
@@ -14936,7 +14899,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2429073",
+    "bm-2429073",
     "chips-snacks",
     "Herr's Mild Chunky Salsa",
     "1 pcs",
@@ -14945,7 +14908,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2429075",
+    "bm-2429075",
     "chips-snacks",
     "Herr's Creamy Spinach Dip",
     "1 pcs",
@@ -14954,7 +14917,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2433006",
+    "bm-2433006",
     "chips-snacks",
     "Takis Volcano Cheese & Chili Rolled Corn Chips",
     "1 pcs",
@@ -14963,7 +14926,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2433007",
+    "bm-2433007",
     "chips-snacks",
     "Takis Buckin' Ranch Rolled Corn Chips",
     "1 pcs",
@@ -14972,7 +14935,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Chips",
   ],
   [
-    "lezzoo-2429080",
+    "bm-2429080",
     "beverages",
     "Badia Lime Juice",
     "1 pcs",
@@ -14981,7 +14944,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lemon Juice",
   ],
   [
-    "lezzoo-2429083",
+    "bm-2429083",
     "pantry-grains",
     "Badia Organic Ground Turmeric",
     "1 pcs",
@@ -14990,7 +14953,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turmeric",
   ],
   [
-    "lezzoo-2430999",
+    "bm-2430999",
     "snacks-sweets",
     "Nazari Otte Cocoa Biscuit with Banana Cream",
     "1 pcs",
@@ -14999,7 +14962,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2431070",
+    "bm-2431070",
     "snacks-sweets",
     "Kandiz Hello Kitty Cloudiz Mini Biscuits Filled with Strawberry Flavoured Cream",
     "1 pcs",
@@ -15008,7 +14971,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2431000",
+    "bm-2431000",
     "beverages",
     "Mihan Fruit Land Pomegranate Juice",
     "1 pcs",
@@ -15017,7 +14980,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2431280",
+    "bm-2431280",
     "dairy-bakery",
     "Alrahma Kunafa Dough",
     "1 pcs",
@@ -15026,7 +14989,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pastry Dough",
   ],
   [
-    "lezzoo-2431552",
+    "bm-2431552",
     "pantry-grains",
     "Rice King Indian Basmati 1121 Sella Rice",
     "1 pcs",
@@ -15035,7 +14998,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2432400",
+    "bm-2432400",
     "pantry-grains",
     "Nirem Stuffed Grape Leaves",
     "1 pcs",
@@ -15044,7 +15007,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Stuffed Grape Leaves",
   ],
   [
-    "lezzoo-2432906",
+    "bm-2432906",
     "beverages",
     "Happy Kid Tropical Fruit Juice Drink",
     "1 pcs",
@@ -15053,7 +15016,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2433539",
+    "bm-2433539",
     "household",
     "Tar o Mar Cockroach Killer Spray",
     "1 pcs",
@@ -15062,7 +15025,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2433540",
+    "bm-2433540",
     "household",
     "Taro Mar Ant Killer Spray",
     "1 pcs",
@@ -15071,7 +15034,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Insecticides",
   ],
   [
-    "lezzoo-2433543",
+    "bm-2433543",
     "baby-personal-care",
     "Radwan Hard Wax Beans - Pink",
     "1 pcs",
@@ -15080,7 +15043,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Waxing & Hair Removal",
   ],
   [
-    "lezzoo-2433544",
+    "bm-2433544",
     "baby-personal-care",
     "Radwan Hard Wax Beans - Green",
     "1 pcs",
@@ -15089,7 +15052,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Waxing & Hair Removal",
   ],
   [
-    "lezzoo-2433738",
+    "bm-2433738",
     "dairy-bakery",
     "Albashir Cardamom Taste Cake",
     "1 pcs",
@@ -15098,7 +15061,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2433739",
+    "bm-2433739",
     "dairy-bakery",
     "Albashir Almond Taste Cake",
     "1 pcs",
@@ -15107,7 +15070,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2433937",
+    "bm-2433937",
     "household",
     "Al-Emlaq Ultra Dishwashing Liquid Lavender",
     "1 pcs",
@@ -15116,7 +15079,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2433939",
+    "bm-2433939",
     "household",
     "Al Emlaq Ultra Dishwashing Liquid Lemon",
     "1 pcs",
@@ -15125,7 +15088,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2433942",
+    "bm-2433942",
     "household",
     "Green Clean Glass Cleaner Lemon",
     "1 pcs",
@@ -15134,7 +15097,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2433943",
+    "bm-2433943",
     "household",
     "Eco Clean Laundry Gel Spring Breeze",
     "1 pcs",
@@ -15143,7 +15106,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2433944",
+    "bm-2433944",
     "household",
     "Eco Clean Laundry Gel Lavender Scent",
     "1 pcs",
@@ -15152,7 +15115,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2438870",
+    "bm-2438870",
     "household",
     "Persil Black Laundry Liquid Renew",
     "1 pcs",
@@ -15161,7 +15124,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2434546",
+    "bm-2434546",
     "dairy-bakery",
     "Roya Cake with Turkish Delight",
     "1 pcs",
@@ -15170,7 +15133,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2434547",
+    "bm-2434547",
     "chocolate-bars",
     "Ruya Sweet Speckled Eggs",
     "1 pcs",
@@ -15179,7 +15142,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Eggs",
   ],
   [
-    "lezzoo-2434556",
+    "bm-2434556",
     "snacks-sweets",
     "Ruya Sweet Coconut with Pistachio Nuts",
     "1 pcs",
@@ -15188,7 +15151,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oriental Sweets",
   ],
   [
-    "lezzoo-2436289",
+    "bm-2436289",
     "pantry-grains",
     "Sunan Whole Green Olives",
     "1 pcs",
@@ -15197,7 +15160,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2436293",
+    "bm-2436293",
     "pantry-grains",
     "Sunan Sliced Green Olives",
     "1 pcs",
@@ -15206,7 +15169,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2436294",
+    "bm-2436294",
     "pantry-grains",
     "Bravo Instant Yeast",
     "1 pcs",
@@ -15215,7 +15178,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Yeast & Leavening Agents",
   ],
   [
-    "lezzoo-2436300",
+    "bm-2436300",
     "beverages",
     "Sunich Banana, Mango & Passion Fruit Smoothie",
     "1 pcs",
@@ -15224,7 +15187,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Long Life Juices",
   ],
   [
-    "lezzoo-2436366",
+    "bm-2436366",
     "beverages",
     "Sunich Apple, Kiwi & Lime Smoothie",
     "1 pcs",
@@ -15233,7 +15196,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Long Life Juices",
   ],
   [
-    "lezzoo-2436309",
+    "bm-2436309",
     "snacks-sweets",
     "Granio Tropical Fruits Bar",
     "1 pcs",
@@ -15242,7 +15205,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Bars",
   ],
   [
-    "lezzoo-2436322",
+    "bm-2436322",
     "snacks-sweets",
     "Erko Mallow Plus Strawberry Jam Filled Mallow (36 pcs)",
     "36 pcs",
@@ -15251,7 +15214,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2436324",
+    "bm-2436324",
     "snacks-sweets",
     "Erko Mallow Plus Twisted Mallow (40 pcs)",
     "40 pcs",
@@ -15260,7 +15223,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2436330",
+    "bm-2436330",
     "snacks-sweets",
     "Erko Mallow Plus BBQ Marshmallow (36 pcs)",
     "36 pcs",
@@ -15269,7 +15232,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2436328",
+    "bm-2436328",
     "beverages",
     "Sunich Orange Juice",
     "1 pcs",
@@ -15278,7 +15241,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2436336",
+    "bm-2436336",
     "pantry-grains",
     "Cerera Snappy Mix-O Chocolate Balls (12 pcs)",
     "12 pcs",
@@ -15287,7 +15250,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2436606",
+    "bm-2436606",
     "frozen-meats",
     "Shorsh Frozen Chicken Shawarma",
     "1 pcs",
@@ -15296,7 +15259,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Shawarma",
   ],
   [
-    "lezzoo-2436609",
+    "bm-2436609",
     "frozen-meats",
     "Gasi Shorsh Chicken Shawarma",
     "1 pcs",
@@ -15305,7 +15268,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Shawarma",
   ],
   [
-    "lezzoo-2436607",
+    "bm-2436607",
     "frozen-meats",
     "Shorsh Beef Shawarma",
     "1 pcs",
@@ -15314,7 +15277,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Beef Shawerma",
   ],
   [
-    "lezzoo-2437501",
+    "bm-2437501",
     "beverages",
     "Monster Pacific Punch Energy Drink",
     "1 pcs",
@@ -15323,7 +15286,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2438021",
+    "bm-2438021",
     "beverages",
     "Fire Ball Energy Drink",
     "1 pcs",
@@ -15332,7 +15295,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2438023",
+    "bm-2438023",
     "beverages",
     "Red Strong Energy Drink",
     "1 pcs",
@@ -15341,7 +15304,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2438024",
+    "bm-2438024",
     "beverages",
     "Red Strong Energy Drink Spain Edition",
     "1 pcs",
@@ -15350,7 +15313,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2437864",
+    "bm-2437864",
     "beverages",
     "Bjorg Organic Chocolate Soy Milk",
     "1 pcs",
@@ -15359,7 +15322,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soy Milk",
   ],
   [
-    "lezzoo-2437867",
+    "bm-2437867",
     "pantry-grains",
     "Sweet'n Low Low Calorie Sweetener 50 Sachets",
     "1 pcs",
@@ -15368,7 +15331,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2437869",
+    "bm-2437869",
     "chips-snacks",
     "Equia Cheese Flavor Oat Crackers",
     "1 pcs",
@@ -15377,7 +15340,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2437873",
+    "bm-2437873",
     "pantry-grains",
     "Sweet'n Low Sugar Free Chocolate Syrup",
     "1 pcs",
@@ -15386,7 +15349,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dessert Toppings & Syrups",
   ],
   [
-    "lezzoo-2438778",
+    "bm-2438778",
     "beverages",
     "7Up Mojito Flavored Carbonated Soft Drink",
     "1 pcs",
@@ -15395,7 +15358,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2438824",
+    "bm-2438824",
     "beverages",
     "7UP Mojito Lemon Mint Carbonated Drink",
     "1 pcs",
@@ -15404,7 +15367,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2439218",
+    "bm-2439218",
     "frozen-meats",
     "Akre Whole Frozen Chicken",
     "1 pcs",
@@ -15413,7 +15376,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2439219",
+    "bm-2439219",
     "frozen-meats",
     "Akre Whole Frozen Chicken1800g",
     "1 pcs",
@@ -15422,7 +15385,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2439228",
+    "bm-2439228",
     "frozen-meats",
     "Akre Frozen Whole Chicken 1300g",
     "1300 g",
@@ -15431,7 +15394,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2439223",
+    "bm-2439223",
     "pantry-grains",
     "Snickers Chocolate Cereal Balls (10 pcs)",
     "10 pcs",
@@ -15440,7 +15403,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2439224",
+    "bm-2439224",
     "pantry-grains",
     "Mars Chocolate Cereal Balls",
     "1 pcs",
@@ -15449,7 +15412,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2440208",
+    "bm-2440208",
     "household",
     "Dr. Beckmann Super Blanc Whitening Sachets",
     "1 pcs",
@@ -15458,7 +15421,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pods & Tabs",
   ],
   [
-    "lezzoo-2440259",
+    "bm-2440259",
     "baby-personal-care",
     "L'Oreal Elvive Fall Resist Anti-Hair Fall Serum with Aminexil 1.5%",
     "1 pcs",
@@ -15467,7 +15430,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2440808",
+    "bm-2440808",
     "beverages",
     "Fruitland Lemon Musk Willow Basil Seed Drink",
     "1 pcs",
@@ -15476,7 +15439,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basil Seed Drinks",
   ],
   [
-    "lezzoo-2440810",
+    "bm-2440810",
     "dairy-bakery",
     "Milkaş Half-Fat Fresh White Cheese",
     "1 pcs",
@@ -15485,7 +15448,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2441419",
+    "bm-2441419",
     "baby-personal-care",
     "Molfix Newborn Izotonik Baby Wipes",
     "1 pcs",
@@ -15494,7 +15457,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Wipes",
   ],
   [
-    "lezzoo-2441425",
+    "bm-2441425",
     "pantry-grains",
     "Nawras Dried Chickpeas",
     "1 pcs",
@@ -15503,7 +15466,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chickpeas",
   ],
   [
-    "lezzoo-2441520",
+    "bm-2441520",
     "snacks-sweets",
     "Oyoun Al-Ghazal Lollipop",
     "1 pcs",
@@ -15512,7 +15475,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2441629",
+    "bm-2441629",
     "chips-snacks",
     "Dana Dana Cheese Puffs Snack",
     "1 pcs",
@@ -15521,7 +15484,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2460962",
+    "bm-2460962",
     "chips-snacks",
     "Herr's Crunchy Cheestix Cheese Flavored Snacks",
     "1 pcs",
@@ -15530,7 +15493,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2460964",
+    "bm-2460964",
     "chips-snacks",
     "Herr's Buffalo Blue Cheese Flavored Cheese Curls",
     "1 pcs",
@@ -15539,7 +15502,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2441630",
+    "bm-2441630",
     "chips-snacks",
     "Dana Dana Ketchup Sticks",
     "1 pcs",
@@ -15548,7 +15511,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2441899",
+    "bm-2441899",
     "beverages",
     "Rani Float Mixed Berries Juice with Real Fruit Pieces",
     "1 pcs",
@@ -15557,7 +15520,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2441901",
+    "bm-2441901",
     "beverages",
     "Rani Apple Juice Drink",
     "1 pcs",
@@ -15566,7 +15529,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2442120",
+    "bm-2442120",
     "beverages",
     "Shireen Bottled Drinking Water for Kids 12 x 330ml",
     "330 ml",
@@ -15575,7 +15538,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2443747",
+    "bm-2443747",
     "dairy-bakery",
     "Bread House Sesame Kaak Stick",
     "1 pcs",
@@ -15584,7 +15547,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaak",
   ],
   [
-    "lezzoo-2445698",
+    "bm-2445698",
     "chocolate-bars",
     "Ulker Albeni Maxi Chocolate Coated Biscuit with Caramel",
     "1 pcs",
@@ -15593,7 +15556,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2445700",
+    "bm-2445700",
     "dairy-bakery",
     "Oreo Choco Coated Cake",
     "1 pcs",
@@ -15602,7 +15565,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2445770",
+    "bm-2445770",
     "baby-personal-care",
     "Nestle Guigoz Expert 1 Infant Formula 0-6 Months",
     "1 pcs",
@@ -15611,7 +15574,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "0 - 6 Months",
   ],
   [
-    "lezzoo-2445772",
+    "bm-2445772",
     "baby-personal-care",
     "Nestle Guigoz Expert 1 Starter Infant Formula 0-6 Months",
     "1 pcs",
@@ -15620,7 +15583,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "0 - 6 Months",
   ],
   [
-    "lezzoo-2445771",
+    "bm-2445771",
     "baby-personal-care",
     "Nestle Guigoz Expert 3 Growing Up Formula 1-3 Years",
     "1 pcs",
@@ -15629,7 +15592,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2445773",
+    "bm-2445773",
     "baby-personal-care",
     "Nestle Guigoz Expert 3 Growing Up Formula",
     "1 pcs",
@@ -15638,7 +15601,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2445779",
+    "bm-2445779",
     "baby-personal-care",
     "Nestle Guigoz Expert 2 Follow-up Formula 6-12 Months",
     "1 pcs",
@@ -15647,7 +15610,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "6 To 12 Months",
   ],
   [
-    "lezzoo-2446002",
+    "bm-2446002",
     "chocolate-bars",
     "Wafer Master Chocolate Cream Rolls",
     "1 pcs",
@@ -15656,7 +15619,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2447062",
+    "bm-2447062",
     "chocolate-bars",
     "Franzzi Butter Matcha Flavor Crispy Rolls",
     "1 pcs",
@@ -15665,7 +15628,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2446003",
+    "bm-2446003",
     "snacks-sweets",
     "Cizmeci Time Hayhay Cocoa Coated Biscuit with Cream",
     "1 pcs",
@@ -15674,7 +15637,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2446025",
+    "bm-2446025",
     "household",
     "Extra Bubble Coconut Dishwash Liquid",
     "1 pcs",
@@ -15683,7 +15646,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2446026",
+    "bm-2446026",
     "household",
     "Extra Bubble Dishwash Liquid Watermelon",
     "1 pcs",
@@ -15692,7 +15655,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2449632",
+    "bm-2449632",
     "household",
     "VIP Rose Dishwashing Detergent",
     "1 pcs",
@@ -15701,7 +15664,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2446648",
+    "bm-2446648",
     "pantry-grains",
     "Family Dried Black Lemon",
     "1 pcs",
@@ -15710,7 +15673,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2446649",
+    "bm-2446649",
     "snacks-sweets",
     "Family Dried Yellow Lemon",
     "1 pcs",
@@ -15719,7 +15682,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2446664",
+    "bm-2446664",
     "frozen-meats",
     "Zhin Afarin Sangaw French Fries",
     "1 pcs",
@@ -15728,7 +15691,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Potatoes",
   ],
   [
-    "lezzoo-2446704",
+    "bm-2446704",
     "household",
     "Packland Garbage Bags 120 x 90 cm",
     "90 cm",
@@ -15737,7 +15700,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2446708",
+    "bm-2446708",
     "household",
     "Packlo Garbage Bags 75x95cm - 50 Pcs",
     "50 pcs",
@@ -15746,7 +15709,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2446709",
+    "bm-2446709",
     "household",
     "Packland Garbage Bags 70 x 90 cm",
     "90 cm",
@@ -15755,7 +15718,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2450311",
+    "bm-2450311",
     "household",
     "Jumbo Size Black Trash Bags 80x110 cm",
     "1 pcs",
@@ -15764,7 +15727,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2447262",
+    "bm-2447262",
     "beverages",
     "Dr Pepper Carbonated Soft Drink",
     "1 pcs",
@@ -15773,7 +15736,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2460965",
+    "bm-2460965",
     "beverages",
     "Warheads Sour Green Apple Soda",
     "1 pcs",
@@ -15782,7 +15745,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2460981",
+    "bm-2460981",
     "beverages",
     "Warheads Sour Blue Raspberry Soda",
     "1 pcs",
@@ -15791,7 +15754,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2448014",
+    "bm-2448014",
     "household",
     "Bright Washing Bleach 4x Concentrated",
     "1 pcs",
@@ -15800,7 +15763,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2449641",
+    "bm-2449641",
     "beverages",
     "Monster Energy Punch MIXXD",
     "1 pcs",
@@ -15809,7 +15772,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2450194",
+    "bm-2450194",
     "frozen-meats",
     "Hana Chicken Luncheon Meat with Green Olives",
     "1 pcs",
@@ -15818,7 +15781,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Luncheon",
   ],
   [
-    "lezzoo-2452290",
+    "bm-2452290",
     "beverages",
     "Nestle Nesquik Strawberry Flavored Milk",
     "1 pcs",
@@ -15827,7 +15790,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2452295",
+    "bm-2452295",
     "dairy-bakery",
     "Luppo Chocolate Soufflé Cake",
     "1 pcs",
@@ -15836,7 +15799,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Souffle",
   ],
   [
-    "lezzoo-2460972",
+    "bm-2460972",
     "pantry-grains",
     "Badia Rosemary",
     "1 pcs",
@@ -15845,7 +15808,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2460974",
+    "bm-2460974",
     "pantry-grains",
     "Badia Basil Leaves",
     "1 pcs",
@@ -15854,7 +15817,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2460976",
+    "bm-2460976",
     "pantry-grains",
     "Badia Bay Leaves",
     "1 pcs",
@@ -15863,7 +15826,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2460975",
+    "bm-2460975",
     "pantry-grains",
     "Badia Complete Seasoning",
     "1 pcs",
@@ -15872,7 +15835,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spice Mixes",
   ],
   [
-    "lezzoo-2460979",
+    "bm-2460979",
     "pantry-grains",
     "Badia Cayenne Pepper",
     "1 pcs",
@@ -15881,7 +15844,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2460986",
+    "bm-2460986",
     "pantry-grains",
     "Herr's Creamy French Onion Dip",
     "1 pcs",
@@ -15890,7 +15853,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hummus",
   ],
   [
-    "lezzoo-2461438",
+    "bm-2461438",
     "household",
     "Murad Plastic Suit Hanger - Brown",
     "1 pcs",
@@ -15899,7 +15862,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Clothes Hangers",
   ],
   [
-    "lezzoo-2461447",
+    "bm-2461447",
     "baby-personal-care",
     "Oud Luxury Collection Oud & Vanilla Hand Wash",
     "1 pcs",
@@ -15908,7 +15871,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2462887",
+    "bm-2462887",
     "baby-personal-care",
     "Arix Antibacterial Hand Wash X-TRA Protection",
     "1 pcs",
@@ -15917,7 +15880,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2471179",
+    "bm-2471179",
     "baby-personal-care",
     "Wonderful Foaming Hand Wash Aloe Vera",
     "1 pcs",
@@ -15926,7 +15889,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2471181",
+    "bm-2471181",
     "baby-personal-care",
     "Wonderful Foaming Hand Wash Secret Joy",
     "1 pcs",
@@ -15935,7 +15898,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2462784",
+    "bm-2462784",
     "household",
     "Arix WC Rim Block Lemon 2x50g",
     "1 pcs",
@@ -15944,7 +15907,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2462789",
+    "bm-2462789",
     "household",
     "Arix WC Rim Block Magnolia 2+1 Free",
     "1 pcs",
@@ -15953,7 +15916,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2462790",
+    "bm-2462790",
     "household",
     "Arix WC Rim Block Pine 3-Pack",
     "1 pcs",
@@ -15962,7 +15925,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2462877",
+    "bm-2462877",
     "household",
     "Arix Extra Power Mint Dishwashing Liquid",
     "1 pcs",
@@ -15971,7 +15934,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2471188",
+    "bm-2471188",
     "household",
     "Shoya Dishwashing Liquid Orange Scent",
     "1 pcs",
@@ -15980,7 +15943,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2475837",
+    "bm-2475837",
     "household",
     "Fairy Plus Lemon Dishwashing Liquid",
     "1 pcs",
@@ -15989,7 +15952,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2462881",
+    "bm-2462881",
     "household",
     "Arix Glass Cleaner Spray",
     "1 pcs",
@@ -15998,7 +15961,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2462882",
+    "bm-2462882",
     "household",
     "Arix Glass Cleaner",
     "1 pcs",
@@ -16007,7 +15970,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2473127",
+    "bm-2473127",
     "household",
     "Orax Glass Cleaner Spray (12 pcs)",
     "12 pcs",
@@ -16016,7 +15979,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glass Cleaners",
   ],
   [
-    "lezzoo-2462928",
+    "bm-2462928",
     "snacks-sweets",
     "Sharen Processed Cornelian Cherry",
     "1 pcs",
@@ -16025,7 +15988,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Leather",
   ],
   [
-    "lezzoo-2463252",
+    "bm-2463252",
     "dairy-bakery",
     "Yörsan Full Fat White Cheese",
     "1 pcs",
@@ -16034,7 +15997,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2463289",
+    "bm-2463289",
     "beverages",
     "Pling Energy Drink Pomegranate Candy",
     "1 pcs",
@@ -16043,7 +16006,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2463290",
+    "bm-2463290",
     "beverages",
     "Pling Energy Drink Honey Melon Zero Sugar",
     "1 pcs",
@@ -16052,7 +16015,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2463291",
+    "bm-2463291",
     "beverages",
     "Pling Energy Drink Bubble Gum Zero Sugar",
     "1 pcs",
@@ -16061,7 +16024,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2463573",
+    "bm-2463573",
     "chips-snacks",
     "Aris Lemon Flavored Chips (24 pcs)",
     "24 pcs",
@@ -16070,7 +16033,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2463666",
+    "bm-2463666",
     "beverages",
     "Capri-Sun Safari Fruits Juice Drink",
     "1 pcs",
@@ -16079,7 +16042,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2463702",
+    "bm-2463702",
     "beverages",
     "Capri-Sun Mystic Dragon Fruit Juice Drink",
     "1 pcs",
@@ -16088,7 +16051,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2470066",
+    "bm-2470066",
     "chips-snacks",
     "Castania Pistachios",
     "1 pcs",
@@ -16097,7 +16060,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pistachios",
   ],
   [
-    "lezzoo-2470935",
+    "bm-2470935",
     "pantry-grains",
     "Zer Thin Elbow Macaroni",
     "1 pcs",
@@ -16106,7 +16069,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2475695",
+    "bm-2475695",
     "pantry-grains",
     "Barakat Al-Sanabel Pipe Rigate Pasta",
     "1 pcs",
@@ -16115,7 +16078,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2475821",
+    "bm-2475821",
     "pantry-grains",
     "Barakat Al Sanabel Chiffari Lisci Macaroni",
     "1 pcs",
@@ -16124,7 +16087,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2471162",
+    "bm-2471162",
     "snacks-sweets",
     "Eti Petit Beurre Banana Cream Cocoa Biscuits",
     "1 pcs",
@@ -16133,7 +16096,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2471184",
+    "bm-2471184",
     "household",
     "Al-Wazir Concentrated Multi-Purpose Cleaner Rose Scent",
     "1 pcs",
@@ -16142,7 +16105,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2474166",
+    "bm-2474166",
     "beverages",
     "Pepsi Zero Sugar 30x 250ml",
     "250 ml",
@@ -16151,7 +16114,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2474389",
+    "bm-2474389",
     "beverages",
     "Pepsi Zero Sugar 30 x 185ml",
     "185 ml",
@@ -16160,7 +16123,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2474413",
+    "bm-2474413",
     "beverages",
     "Pepsi Zero Sugar 24 x 330ml",
     "330 ml",
@@ -16169,7 +16132,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2474449",
+    "bm-2474449",
     "beverages",
     "7UP Lemon 300ml x 12",
     "300 ml",
@@ -16178,7 +16141,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2474458",
+    "bm-2474458",
     "beverages",
     "Pepsi Carbonated Soft Drink ( 750ml x 6)",
     "750 ml",
@@ -16187,7 +16150,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2474207",
+    "bm-2474207",
     "pet-supplies",
     "Royal Canin Mini Adult Wet Dog Food Gravy",
     "1 pcs",
@@ -16196,7 +16159,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wet Dog Food",
   ],
   [
-    "lezzoo-2474208",
+    "bm-2474208",
     "pet-supplies",
     "Royal Canin Adult Pomeranian Wet Dog Food",
     "1 pcs",
@@ -16205,7 +16168,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wet Dog Food",
   ],
   [
-    "lezzoo-2474833",
+    "bm-2474833",
     "snacks-sweets",
     "Candy Parade Holland Coloured Peppermint Tablets",
     "1 pcs",
@@ -16214,7 +16177,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breath Mints",
   ],
   [
-    "lezzoo-2475220",
+    "bm-2475220",
     "chips-snacks",
     "Halabi Kernels Mix",
     "1 pcs",
@@ -16223,7 +16186,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2475221",
+    "bm-2475221",
     "chips-snacks",
     "Halabi Traditionally Roasted Pumpkin Seeds",
     "1 pcs",
@@ -16232,7 +16195,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pumpkin Seeds",
   ],
   [
-    "lezzoo-2475299",
+    "bm-2475299",
     "pet-supplies",
     "Mio Cat Food with Beef Chunks in Gravy",
     "1 pcs",
@@ -16241,7 +16204,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2475300",
+    "bm-2475300",
     "pet-supplies",
     "Chuck Adult Cat Food Lamb Chunks in Gravy",
     "1 pcs",
@@ -16250,7 +16213,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2475304",
+    "bm-2475304",
     "pet-supplies",
     "Chuck Cat Food with Beef",
     "1 pcs",
@@ -16259,7 +16222,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2475308",
+    "bm-2475308",
     "pet-supplies",
     "Chuck Premium Quality Cat Food with Fish",
     "1 pcs",
@@ -16268,7 +16231,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2475309",
+    "bm-2475309",
     "pet-supplies",
     "Beak's Food Deluxe Complete Food for Canaries",
     "1 pcs",
@@ -16277,7 +16240,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bird & Rodent Food",
   ],
   [
-    "lezzoo-2475683",
+    "bm-2475683",
     "household",
     "Bingo Akilli Kapsül Pro Max Dishwasher Tablets 20 Pieces",
     "20 pcs",
@@ -16286,7 +16249,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2475684",
+    "bm-2475684",
     "baby-personal-care",
     "Molfix Baby Diapers Size 1 Newborn 2-5kg 72 Diapers",
     "1 pcs",
@@ -16295,7 +16258,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "New Born",
   ],
   [
-    "lezzoo-2475689",
+    "bm-2475689",
     "pantry-grains",
     "Karam White Vinegar",
     "1 pcs",
@@ -16304,7 +16267,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2475693",
+    "bm-2475693",
     "beverages",
     "Nada Shaneeneh Plain Laban Drink",
     "1 pcs",
@@ -16313,7 +16276,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ayran",
   ],
   [
-    "lezzoo-2475697",
+    "bm-2475697",
     "household",
     "Paşabahçe Alanya Glass Set - 6 Pieces",
     "6 pcs",
@@ -16322,7 +16285,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glassware",
   ],
   [
-    "lezzoo-2475719",
+    "bm-2475719",
     "beverages",
     "Nada Banana Flavored Milk",
     "1 pcs",
@@ -16331,7 +16294,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2475819",
+    "bm-2475819",
     "pantry-grains",
     "Karam Canned Hummus",
     "1 pcs",
@@ -16340,7 +16303,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hummus",
   ],
   [
-    "lezzoo-2475838",
+    "bm-2475838",
     "household",
     "Yumoş Extra Lilyum Fabric Softener",
     "1 pcs",
@@ -16349,7 +16312,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2475839",
+    "bm-2475839",
     "household",
     "Dasty Classic Degreaser Lemon Spray",
     "1 pcs",
@@ -16358,7 +16321,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kitchen Cleaners",
   ],
   [
-    "lezzoo-2476498",
+    "bm-2476498",
     "frozen-meats",
     "Pinar Mix Pizza",
     "1 pcs",
@@ -16367,7 +16330,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Pizza",
   ],
   [
-    "lezzoo-2476525",
+    "bm-2476525",
     "pantry-grains",
     "Family Sumac Seeds",
     "1 pcs",
@@ -16376,7 +16339,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2476557",
+    "bm-2476557",
     "pantry-grains",
     "Americana Honey BBQ Sauce",
     "1 pcs",
@@ -16385,7 +16348,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "BBQ Sauce",
   ],
   [
-    "lezzoo-2476558",
+    "bm-2476558",
     "pantry-grains",
     "Americana Original BBQ Sauce",
     "1 pcs",
@@ -16394,7 +16357,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "BBQ Sauce",
   ],
   [
-    "lezzoo-2476563",
+    "bm-2476563",
     "baby-personal-care",
     "Americana Rusks Black Seed & Fennel",
     "1 pcs",
@@ -16403,7 +16366,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Rusk",
   ],
   [
-    "lezzoo-2476564",
+    "bm-2476564",
     "baby-personal-care",
     "Americana Diet Rusk With Grains",
     "1 pcs",
@@ -16412,7 +16375,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Rusk",
   ],
   [
-    "lezzoo-2476569",
+    "bm-2476569",
     "chocolate-bars",
     "Luay Milk Chocolate with Nuts Gift Bag",
     "1 pcs",
@@ -16421,7 +16384,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2476580",
+    "bm-2476580",
     "chocolate-bars",
     "Americana Premium Choco Cookies Double Chocolate Chips",
     "1 pcs",
@@ -16430,7 +16393,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2476587",
+    "bm-2476587",
     "dairy-bakery",
     "Gulluoglu Swiss Roll Cake",
     "1 pcs",
@@ -16439,7 +16402,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2476588",
+    "bm-2476588",
     "dairy-bakery",
     "Americana Chocolate Swiss Roll",
     "1 pcs",
@@ -16448,7 +16411,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2476596",
+    "bm-2476596",
     "dairy-bakery",
     "Americana Chocolate Rolls",
     "1 pcs",
@@ -16457,7 +16420,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2476590",
+    "bm-2476590",
     "beverages",
     "Shania Pomegranate Juice",
     "1 pcs",
@@ -16466,7 +16429,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2479507",
+    "bm-2479507",
     "beverages",
     "Aspi Rash Pomegranate Drink",
     "1 pcs",
@@ -16475,7 +16438,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2476591",
+    "bm-2476591",
     "beverages",
     "Santé Orange Juice",
     "1 pcs",
@@ -16484,7 +16447,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2479506",
+    "bm-2479506",
     "beverages",
     "Aspi Rash Orange Drink",
     "1 pcs",
@@ -16493,7 +16456,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2481558",
+    "bm-2481558",
     "beverages",
     "Vita Orange Juice",
     "1 pcs",
@@ -16502,7 +16465,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2476593",
+    "bm-2476593",
     "dairy-bakery",
     "Americana Super Rolls Vanilla",
     "1 pcs",
@@ -16511,7 +16474,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2479498",
+    "bm-2479498",
     "dairy-bakery",
     "Aspi Rash Orange & Banana Swiss Roll",
     "1 pcs",
@@ -16520,7 +16483,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2479499",
+    "bm-2479499",
     "dairy-bakery",
     "Aspi Rash Pistachio Swiss Roll",
     "1 pcs",
@@ -16529,7 +16492,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2477183",
+    "bm-2477183",
     "household",
     "Bright Oxygen Washing Powder",
     "1 pcs",
@@ -16538,7 +16501,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2477188",
+    "bm-2477188",
     "snacks-sweets",
     "Gullón Gluten-Free Maria Biscuits",
     "1 pcs",
@@ -16547,7 +16510,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Gluten Free Biscuits",
   ],
   [
-    "lezzoo-2477192",
+    "bm-2477192",
     "beverages",
     "Red Bull Energy Drink Glass Bottle",
     "1 pcs",
@@ -16556,7 +16519,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479512",
+    "bm-2479512",
     "beverages",
     "Netos Bubble Gum Energy Drink",
     "1 pcs",
@@ -16565,7 +16528,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479513",
+    "bm-2479513",
     "beverages",
     "Aspio Rash Cotton Candy Energy Drink",
     "1 pcs",
@@ -16574,7 +16537,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479514",
+    "bm-2479514",
     "beverages",
     "Aspi Rash Strawberry Energy Drink",
     "1 pcs",
@@ -16583,7 +16546,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479515",
+    "bm-2479515",
     "beverages",
     "Aspi Rash Energy Drink",
     "1 pcs",
@@ -16592,7 +16555,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479516",
+    "bm-2479516",
     "beverages",
     "Aspi Rash Cherry Lollipop Energy Drink",
     "1 pcs",
@@ -16601,7 +16564,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479519",
+    "bm-2479519",
     "beverages",
     "Aspi Rash Guava Energy Drink",
     "1 pcs",
@@ -16610,7 +16573,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479520",
+    "bm-2479520",
     "beverages",
     "Aspi Rash Pomegranate Energy Drink",
     "1 pcs",
@@ -16619,7 +16582,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479521",
+    "bm-2479521",
     "beverages",
     "Netos Classic Energy Drink",
     "1 pcs",
@@ -16628,7 +16591,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479522",
+    "bm-2479522",
     "beverages",
     "Netos Cherry Energy Drink",
     "1 pcs",
@@ -16637,7 +16600,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479523",
+    "bm-2479523",
     "beverages",
     "Netos Blue Berry Energy Drink",
     "1 pcs",
@@ -16646,7 +16609,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479524",
+    "bm-2479524",
     "beverages",
     "Netos Strawberry Energy Drink",
     "1 pcs",
@@ -16655,7 +16618,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2479526",
+    "bm-2479526",
     "beverages",
     "Netos Mojito Energy Drink",
     "1 pcs",
@@ -16664,7 +16627,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2477193",
+    "bm-2477193",
     "frozen-meats",
     "El Leziz Frozen Chicken Breast Boneless Skinless",
     "1 pcs",
@@ -16673,7 +16636,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Breast",
   ],
   [
-    "lezzoo-2477983",
+    "bm-2477983",
     "pantry-grains",
     "Zeena Alrabee Dark Chocolate Compound",
     "1 pcs",
@@ -16682,7 +16645,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cooking Chocolate",
   ],
   [
-    "lezzoo-2478104",
+    "bm-2478104",
     "pantry-grains",
     "Shiyat Pickled Pepper",
     "1 pcs",
@@ -16691,7 +16654,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2478106",
+    "bm-2478106",
     "household",
     "Paydar Double Zipper Bag 20x25cm",
     "1 pcs",
@@ -16700,7 +16663,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Aluminum Foil",
   ],
   [
-    "lezzoo-2478116",
+    "bm-2478116",
     "chips-snacks",
     "Loura Rafsanjan Roasted & Salted Pistachios",
     "1 pcs",
@@ -16709,7 +16672,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pistachios",
   ],
   [
-    "lezzoo-2478119",
+    "bm-2478119",
     "snacks-sweets",
     "Rama Crème Pop Strawberry Milky Lollipops",
     "1 pcs",
@@ -16718,7 +16681,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2478120",
+    "bm-2478120",
     "snacks-sweets",
     "Rama Yogurt Assorted Flavoured Lollipop",
     "1 pcs",
@@ -16727,7 +16690,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2479484",
+    "bm-2479484",
     "beverages",
     "Aspi Rash Lemon Malt Beverage",
     "1 pcs",
@@ -16736,7 +16699,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479485",
+    "bm-2479485",
     "beverages",
     "Aspi Rash Pomegranate Malt Beverage",
     "1 pcs",
@@ -16745,7 +16708,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479486",
+    "bm-2479486",
     "beverages",
     "Aspi Rash Pineapple Malt Beverage",
     "1 pcs",
@@ -16754,7 +16717,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479487",
+    "bm-2479487",
     "beverages",
     "Aspi Rash Green Apple Malt Beverage",
     "1 pcs",
@@ -16763,7 +16726,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479488",
+    "bm-2479488",
     "beverages",
     "Aspi Rash Classic Malt Beverage",
     "1 pcs",
@@ -16772,7 +16735,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479489",
+    "bm-2479489",
     "beverages",
     "Aspi Rash Strawberry Malt Beverage",
     "1 pcs",
@@ -16781,7 +16744,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479491",
+    "bm-2479491",
     "beverages",
     "Aspi Rash Cotton Candy Malt Beverage",
     "1 pcs",
@@ -16790,7 +16753,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2479492",
+    "bm-2479492",
     "beverages",
     "Aspio Rash Strawberry Soft Drink",
     "1 pcs",
@@ -16799,7 +16762,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2479497",
+    "bm-2479497",
     "dairy-bakery",
     "Netos Hazelnut Chocolate Croissant",
     "1 pcs",
@@ -16808,7 +16771,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Croissant & Puffs",
   ],
   [
-    "lezzoo-2479510",
+    "bm-2479510",
     "beverages",
     "Aspi Rash Apple Drink (12 pcs)",
     "12 pcs",
@@ -16817,7 +16780,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2479511",
+    "bm-2479511",
     "beverages",
     "Aspi Rash Orange & Carrot Drink (12 pcs)",
     "12 pcs",
@@ -16826,7 +16789,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2481557",
+    "bm-2481557",
     "beverages",
     "Vita Banana & Strawberry Juice",
     "1 pcs",
@@ -16835,7 +16798,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2480088",
+    "bm-2480088",
     "frozen-meats",
     "Senpilic Frozen Whole Chicken",
     "1 pcs",
@@ -16844,7 +16807,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2481054",
+    "bm-2481054",
     "frozen-meats",
     "Alrahma Kubbah Mosul Filled with Beef Meat, Raisins and Almonds",
     "1 pcs",
@@ -16853,7 +16816,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Kubba",
   ],
   [
-    "lezzoo-2481246",
+    "bm-2481246",
     "pantry-grains",
     "Arilac Instant Breakfast Infant Cereal with Milk Wheat Semolina & Honey",
     "1 pcs",
@@ -16862,7 +16825,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cereal",
   ],
   [
-    "lezzoo-2481274",
+    "bm-2481274",
     "chips-snacks",
     "Mixed Nuts and Seeds 1kg",
     "1 kg",
@@ -16871,7 +16834,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2481535",
+    "bm-2481535",
     "pantry-grains",
     "Yum Yum Beef Flavour Instant Noodles Cup",
     "1 pcs",
@@ -16880,7 +16843,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2481536",
+    "bm-2481536",
     "pantry-grains",
     "Yum Yum Duck Flavour Instant Noodles Cup",
     "1 pcs",
@@ -16889,7 +16852,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2481537",
+    "bm-2481537",
     "pantry-grains",
     "Yum Yum Chicken Flavour Instant Noodles Cup",
     "1 pcs",
@@ -16898,7 +16861,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cup Noodles",
   ],
   [
-    "lezzoo-2481540",
+    "bm-2481540",
     "pet-supplies",
     "Chuck Premium Quality Cat Food with Chicken in Gravy",
     "1 pcs",
@@ -16907,7 +16870,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cat Wet Food",
   ],
   [
-    "lezzoo-2481542",
+    "bm-2481542",
     "pantry-grains",
     "Al-Badawi Premium Rose Water",
     "1 pcs",
@@ -16916,7 +16879,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavoring Extracts",
   ],
   [
-    "lezzoo-2481563",
+    "bm-2481563",
     "baby-personal-care",
     "Vita Baby Homogenized Apple Puree (4+ Months)",
     "1 pcs",
@@ -16925,7 +16888,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2481564",
+    "bm-2481564",
     "baby-personal-care",
     "Vita Baby Peach Puree (6+ Months)",
     "1 pcs",
@@ -16934,7 +16897,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2481565",
+    "bm-2481565",
     "baby-personal-care",
     "Vita Baby Carrot, Apple & Pumpkin Puree (6+ Months)",
     "1 pcs",
@@ -16943,7 +16906,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2481567",
+    "bm-2481567",
     "baby-personal-care",
     "Vita Baby Carrot & Apple Puree (6+ Months)",
     "1 pcs",
@@ -16952,7 +16915,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Puréed",
   ],
   [
-    "lezzoo-2481580",
+    "bm-2481580",
     "household",
     "Falon Anti-Bacterial Garbage Bags 150L",
     "150 L",
@@ -16961,7 +16924,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2481581",
+    "bm-2481581",
     "household",
     "Falon Anti-Bacterial Oxo-Biodegradable Garbage Bags 170L",
     "170 L",
@@ -16970,7 +16933,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2481582",
+    "bm-2481582",
     "household",
     "Falon Anti-Bacterial Garbage Bags 240L",
     "240 L",
@@ -16979,7 +16942,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2481583",
+    "bm-2481583",
     "household",
     "Falon Anti-Bacterial Oxo-Biodegradable Garbage Bags 120L (70x110 cm)",
     "120 L",
@@ -16988,7 +16951,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2481586",
+    "bm-2481586",
     "pantry-grains",
     "Diamond Caesar Dressing",
     "1 pcs",
@@ -16997,7 +16960,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Caesar Dressing",
   ],
   [
-    "lezzoo-2481741",
+    "bm-2481741",
     "household",
     "Wei Jiong Fresh Power Active Toilet Cleaner Pine",
     "1 pcs",
@@ -17006,7 +16969,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2481742",
+    "bm-2481742",
     "household",
     "Di Ling Blue Clean Toilet Tablets",
     "1 pcs",
@@ -17015,7 +16978,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2481828",
+    "bm-2481828",
     "pantry-grains",
     "Rummo Rigatoni No. 50 Pasta",
     "1 pcs",
@@ -17024,7 +16987,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2481829",
+    "bm-2481829",
     "household",
     "Persil Color Laundry Liquid Renew",
     "1 pcs",
@@ -17033,7 +16996,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2481830",
+    "bm-2481830",
     "household",
     "Persil Sport Laundry Liquid Renew",
     "1 pcs",
@@ -17042,7 +17005,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2481831",
+    "bm-2481831",
     "household",
     "Pril Ultra Power Original Dishwashing Liquid",
     "1 pcs",
@@ -17051,7 +17014,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2482233",
+    "bm-2482233",
     "baby-personal-care",
     "Berry Liquid Hand Wash Rose",
     "1 pcs",
@@ -17060,7 +17023,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2482234",
+    "bm-2482234",
     "baby-personal-care",
     "Berry Orange Hand Washing Liquid",
     "1 pcs",
@@ -17069,7 +17032,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2482550",
+    "bm-2482550",
     "snacks-sweets",
     "Dried Apricots (Qaisi)",
     "1 pcs",
@@ -17078,7 +17041,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2483053",
+    "bm-2483053",
     "baby-personal-care",
     "Max Lady Rice Anti-Wrinkle Cream",
     "1 pcs",
@@ -17087,7 +17050,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Face Creams",
   ],
   [
-    "lezzoo-2483065",
+    "bm-2483065",
     "household",
     "Ariel 3in1 Pods Plant-Based Freshness with Citronella",
     "1 pcs",
@@ -17096,7 +17059,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pods & Tabs",
   ],
   [
-    "lezzoo-2483066",
+    "bm-2483066",
     "household",
     "Ariel 4in1 Pods Extra Color Protection",
     "1 pcs",
@@ -17105,7 +17068,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pods & Tabs",
   ],
   [
-    "lezzoo-2484418",
+    "bm-2484418",
     "beverages",
     "Snickers Peanut, Caramel & Chocolate Flavoured Milk Drink 350ml",
     "350 ml",
@@ -17114,7 +17077,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2484419",
+    "bm-2484419",
     "beverages",
     "Maltesers Chocolate Milk Drink No Added Sugar",
     "1 pcs",
@@ -17123,7 +17086,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2484421",
+    "bm-2484421",
     "beverages",
     "Twix Chocolate Milk Drink",
     "1 pcs",
@@ -17132,7 +17095,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2484423",
+    "bm-2484423",
     "beverages",
     "Mars Caramel Flavoured Milk Drink",
     "1 pcs",
@@ -17141,7 +17104,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2485042",
+    "bm-2485042",
     "dairy-bakery",
     "Reef Iraq Whole Wheat with Bran Toast",
     "1 pcs",
@@ -17150,7 +17113,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brown",
   ],
   [
-    "lezzoo-2485325",
+    "bm-2485325",
     "baby-personal-care",
     "S-26 Gold Stage 3 Milk Formula for Toddlers 1-3 Years",
     "1 pcs",
@@ -17159,7 +17122,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2504854",
+    "bm-2504854",
     "baby-personal-care",
     "Nestle Nido Little Kids 1+ Growing Up Milk Formula 1-3 Years 900g",
     "900 g",
@@ -17168,7 +17131,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "1 -3 Years",
   ],
   [
-    "lezzoo-2485585",
+    "bm-2485585",
     "beverages",
     "Dilop Natural Spring Water Cups 60 x 200ml",
     "200 ml",
@@ -17177,7 +17140,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2485586",
+    "bm-2485586",
     "beverages",
     "Dilop Natural Spring Water 17L",
     "17 L",
@@ -17186,7 +17149,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2485588",
+    "bm-2485588",
     "beverages",
     "Dilop Natural Spring Water 330ml x 12",
     "330 ml",
@@ -17195,7 +17158,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2485620",
+    "bm-2485620",
     "beverages",
     "Dilop Natural Spring Water 1.5L (Pack of 6)",
     "1.5 L",
@@ -17204,7 +17167,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2485621",
+    "bm-2485621",
     "beverages",
     "Dilop Natural Spring Water 12 x 500ml",
     "500 ml",
@@ -17213,7 +17176,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2485664",
+    "bm-2485664",
     "snacks-sweets",
     "Ruya Sweet Qamar Al-Din Platter",
     "1 pcs",
@@ -17222,7 +17185,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Leather",
   ],
   [
-    "lezzoo-2494868",
+    "bm-2494868",
     "pantry-grains",
     "Nawras Chicken Bouillon Powder",
     "1 pcs",
@@ -17231,7 +17194,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2494869",
+    "bm-2494869",
     "pantry-grains",
     "Nawras Vanilin With Sugar",
     "1 pcs",
@@ -17240,7 +17203,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2495842",
+    "bm-2495842",
     "pantry-grains",
     "Takalpha Baking Powder",
     "1 pcs",
@@ -17249,7 +17212,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2495860",
+    "bm-2495860",
     "pantry-grains",
     "Takalpha Vanillin with Sugar",
     "1 pcs",
@@ -17258,7 +17221,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2494935",
+    "bm-2494935",
     "chips-snacks",
     "Dana Dana Peanut Puffs",
     "1 pcs",
@@ -17267,7 +17230,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2494936",
+    "bm-2494936",
     "chips-snacks",
     "Dana Dana Sweet Corn Puffs",
     "1 pcs",
@@ -17276,7 +17239,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2495845",
+    "bm-2495845",
     "chips-snacks",
     "Tak Desiccated Coconut",
     "1 pcs",
@@ -17285,7 +17248,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coconut & Nuts",
   ],
   [
-    "lezzoo-2495847",
+    "bm-2495847",
     "pantry-grains",
     "Tak Nok Chickpeas",
     "1 pcs",
@@ -17294,7 +17257,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chickpeas",
   ],
   [
-    "lezzoo-2495854",
+    "bm-2495854",
     "pantry-grains",
     "Tak Sumac",
     "1 pcs",
@@ -17303,7 +17266,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2496614",
+    "bm-2496614",
     "pantry-grains",
     "Twix Chocolate Cereal",
     "1 pcs",
@@ -17312,7 +17275,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2504855",
+    "bm-2504855",
     "baby-personal-care",
     "Nestle Nido Little Kids 3+ Growing Up Milk Powder",
     "1 pcs",
@@ -17321,7 +17284,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Above 3 Years",
   ],
   [
-    "lezzoo-2504856",
+    "bm-2504856",
     "baby-personal-care",
     "Nestle Nido Little Kids 3+ Growing Up Milk Powder-1800g",
     "1800 g",
@@ -17330,7 +17293,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Above 3 Years",
   ],
   [
-    "lezzoo-2504862",
+    "bm-2504862",
     "pantry-grains",
     "Maggi Spring Season Soup",
     "1 pcs",
@@ -17339,7 +17302,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2504865",
+    "bm-2504865",
     "pantry-grains",
     "Maggi Cream of Chicken Soup",
     "1 pcs",
@@ -17348,7 +17311,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2504891",
+    "bm-2504891",
     "pantry-grains",
     "Maggi Cream of Mushroom Soup",
     "1 pcs",
@@ -17357,7 +17320,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Instant Soup",
   ],
   [
-    "lezzoo-2504879",
+    "bm-2504879",
     "chips-snacks",
     "Cerezos Ultra Hot Spice Giant Ring Snacks",
     "1 pcs",
@@ -17366,7 +17329,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2505577",
+    "bm-2505577",
     "dairy-bakery",
     "Marina Salted Butter",
     "1 pcs",
@@ -17375,7 +17338,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Salted",
   ],
   [
-    "lezzoo-2506272",
+    "bm-2506272",
     "frozen-meats",
     "Solaf Frozen Chicken Wings",
     "1 pcs",
@@ -17384,7 +17347,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Poultry Parts",
   ],
   [
-    "lezzoo-2506929",
+    "bm-2506929",
     "frozen-meats",
     "Sadia Frozen Chicken Griller",
     "1 pcs",
@@ -17393,7 +17356,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2507203",
+    "bm-2507203",
     "beverages",
     "Amigo Apple and Pomegranate Juice Drink",
     "1 pcs",
@@ -17402,7 +17365,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2512530",
+    "bm-2512530",
     "beverages",
     "AriZona Watermelon Fruit Juice Cocktail",
     "1 pcs",
@@ -17411,7 +17374,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2512531",
+    "bm-2512531",
     "beverages",
     "AriZona All Natural Fruit Punch Fruit Juice Cocktail",
     "1 pcs",
@@ -17420,7 +17383,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2507204",
+    "bm-2507204",
     "snacks-sweets",
     "Bebeto Pink & White Marshmallow",
     "1 pcs",
@@ -17429,7 +17392,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2507206",
+    "bm-2507206",
     "snacks-sweets",
     "Relax Fresh Vanilla & Mint Sugarfree Chewing Gum",
     "1 pcs",
@@ -17438,7 +17401,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2507207",
+    "bm-2507207",
     "snacks-sweets",
     "Relax White Peppermint Sugarfree Chewing Gum",
     "1 pcs",
@@ -17447,7 +17410,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2507208",
+    "bm-2507208",
     "snacks-sweets",
     "Relax White Strawberry Sugar-Free Chewing Gum",
     "1 pcs",
@@ -17456,7 +17419,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2507257",
+    "bm-2507257",
     "chocolate-bars",
     "Milka Sensations Cookies with Alpine Milk Chocolate",
     "1 pcs",
@@ -17465,7 +17428,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2507506",
+    "bm-2507506",
     "pantry-grains",
     "Royal Natural Honey Squeeze Bottle",
     "1 pcs",
@@ -17474,7 +17437,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2507509",
+    "bm-2507509",
     "pantry-grains",
     "Royal Natural Honey",
     "1 pcs",
@@ -17483,7 +17446,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2507511",
+    "bm-2507511",
     "beverages",
     "Aseeri Orange Juice",
     "1 pcs",
@@ -17492,7 +17455,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2507512",
+    "bm-2507512",
     "beverages",
     "Forest Lemon Flavored Malt Beverage",
     "1 pcs",
@@ -17501,7 +17464,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2507814",
+    "bm-2507814",
     "beverages",
     "Mirinda Orange Carbonated Soft Drink 30 x 250ml",
     "250 ml",
@@ -17510,7 +17473,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2509744",
+    "bm-2509744",
     "beverages",
     "Pepsi Max Mango Flavour No Sugar Can",
     "1 pcs",
@@ -17519,7 +17482,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2514400",
+    "bm-2514400",
     "beverages",
     "Mirinda Orange Carbonated Soft Drink Multipack (12 x 750ml)",
     "750 ml",
@@ -17528,7 +17491,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2515307",
+    "bm-2515307",
     "beverages",
     "Pepsi Black Carbonated Soft Drink Pack 1 x 12",
     "1 pcs",
@@ -17537,7 +17500,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2515311",
+    "bm-2515311",
     "beverages",
     "Pepsi Carbonated Soft Drink 1.75ltr (Pack of 6) 1.75ltr",
     "1 pcs",
@@ -17546,7 +17509,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2515320",
+    "bm-2515320",
     "beverages",
     "Diet Pepsi Carbonated Soft Drink Pack 1x12",
     "1 pcs",
@@ -17555,7 +17518,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Soft Drinks",
   ],
   [
-    "lezzoo-2508380",
+    "bm-2508380",
     "beverages",
     "White Tiger Strawberry Cheesecake Energy Drink 330ml",
     "330 ml",
@@ -17564,7 +17527,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2508381",
+    "bm-2508381",
     "beverages",
     "Full Tank Energy Drink",
     "1 pcs",
@@ -17573,7 +17536,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2508383",
+    "bm-2508383",
     "beverages",
     "Full Tank Passion Plus Energy Drink",
     "1 pcs",
@@ -17582,7 +17545,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2508748",
+    "bm-2508748",
     "beverages",
     "Red Bull Zero Energy Drink",
     "1 pcs",
@@ -17591,7 +17554,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2510336",
+    "bm-2510336",
     "beverages",
     "Hell Energy Drink Black Cherry Flavour",
     "1 pcs",
@@ -17600,7 +17563,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2515955",
+    "bm-2515955",
     "beverages",
     "Monster Energy Ultra Rosá Zero Sugar",
     "1 pcs",
@@ -17609,7 +17572,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2515957",
+    "bm-2515957",
     "beverages",
     "Monster Juiced Viking Berry Energy Drink",
     "1 pcs",
@@ -17618,7 +17581,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2508385",
+    "bm-2508385",
     "frozen-meats",
     "Balık Dünyası Frozen Turkish Salmon Fillet 400g",
     "400 g",
@@ -17627,7 +17590,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fillet",
   ],
   [
-    "lezzoo-2508388",
+    "bm-2508388",
     "frozen-meats",
     "FishTime Frozen Whole Mussels",
     "1 pcs",
@@ -17636,7 +17599,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fillet",
   ],
   [
-    "lezzoo-2508387",
+    "bm-2508387",
     "frozen-meats",
     "Balık Dünyası Frozen Raw PDTO Vannamei Shrimp 16/20",
     "1 pcs",
@@ -17645,7 +17608,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Shrimp",
   ],
   [
-    "lezzoo-2508492",
+    "bm-2508492",
     "pantry-grains",
     "Badia Paprika",
     "1 pcs",
@@ -17654,7 +17617,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2512533",
+    "bm-2512533",
     "pantry-grains",
     "Badia Organic Paprika",
     "1 pcs",
@@ -17663,7 +17626,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2512539",
+    "bm-2512539",
     "pantry-grains",
     "Badia Ground White Pepper",
     "1 pcs",
@@ -17672,7 +17635,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2508491",
+    "bm-2508491",
     "pantry-grains",
     "Badia Oregano",
     "1 pcs",
@@ -17681,7 +17644,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Herbs",
   ],
   [
-    "lezzoo-2509161",
+    "bm-2509161",
     "snacks-sweets",
     "Maxon XL Strawberry Flavored Cream Biscuits",
     "1 pcs",
@@ -17690,7 +17653,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2515318",
+    "bm-2515318",
     "snacks-sweets",
     "Deemah Cream Banana Biscuits",
     "1 pcs",
@@ -17699,7 +17662,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2509290",
+    "bm-2509290",
     "household",
     "Acelion Strong Adhesive Glue Stick",
     "1 pcs",
@@ -17708,7 +17671,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2509291",
+    "bm-2509291",
     "household",
     "Dolphin Glue Stick 15g",
     "15 g",
@@ -17717,7 +17680,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2509292",
+    "bm-2509292",
     "household",
     "Wennuo Water Glue 50ml",
     "50 ml",
@@ -17726,7 +17689,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2509293",
+    "bm-2509293",
     "household",
     "Liquid Glue 50ml",
     "50 ml",
@@ -17735,7 +17698,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Adhesives & Glue",
   ],
   [
-    "lezzoo-2509308",
+    "bm-2509308",
     "household",
     "DL Marble Pattern Sticky Hook Rack (6 Hooks)",
     "1 pcs",
@@ -17744,7 +17707,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hooks & Hangers",
   ],
   [
-    "lezzoo-2511377",
+    "bm-2511377",
     "frozen-meats",
     "Arzco Frozen Strawberry",
     "1 pcs",
@@ -17753,7 +17716,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Fruit",
   ],
   [
-    "lezzoo-2512532",
+    "bm-2512532",
     "pantry-grains",
     "North Coast Organic Apple Cider Vinegar",
     "1 pcs",
@@ -17762,7 +17725,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2512540",
+    "bm-2512540",
     "pantry-grains",
     "Badia Whole Black Pepper",
     "1 pcs",
@@ -17771,7 +17734,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2512543",
+    "bm-2512543",
     "beverages",
     "PATH Still Purified Water - Patrick Star Edition",
     "1 pcs",
@@ -17780,7 +17743,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2512544",
+    "bm-2512544",
     "beverages",
     "PATH x Barbie Still Purified Water",
     "1 pcs",
@@ -17789,7 +17752,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2512546",
+    "bm-2512546",
     "beverages",
     "PATH Teenage Mutant Ninja Turtles Still Purified Water",
     "1 pcs",
@@ -17798,7 +17761,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2512547",
+    "bm-2512547",
     "beverages",
     "Nickelodeon Squidward Still Purified Water",
     "1 pcs",
@@ -17807,7 +17770,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2512548",
+    "bm-2512548",
     "beverages",
     "Paw Patrol Still Purified Water with Electrolytes",
     "1 pcs",
@@ -17816,7 +17779,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Still Water",
   ],
   [
-    "lezzoo-2512570",
+    "bm-2512570",
     "beverages",
     "Minions Refillable Purified Water Aluminum Bottle",
     "1 pcs",
@@ -17825,7 +17788,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bottled Drinking Water",
   ],
   [
-    "lezzoo-2513022",
+    "bm-2513022",
     "household",
     "Dettol Antiseptic Disinfectant Liquid",
     "1 pcs",
@@ -17834,7 +17797,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Anticeptic Disinfectants",
   ],
   [
-    "lezzoo-2514272",
+    "bm-2514272",
     "beverages",
     "7up Lemon Lime Carbonated Soft Drink Cans (150ml Pack of 30)",
     "150 ml",
@@ -17843,7 +17806,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2515141",
+    "bm-2515141",
     "dairy-bakery",
     "Gazi Cow's Milk Cheese",
     "1 pcs",
@@ -17852,7 +17815,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2515142",
+    "bm-2515142",
     "dairy-bakery",
     "Gazi White Cheese Light",
     "1 pcs",
@@ -17861,7 +17824,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Cheese",
   ],
   [
-    "lezzoo-2515319",
+    "bm-2515319",
     "chips-snacks",
     "Deemah Kraky Zaatar Crackers",
     "1 pcs",
@@ -17870,7 +17833,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2517805",
+    "bm-2517805",
     "baby-personal-care",
     "Evy Baby Diapers Size 3 Midi (5-9 kg) - 44 Diapers",
     "1 pcs",
@@ -17879,7 +17842,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2517806",
+    "bm-2517806",
     "baby-personal-care",
     "Evy Baby Diapers Size 4 Maxi 7-14 Kg Economy Pack 40 Diapers",
     "1 pcs",
@@ -17888,7 +17851,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2517807",
+    "bm-2517807",
     "baby-personal-care",
     "Evy Baby Diapers Size 4 Maxi (7-14 kg) - 100 Pack",
     "100 pack",
@@ -17897,7 +17860,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2517808",
+    "bm-2517808",
     "baby-personal-care",
     "Evy Baby Diapers Size 5 Junior (11-18 kg) - 78 Diapers",
     "1 pcs",
@@ -17906,7 +17869,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2528785",
+    "bm-2528785",
     "baby-personal-care",
     "Molfix Sweet Dreams Day & Night Diapers Size 5 Junior",
     "1 pcs",
@@ -17915,7 +17878,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2528788",
+    "bm-2528788",
     "baby-personal-care",
     "Molfix Diapers Size 7 XX Large 48 Pieces",
     "48 pcs",
@@ -17924,7 +17887,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2517875",
+    "bm-2517875",
     "dairy-bakery",
     "Nasravaran Pasteurized Liquid Curd",
     "1 pcs",
@@ -17933,7 +17896,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Greek Yoghurt",
   ],
   [
-    "lezzoo-2517878",
+    "bm-2517878",
     "chocolate-bars",
     "Maxo Jumbo Biscuit Marshmallow Coconut",
     "1 pcs",
@@ -17942,7 +17905,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2517879",
+    "bm-2517879",
     "chocolate-bars",
     "Maxo Jumbo Biscuit with Marshmallow",
     "1 pcs",
@@ -17951,7 +17914,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2517882",
+    "bm-2517882",
     "chocolate-bars",
     "Maxo Jumbo Biscuit Marshmallow Pistachio",
     "1 pcs",
@@ -17960,7 +17923,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2527401",
+    "bm-2527401",
     "chocolate-bars",
     "Cizmeci Time Hay Hay Vanilla Cream Cocoa Coated Biscuit",
     "1 pcs",
@@ -17969,7 +17932,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2517881",
+    "bm-2517881",
     "snacks-sweets",
     "Maxo Jumbo Biscuit with Marshmallow Banana Flavor",
     "1 pcs",
@@ -17978,7 +17941,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2520906",
+    "bm-2520906",
     "pantry-grains",
     "Tak Dried Black Lemons",
     "1 pcs",
@@ -17987,7 +17950,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Spices",
   ],
   [
-    "lezzoo-2520907",
+    "bm-2520907",
     "snacks-sweets",
     "Tak Extra Special Kishmish (Raisins)",
     "1 pcs",
@@ -17996,7 +17959,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2520908",
+    "bm-2520908",
     "pantry-grains",
     "Tak 1121 Sella Basmati Rice",
     "1 pcs",
@@ -18005,7 +17968,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2524056",
+    "bm-2524056",
     "pantry-grains",
     "Sevan Indian Basmati Rice Extra Long Grain",
     "1 pcs",
@@ -18014,7 +17977,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2524060",
+    "bm-2524060",
     "household",
     "VIP Laundry Detergent for Colors",
     "1 pcs",
@@ -18023,7 +17986,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2524461",
+    "bm-2524461",
     "household",
     "Finish Dishwasher Salt",
     "1 pcs",
@@ -18032,7 +17995,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2524462",
+    "bm-2524462",
     "household",
     "Finish Powerball Ultimate Dishwasher Capsules",
     "1 pcs",
@@ -18041,7 +18004,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2524463",
+    "bm-2524463",
     "household",
     "Finish Powerball Ultimate Plus All in 1 Dishwasher Capsules Lemon",
     "1 pcs",
@@ -18050,7 +18013,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2524464",
+    "bm-2524464",
     "household",
     "Finish Powerball Quantum Dishwasher Detergent 36 Capsules",
     "1 pcs",
@@ -18059,7 +18022,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2524467",
+    "bm-2524467",
     "household",
     "Ariel Diamond Bright Stain Remover",
     "1 pcs",
@@ -18068,7 +18031,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Treatment",
   ],
   [
-    "lezzoo-2524468",
+    "bm-2524468",
     "household",
     "The Pink Stuff Miracle Bathroom Foam Cleaner",
     "1 pcs",
@@ -18077,7 +18040,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2524469",
+    "bm-2524469",
     "household",
     "The Pink Stuff The Power Disinfectant Cleaner",
     "1 pcs",
@@ -18086,7 +18049,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2527676",
+    "bm-2527676",
     "household",
     "Bingo Fresh Masal Multi-Purpose Cleaner",
     "1 pcs",
@@ -18095,7 +18058,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2524471",
+    "bm-2524471",
     "household",
     "The Pink Stuff The Miracle Cream Cleaner",
     "1 pcs",
@@ -18104,7 +18067,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Cleaners",
   ],
   [
-    "lezzoo-2526725",
+    "bm-2526725",
     "baby-personal-care",
     "Max Lady Hair Cream Vitamin E & Keratin Smooth",
     "1 pcs",
@@ -18113,7 +18076,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2527393",
+    "bm-2527393",
     "baby-personal-care",
     "Flower Shaped Hair Brush - Pink",
     "1 pcs",
@@ -18122,7 +18085,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2527411",
+    "bm-2527411",
     "baby-personal-care",
     "Grey Oval Hair Brush",
     "1 pcs",
@@ -18131,7 +18094,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2526984",
+    "bm-2526984",
     "beverages",
     "Al-Khaleej Ready to Freeze Water Cubes 36 cube",
     "1 pcs",
@@ -18140,7 +18103,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mineral Water",
   ],
   [
-    "lezzoo-2527391",
+    "bm-2527391",
     "baby-personal-care",
     "Zagon Stainless Steel Cuticle Remover & Nail File",
     "1 pcs",
@@ -18149,7 +18112,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Manicure & Pedicure Tools",
   ],
   [
-    "lezzoo-2527400",
+    "bm-2527400",
     "household",
     "Bamboo Skewers",
     "1 pcs",
@@ -18158,7 +18121,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bbq Supplies",
   ],
   [
-    "lezzoo-2527405",
+    "bm-2527405",
     "snacks-sweets",
     "Chico Miko Strawberry Filled Mini Biscuits",
     "1 pcs",
@@ -18167,7 +18130,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2527406",
+    "bm-2527406",
     "snacks-sweets",
     "Chico Miko Joy Pack Mini Biscuits with Cocoa Cream",
     "1 pcs",
@@ -18176,7 +18139,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2527671",
+    "bm-2527671",
     "dairy-bakery",
     "Marina Torto Lavaş Saj Bread",
     "1 pcs",
@@ -18185,7 +18148,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2527862",
+    "bm-2527862",
     "household",
     "Pafin Microfiber Cleaning Cloth 3 Pieces",
     "3 pcs",
@@ -18194,7 +18157,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Cloths",
   ],
   [
-    "lezzoo-2527864",
+    "bm-2527864",
     "household",
     "Glass Storage Jar with Bamboo Lid",
     "1 pcs",
@@ -18203,7 +18166,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glassware",
   ],
   [
-    "lezzoo-2528680",
+    "bm-2528680",
     "pantry-grains",
     "Golden Tak Cucumber Pickle",
     "1 pcs",
@@ -18212,7 +18175,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cucumber Pickles",
   ],
   [
-    "lezzoo-2528781",
+    "bm-2528781",
     "household",
     "Bingo Akilli Kapsul Pro Laundry Detergent",
     "1 pcs",
@@ -18221,7 +18184,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pods & Tabs",
   ],
   [
-    "lezzoo-2528782",
+    "bm-2528782",
     "household",
     "Bingo Automat Whites & Colors Laundry Detergent",
     "1 pcs",
@@ -18230,7 +18193,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2528783",
+    "bm-2528783",
     "household",
     "Bingo Automat All Colors Laundry Detergent",
     "1 pcs",
@@ -18239,7 +18202,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2528784",
+    "bm-2528784",
     "baby-personal-care",
     "Molfix Sweet Dreams Day & Night Diapers Size 6 Extra Large 48 Pieces",
     "48 pcs",
@@ -18248,7 +18211,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Diapers",
   ],
   [
-    "lezzoo-2529444",
+    "bm-2529444",
     "beverages",
     "Sunich Pomegranate Drink",
     "1 pcs",
@@ -18257,7 +18220,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2529735",
+    "bm-2529735",
     "snacks-sweets",
     "Sour Drop & Whistle Lollipop Strawberry Flavor",
     "1 pcs",
@@ -18266,7 +18229,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2529737",
+    "bm-2529737",
     "beverages",
     "Monster Energy Ultra Fantasy Ruby Red Zero Sugar",
     "1 pcs",
@@ -18275,7 +18238,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2529845",
+    "bm-2529845",
     "pantry-grains",
     "Canderel with Stevia Sweetener 50 Sachets",
     "1 pcs",
@@ -18284,7 +18247,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2529846",
+    "bm-2529846",
     "pantry-grains",
     "Canderel Stevia Sweetener 100 Sachets",
     "1 pcs",
@@ -18293,7 +18256,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2529847",
+    "bm-2529847",
     "pantry-grains",
     "Canderel with Sucralose Low Calorie Sweetener",
     "1 pcs",
@@ -18302,7 +18265,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweeteners",
   ],
   [
-    "lezzoo-2529855",
+    "bm-2529855",
     "pantry-grains",
     "Olivo Elbow Pasta",
     "1 pcs",
@@ -18311,7 +18274,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2529856",
+    "bm-2529856",
     "pantry-grains",
     "Granja San Francisco Pure Bee Honey",
     "1 pcs",
@@ -18320,7 +18283,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2529857",
+    "bm-2529857",
     "pantry-grains",
     "Granja San Francisco Blossom Honey",
     "1 pcs",
@@ -18329,7 +18292,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2529862",
+    "bm-2529862",
     "pantry-grains",
     "Olivo Refined Olive Pomace Oil and Extra Virgin Olive Oil",
     "1 pcs",
@@ -18338,7 +18301,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2529863",
+    "bm-2529863",
     "pantry-grains",
     "Olive Refined Olive-Pomace Oil and Extra Virgin Olive Oil 3L",
     "3 L",
@@ -18347,7 +18310,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomace & Other",
   ],
   [
-    "lezzoo-2530033",
+    "bm-2530033",
     "dairy-bakery",
     "Fluffy Strawberry Pancake Sandwich",
     "1 pcs",
@@ -18356,7 +18319,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2530034",
+    "bm-2530034",
     "dairy-bakery",
     "Fluffy Pancake Sandwich Chocolate",
     "1 pcs",
@@ -18365,7 +18328,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2530035",
+    "bm-2530035",
     "baby-personal-care",
     "Americana Brown Rusks",
     "1 pcs",
@@ -18374,7 +18337,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Rusk",
   ],
   [
-    "lezzoo-2530331",
+    "bm-2530331",
     "household",
     "Altawoos Paper Cups 2.5oz",
     "1 pcs",
@@ -18383,7 +18346,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Disposable Cups",
   ],
   [
-    "lezzoo-2530772",
+    "bm-2530772",
     "pantry-grains",
     "New Land All Natural Distilled White Vinegar",
     "1 pcs",
@@ -18392,7 +18355,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "White Vinegar",
   ],
   [
-    "lezzoo-2530773",
+    "bm-2530773",
     "pantry-grains",
     "New Land All Natural Apple Cider Vinegar",
     "1 pcs",
@@ -18401,7 +18364,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Vinegar",
   ],
   [
-    "lezzoo-2530791",
+    "bm-2530791",
     "beverages",
     "Aseeri Pomegranate Juice Drink",
     "1 pcs",
@@ -18410,7 +18373,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2530792",
+    "bm-2530792",
     "beverages",
     "Aseeri Orange and Carrot Juice",
     "1 pcs",
@@ -18419,7 +18382,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2536773",
+    "bm-2536773",
     "beverages",
     "Jumex Strawberry-Banana Juice & Pulp",
     "1 pcs",
@@ -18428,7 +18391,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2536778",
+    "bm-2536778",
     "beverages",
     "Natural 100% Apple Sourcherry Juice",
     "1 pcs",
@@ -18437,7 +18400,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Juice Blends",
   ],
   [
-    "lezzoo-2530794",
+    "bm-2530794",
     "beverages",
     "Forest Pomegranate Malt Beverage",
     "1 pcs",
@@ -18446,7 +18409,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2530795",
+    "bm-2530795",
     "beverages",
     "Forest Strawberry Flavored Malt Beverage",
     "1 pcs",
@@ -18455,7 +18418,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Malt Beverages",
   ],
   [
-    "lezzoo-2530796",
+    "bm-2530796",
     "beverages",
     "Coco Queen Apple Juice",
     "1 pcs",
@@ -18464,7 +18427,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2531014",
+    "bm-2531014",
     "dairy-bakery",
     "Mindo Choco Burger",
     "1 pcs",
@@ -18473,7 +18436,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cakes & Pastries",
   ],
   [
-    "lezzoo-2531270",
+    "bm-2531270",
     "snacks-sweets",
     "Mentos White Sugarfree Gum",
     "1 pcs",
@@ -18482,7 +18445,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2538073",
+    "bm-2538073",
     "snacks-sweets",
     "Relax Fresh Spearmint Sugarfree Chewing Gum",
     "1 pcs",
@@ -18491,7 +18454,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2531325",
+    "bm-2531325",
     "snacks-sweets",
     "Kandiz Hello Kitty Yummy Pop Milk Chocolate Lollipop",
     "1 pcs",
@@ -18500,7 +18463,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2531331",
+    "bm-2531331",
     "snacks-sweets",
     "Strawberry Pop with Candy Dip - Kuromi Raspberry Flavour",
     "1 pcs",
@@ -18509,7 +18472,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2536863",
+    "bm-2536863",
     "snacks-sweets",
     "Mega Pop XL Black & Blue Lollipops (Black Cherry & Raspberry)",
     "1 pcs",
@@ -18518,7 +18481,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2531364",
+    "bm-2531364",
     "household",
     "OMO Wonder Wash Odor Defy Liquid Laundry Detergent",
     "1 pcs",
@@ -18527,7 +18490,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2531365",
+    "bm-2531365",
     "household",
     "OMO Wonder Wash Ultra Care Liquid Laundry Detergent",
     "1 pcs",
@@ -18536,7 +18499,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2531366",
+    "bm-2531366",
     "household",
     "OMO Matic Expert Lavender Liquid Detergent",
     "1 pcs",
@@ -18545,7 +18508,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2548244",
+    "bm-2548244",
     "household",
     "Persil Power Gel Lavender Deep Clean Liquid Detergent",
     "1 pcs",
@@ -18554,7 +18517,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2548245",
+    "bm-2548245",
     "household",
     "Persil Power Gel White Flower Laundry Detergent",
     "1 pcs",
@@ -18563,7 +18526,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2531392",
+    "bm-2531392",
     "snacks-sweets",
     "Farkhondeh Biscuit with Coconut Taste",
     "1 pcs",
@@ -18572,7 +18535,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2531396",
+    "bm-2531396",
     "chocolate-bars",
     "Azarshahd Creamix Choco Biscuit with Marshmallow Cocoa Coated",
     "1 pcs",
@@ -18581,7 +18544,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2536870",
+    "bm-2536870",
     "chocolate-bars",
     "Lenux Marshmallow Blackberry Coated Biscuit",
     "1 pcs",
@@ -18590,7 +18553,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2536771",
+    "bm-2536771",
     "beverages",
     "Jumex Pineapple-Coconut Juice Drink",
     "1 pcs",
@@ -18599,7 +18562,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Juice Drinks",
   ],
   [
-    "lezzoo-2536776",
+    "bm-2536776",
     "pantry-grains",
     "Shrilalmahal Empire Basmati Rice",
     "1 pcs",
@@ -18608,7 +18571,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Basmati Rice",
   ],
   [
-    "lezzoo-2536777",
+    "bm-2536777",
     "beverages",
     "Natural 100% Orange Juice",
     "1 pcs",
@@ -18617,7 +18580,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2537659",
+    "bm-2537659",
     "beverages",
     "Nada Orange Drink",
     "1 pcs",
@@ -18626,7 +18589,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Orange Juice",
   ],
   [
-    "lezzoo-2548240",
+    "bm-2548240",
     "chips-snacks",
     "Baz Peanut Snack",
     "1 pcs",
@@ -18635,7 +18598,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Puffs",
   ],
   [
-    "lezzoo-2536835",
+    "bm-2536835",
     "chocolate-bars",
     "Kresko Chocolate Taste Filled Sticks",
     "1 pcs",
@@ -18644,7 +18607,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2536841",
+    "bm-2536841",
     "dairy-bakery",
     "52 Weeks Pound Cake Butter",
     "1 pcs",
@@ -18653,7 +18616,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2536842",
+    "bm-2536842",
     "dairy-bakery",
     "52 Weeks Cocoa Pound Cake",
     "1 pcs",
@@ -18662,7 +18625,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2536847",
+    "bm-2536847",
     "dairy-bakery",
     "52 Weeks Fantasy Donut Raspberry and Coconut",
     "1 pcs",
@@ -18671,7 +18634,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Donuts",
   ],
   [
-    "lezzoo-2536852",
+    "bm-2536852",
     "dairy-bakery",
     "Itash Sesame Biscuit",
     "1 pcs",
@@ -18680,7 +18643,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaak",
   ],
   [
-    "lezzoo-2536855",
+    "bm-2536855",
     "snacks-sweets",
     "Setak Happiness Coconut Multi Cereal Biscuit",
     "1 pcs",
@@ -18689,7 +18652,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breakfast Biscuits",
   ],
   [
-    "lezzoo-2536857",
+    "bm-2536857",
     "snacks-sweets",
     "Setak Happiness Orange Biscuits",
     "1 pcs",
@@ -18698,7 +18661,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wholewheat Biscuits",
   ],
   [
-    "lezzoo-2536858",
+    "bm-2536858",
     "snacks-sweets",
     "Setak Happiness Whole Grain Biscuits",
     "1 pcs",
@@ -18707,7 +18670,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wholewheat Biscuits",
   ],
   [
-    "lezzoo-2536868",
+    "bm-2536868",
     "chocolate-bars",
     "Aytas Sesame Biscuits",
     "1 pcs",
@@ -18716,7 +18679,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2536873",
+    "bm-2536873",
     "chocolate-bars",
     "Royal Assorted Candies Flower Tray",
     "1 pcs",
@@ -18725,7 +18688,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Boxes",
   ],
   [
-    "lezzoo-2536932",
+    "bm-2536932",
     "pantry-grains",
     "Ozmo Farm Cereal Balls",
     "1 pcs",
@@ -18734,7 +18697,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2536933",
+    "bm-2536933",
     "pantry-grains",
     "Ozmo Farm Cereal Flakes",
     "1 pcs",
@@ -18743,7 +18706,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2537217",
+    "bm-2537217",
     "snacks-sweets",
     "By Maha Oat Bar with Peanut and Date",
     "1 pcs",
@@ -18752,7 +18715,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Oat Bars",
   ],
   [
-    "lezzoo-2537218",
+    "bm-2537218",
     "snacks-sweets",
     "By Maha Date Bar",
     "1 pcs",
@@ -18761,7 +18724,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Bars",
   ],
   [
-    "lezzoo-2537222",
+    "bm-2537222",
     "snacks-sweets",
     "By Maha Tahini Date Bar",
     "1 pcs",
@@ -18770,7 +18733,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Bars",
   ],
   [
-    "lezzoo-2537401",
+    "bm-2537401",
     "beverages",
     "Red Bull Sugarfree Energy Drink arabic",
     "1 pcs",
@@ -18779,7 +18742,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2538077",
+    "bm-2538077",
     "beverages",
     "Red Strong Energy Drink Brazil Edition",
     "1 pcs",
@@ -18788,7 +18751,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2538079",
+    "bm-2538079",
     "beverages",
     "Red Strong Energy Drink - France Edition",
     "1 pcs",
@@ -18797,7 +18760,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2537402",
+    "bm-2537402",
     "pantry-grains",
     "Neom Gardens Stuffed Vine Leaves",
     "1 pcs",
@@ -18806,7 +18769,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Stuffed Grape Leaves",
   ],
   [
-    "lezzoo-2537652",
+    "bm-2537652",
     "beverages",
     "Nada Long Life Strawberry Milk",
     "1 pcs",
@@ -18815,7 +18778,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2537721",
+    "bm-2537721",
     "household",
     "Plein Soleil Mozzarella Sticks",
     "1 pcs",
@@ -18824,7 +18787,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Processed Products",
   ],
   [
-    "lezzoo-2537723",
+    "bm-2537723",
     "pantry-grains",
     "Sirella Pink Tuna in Oil and Red Chili",
     "1 pcs",
@@ -18833,7 +18796,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2537724",
+    "bm-2537724",
     "pantry-grains",
     "Sirella Pink Tuna Chunks in Vegetable Oil",
     "1 pcs",
@@ -18842,7 +18805,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2537726",
+    "bm-2537726",
     "pantry-grains",
     "Tejan Naturally Sweet Corn Whole Kernels",
     "1 pcs",
@@ -18851,7 +18814,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Corn",
   ],
   [
-    "lezzoo-2540619",
+    "bm-2540619",
     "beverages",
     "7UP Mojito Carbonated Soft Drink",
     "1 pcs",
@@ -18860,7 +18823,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2540621",
+    "bm-2540621",
     "beverages",
     "7UP Mojito Lemon & Mint Soft Drink",
     "1 pcs",
@@ -18869,7 +18832,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Carbonated Drinks",
   ],
   [
-    "lezzoo-2541995",
+    "bm-2541995",
     "pantry-grains",
     "Marina Sliced Black Olives",
     "1 pcs",
@@ -18878,7 +18841,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sliced Olives",
   ],
   [
-    "lezzoo-2541996",
+    "bm-2541996",
     "pantry-grains",
     "Ponal Premium Pickled Cucumbers",
     "1 pcs",
@@ -18887,7 +18850,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cucumber Pickles",
   ],
   [
-    "lezzoo-2541997",
+    "bm-2541997",
     "dairy-bakery",
     "Mersin Restaurant Style Traditional Tortilla 30cm (10 Pieces)",
     "30 cm · 10 pcs",
@@ -18896,7 +18859,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2544315",
+    "bm-2544315",
     "pantry-grains",
     "Zer Baking Powder",
     "1 pcs",
@@ -18905,7 +18868,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2548246",
+    "bm-2548246",
     "household",
     "Pril Ultra Power Apple Dishwashing Liquid",
     "1 pcs",
@@ -18914,7 +18877,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2548247",
+    "bm-2548247",
     "household",
     "Pril Ultra Power Lemon Dishwashing Liquid",
     "1 pcs",
@@ -18923,7 +18886,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2548251",
+    "bm-2548251",
     "household",
     "Persil Power Gel Universal Deep Clean Liquid Detergent 2.5L",
     "2.5 L",
@@ -18932,7 +18895,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2548252",
+    "bm-2548252",
     "household",
     "Persil Power Gel Lavender Deep Clean",
     "1 pcs",
@@ -18941,7 +18904,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2548253",
+    "bm-2548253",
     "household",
     "Persil Power Gel White Flower Liquid Detergent",
     "1 pcs",
@@ -18950,7 +18913,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2550693",
+    "bm-2550693",
     "household",
     "Klin Power Gel Washing Liquid Automatic",
     "1 pcs",
@@ -18959,7 +18922,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Detergents",
   ],
   [
-    "lezzoo-2548376",
+    "bm-2548376",
     "baby-personal-care",
     "Dental Floss / Toothpick 30 Pieces",
     "30 pcs",
@@ -18968,7 +18931,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Floss & Accessories",
   ],
   [
-    "lezzoo-2548393",
+    "bm-2548393",
     "baby-personal-care",
     "Bafion Aleppo Soap 800",
     "1 pcs",
@@ -18977,7 +18940,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2549403",
+    "bm-2549403",
     "chips-snacks",
     "Mixed Nuts & Dried Fruits Jar",
     "1 pcs",
@@ -18986,7 +18949,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mixed Nuts",
   ],
   [
-    "lezzoo-2549404",
+    "bm-2549404",
     "snacks-sweets",
     "Freeze Dried Red Dragon Fruit Slices",
     "1 pcs",
@@ -18995,7 +18958,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549416",
+    "bm-2549416",
     "snacks-sweets",
     "Black Raisins Jar",
     "1 pcs",
@@ -19004,7 +18967,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549422",
+    "bm-2549422",
     "snacks-sweets",
     "Dried Coconut Slices",
     "1 pcs",
@@ -19013,7 +18976,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549424",
+    "bm-2549424",
     "snacks-sweets",
     "Dried Kiwi Slices",
     "1 pcs",
@@ -19022,7 +18985,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549426",
+    "bm-2549426",
     "snacks-sweets",
     "Heat Dried Strawberry",
     "1 pcs",
@@ -19031,7 +18994,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549440",
+    "bm-2549440",
     "snacks-sweets",
     "Freeze-Dried Mixed Fruit Jar",
     "1 pcs",
@@ -19040,7 +19003,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549509",
+    "bm-2549509",
     "snacks-sweets",
     "Freeze Dried Mango Jar",
     "1 pcs",
@@ -19049,7 +19012,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549513",
+    "bm-2549513",
     "snacks-sweets",
     "Freeze-Dried Strawberry & Banana Mix Jar",
     "1 pcs",
@@ -19058,7 +19021,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549887",
+    "bm-2549887",
     "snacks-sweets",
     "Dried Mango Slices Jar",
     "1 pcs",
@@ -19067,7 +19030,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550046",
+    "bm-2550046",
     "snacks-sweets",
     "Freeze-Dried Strawberry & Mango Jar",
     "1 pcs",
@@ -19076,7 +19039,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550048",
+    "bm-2550048",
     "snacks-sweets",
     "Freeze-Dried Strawberries & Blackberries Mix Jar",
     "1 pcs",
@@ -19085,7 +19048,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550049",
+    "bm-2550049",
     "snacks-sweets",
     "Dried Banana Slices",
     "1 pcs",
@@ -19094,7 +19057,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550052",
+    "bm-2550052",
     "snacks-sweets",
     "Dried Red Kiwi Slices",
     "1 pcs",
@@ -19103,7 +19066,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550054",
+    "bm-2550054",
     "snacks-sweets",
     "Dried Blood Orange Slices",
     "1 pcs",
@@ -19112,7 +19075,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550057",
+    "bm-2550057",
     "snacks-sweets",
     "Freeze-Dried Fig Slices",
     "1 pcs",
@@ -19121,7 +19084,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550058",
+    "bm-2550058",
     "snacks-sweets",
     "Crispy Mixed Dried Vegetable Chips Jar",
     "1 pcs",
@@ -19130,7 +19093,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550059",
+    "bm-2550059",
     "snacks-sweets",
     "Dried Peach Slices",
     "1 pcs",
@@ -19139,7 +19102,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2550060",
+    "bm-2550060",
     "snacks-sweets",
     "Dried Plum Slices",
     "1 pcs",
@@ -19148,7 +19111,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2549407",
+    "bm-2549407",
     "pantry-grains",
     "Westford Light Meat Tuna Chunks in Olive Oil",
     "1 pcs",
@@ -19157,7 +19120,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2549408",
+    "bm-2549408",
     "household",
     "Falon Anti-Bacterial Extra Strong Oxo-Biodegradable Garbage Bags XX-Large 170L (80x110 cm) - 12 Pieces",
     "170 L · 12 pcs",
@@ -19166,7 +19129,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2549409",
+    "bm-2549409",
     "household",
     "Falon Anti-Bacterial 100% Oxo-Biodegradable Garbage Bags XXXLarge 240L (100 x 120 cm) 9 Pcs",
     "240 L · 120 cm",
@@ -19175,7 +19138,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2549413",
+    "bm-2549413",
     "chips-snacks",
     "Yellow Pumpkin Seeds",
     "1 pcs",
@@ -19184,7 +19147,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pumpkin Seeds",
   ],
   [
-    "lezzoo-2549514",
+    "bm-2549514",
     "chips-snacks",
     "Green Pumpkin Seeds",
     "1 pcs",
@@ -19193,7 +19156,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pumpkin Seeds",
   ],
   [
-    "lezzoo-2550061",
+    "bm-2550061",
     "chips-snacks",
     "Roasted White Pumpkin Seeds Jar",
     "1 pcs",
@@ -19202,7 +19165,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pumpkin Seeds",
   ],
   [
-    "lezzoo-2549431",
+    "bm-2549431",
     "snacks-sweets",
     "Qamar Al Din ( 100% Natural Pomegranate)",
     "1 pcs",
@@ -19211,7 +19174,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Leather",
   ],
   [
-    "lezzoo-2549432",
+    "bm-2549432",
     "snacks-sweets",
     "Apricot Fruit Leather",
     "1 pcs",
@@ -19220,7 +19183,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fruit Leather",
   ],
   [
-    "lezzoo-2549437",
+    "bm-2549437",
     "chips-snacks",
     "Crispy Rice Crackers Jar",
     "1 pcs",
@@ -19229,7 +19192,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2549507",
+    "bm-2549507",
     "chips-snacks",
     "Caramelized Pecan",
     "1 pcs",
@@ -19238,7 +19201,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nuts",
   ],
   [
-    "lezzoo-2550043",
+    "bm-2550043",
     "chips-snacks",
     "Roasted In-Shell Pistachios Jar",
     "1 pcs",
@@ -19247,7 +19210,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pistachios",
   ],
   [
-    "lezzoo-2550053",
+    "bm-2550053",
     "chips-snacks",
     "Roasted Cashews Jar",
     "1 pcs",
@@ -19256,7 +19219,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cashews",
   ],
   [
-    "lezzoo-2550055",
+    "bm-2550055",
     "pantry-grains",
     "Pomegranate Seeds Jar",
     "1 pcs",
@@ -19265,7 +19228,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Other Canned Fruit",
   ],
   [
-    "lezzoo-2550663",
+    "bm-2550663",
     "dairy-bakery",
     "Doomas Feta Cheese Salad",
     "1 pcs",
@@ -19274,7 +19237,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Feta Cheese",
   ],
   [
-    "lezzoo-2550678",
+    "bm-2550678",
     "dairy-bakery",
     "Yummy Yogurt",
     "1 pcs",
@@ -19283,7 +19246,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Creamy Yogurt",
   ],
   [
-    "lezzoo-2550690",
+    "bm-2550690",
     "household",
     "Klin Multi Purpose Cleaner Melon Fragrance",
     "1 pcs",
@@ -19292,7 +19255,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2550692",
+    "bm-2550692",
     "household",
     "Aljazira Gel Power Antiseptic Cleaner",
     "1 pcs",
@@ -19301,7 +19264,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2550691",
+    "bm-2550691",
     "household",
     "Strong Star Bathroom Bowl Descalent & Cleaner",
     "1 pcs",
@@ -19310,7 +19273,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2550696",
+    "bm-2550696",
     "household",
     "Aljazira OX White Clothes Bleach",
     "1 pcs",
@@ -19319,7 +19282,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2550697",
+    "bm-2550697",
     "household",
     "Al-Wazir Fabric Softener",
     "1 pcs",
@@ -19328,7 +19291,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2550698",
+    "bm-2550698",
     "household",
     "Leen Al-Wazir Fabric Softener Pink",
     "1 pcs",
@@ -19337,7 +19300,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Softeners",
   ],
   [
-    "lezzoo-2550699",
+    "bm-2550699",
     "baby-personal-care",
     "Smiley Baby Shampoo",
     "1 pcs",
@@ -19346,7 +19309,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Shampoo",
   ],
   [
-    "lezzoo-2550780",
+    "bm-2550780",
     "beverages",
     "Starbucks Strawberry Blackcurrant Black Tea",
     "1 pcs",
@@ -19355,7 +19318,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2550781",
+    "bm-2550781",
     "beverages",
     "Starbucks Peach Oolong Tea",
     "1 pcs",
@@ -19364,7 +19327,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2550867",
+    "bm-2550867",
     "beverages",
     "Starbucks Cheese Latte",
     "1 pcs",
@@ -19373,7 +19336,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2550782",
+    "bm-2550782",
     "beverages",
     "Starbucks Americano Coffee Drink 0 Sugar",
     "1 pcs",
@@ -19382,7 +19345,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Rtd Coffee",
   ],
   [
-    "lezzoo-2550790",
+    "bm-2550790",
     "beverages",
     "Monster Energy Ultra Strawberry Dreams Zero Sugar",
     "1 pcs",
@@ -19391,7 +19354,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2550959",
+    "bm-2550959",
     "chocolate-bars",
     "Hero Wafer Roll with Hazelnut Cream",
     "1 pcs",
@@ -19400,7 +19363,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2550960",
+    "bm-2550960",
     "dairy-bakery",
     "Eti Popkek Maxi with Dark Chocolate",
     "1 pcs",
@@ -19409,7 +19372,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2550961",
+    "bm-2550961",
     "snacks-sweets",
     "Eti Petit Beurre Sandwich with Cocoa and Hazelnut Cream",
     "1 pcs",
@@ -19418,7 +19381,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2553771",
+    "bm-2553771",
     "snacks-sweets",
     "Al-Saeed Creamy Filled Biscuits Multipack",
     "1 pcs",
@@ -19427,7 +19390,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2553774",
+    "bm-2553774",
     "snacks-sweets",
     "Piccadeli Crembi Orange Flavored Cream Biscuits 84g",
     "84 g",
@@ -19436,7 +19399,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2553776",
+    "bm-2553776",
     "snacks-sweets",
     "Piccadeli Crembi Coconut Creamy Sandwich Biscuits",
     "1 pcs",
@@ -19445,7 +19408,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2553777",
+    "bm-2553777",
     "snacks-sweets",
     "Piccadeli Crembi Mango Cream Filled Biscuits",
     "1 pcs",
@@ -19454,7 +19417,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2553778",
+    "bm-2553778",
     "snacks-sweets",
     "Piccadeli Crembi Strawberry Biscuits",
     "1 pcs",
@@ -19463,7 +19426,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cream Biscuits",
   ],
   [
-    "lezzoo-2550995",
+    "bm-2550995",
     "frozen-meats",
     "Golden Fries Frozen French Fries",
     "1 pcs",
@@ -19472,7 +19435,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2555599",
+    "bm-2555599",
     "frozen-meats",
     "Golden Fries Frozen French Fries 900g",
     "900 g",
@@ -19481,7 +19444,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2551041",
+    "bm-2551041",
     "pantry-grains",
     "Alarz Sliced Mango Pickle",
     "1 pcs",
@@ -19490,7 +19453,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mango Pickle",
   ],
   [
-    "lezzoo-2551854",
+    "bm-2551854",
     "household",
     "Al-Wazir Royal Multi-Purpose Perfumed Cleaner",
     "1 pcs",
@@ -19499,7 +19462,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2551856",
+    "bm-2551856",
     "household",
     "Al Wazir Multi-purpose Gel Cleaner Melon",
     "1 pcs",
@@ -19508,7 +19471,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2551857",
+    "bm-2551857",
     "household",
     "Al Wazir Multi Purpose Gel Cleaner Lemon",
     "1 pcs",
@@ -19517,7 +19480,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2551858",
+    "bm-2551858",
     "household",
     "Al Wazir Multi-Purpose Perfumed Cleaner Soft Touch",
     "1 pcs",
@@ -19526,7 +19489,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2551855",
+    "bm-2551855",
     "household",
     "Al-Wazir OX Color Stain Remover",
     "1 pcs",
@@ -19535,7 +19498,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fabric Treatment",
   ],
   [
-    "lezzoo-2551859",
+    "bm-2551859",
     "household",
     "Al Wazir Ox Bleach and Disinfectant for White Clothes",
     "1 pcs",
@@ -19544,7 +19507,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2551860",
+    "bm-2551860",
     "baby-personal-care",
     "Al-Wazir Liquid Hand Wash Tempting Whisper",
     "1 pcs",
@@ -19553,7 +19516,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2552947",
+    "bm-2552947",
     "baby-personal-care",
     "Sanita Antibacterial Liquid Soap",
     "1 pcs",
@@ -19562,7 +19525,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2551939",
+    "bm-2551939",
     "snacks-sweets",
     "LU Le Petit Biscotte Crunchy Cinnamon & Brown Sugar Biscuits",
     "1 pcs",
@@ -19571,7 +19534,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2553780",
+    "bm-2553780",
     "snacks-sweets",
     "Piccadeli Nice Sugar Sprinkled Coconut Biscuits 10 x 40g",
     "40 g",
@@ -19580,7 +19543,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sweet Biscuits",
   ],
   [
-    "lezzoo-2551941",
+    "bm-2551941",
     "chocolate-bars",
     "Mars Secret Centre Biscuits",
     "1 pcs",
@@ -19589,7 +19552,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2551942",
+    "bm-2551942",
     "chocolate-bars",
     "Twix Secret Centre Biscuits",
     "1 pcs",
@@ -19598,7 +19561,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2551944",
+    "bm-2551944",
     "chocolate-bars",
     "Bounty Secret Centre Biscuits",
     "1 pcs",
@@ -19607,7 +19570,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2553773",
+    "bm-2553773",
     "chocolate-bars",
     "Piccadeli Crembi Chocolate Biscuits",
     "1 pcs",
@@ -19616,7 +19579,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2551945",
+    "bm-2551945",
     "household",
     "Extra Bubble Orange Dishwash Liquid",
     "1 pcs",
@@ -19625,7 +19588,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551946",
+    "bm-2551946",
     "household",
     "Extra Bubble Melon Dishwash Liquid",
     "1 pcs",
@@ -19634,7 +19597,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551947",
+    "bm-2551947",
     "household",
     "Extra Bubble Dishwash Liquid Coal",
     "1 pcs",
@@ -19643,7 +19606,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551949",
+    "bm-2551949",
     "household",
     "Extra Bubble Lavender Dishwash Liquid",
     "1 pcs",
@@ -19652,7 +19615,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551950",
+    "bm-2551950",
     "household",
     "Extra Bubble Lemon Dishwash Liquid",
     "1 pcs",
@@ -19661,7 +19624,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551951",
+    "bm-2551951",
     "household",
     "Extra Bubble Lemon & Mint Dishwash Liquid",
     "1 pcs",
@@ -19670,7 +19633,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551952",
+    "bm-2551952",
     "household",
     "Extra Bubble Dishwash Liquid Mint",
     "1 pcs",
@@ -19679,7 +19642,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2551953",
+    "bm-2551953",
     "household",
     "Extra Bubble Dishwash Liquid Flower",
     "1 pcs",
@@ -19688,7 +19651,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2552946",
+    "bm-2552946",
     "household",
     "Sanita My Home Apple Dishwashing Liquid 2.2L",
     "2.2 L",
@@ -19697,7 +19660,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dishwashing Liquid",
   ],
   [
-    "lezzoo-2552629",
+    "bm-2552629",
     "baby-personal-care",
     "Lady's Secret Love Spell Fragrance Lotion",
     "1 pcs",
@@ -19706,7 +19669,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Body Lotion & Creams",
   ],
   [
-    "lezzoo-2552945",
+    "bm-2552945",
     "household",
     "Sanita Gipsy Soft Plus Toilet Paper - 24 Rolls",
     "24 rolls",
@@ -19715,7 +19678,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2552950",
+    "bm-2552950",
     "household",
     "Sanita Gipsy Soft Plus Toilet Paper 18 Rolls",
     "18 rolls",
@@ -19724,7 +19687,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Paper",
   ],
   [
-    "lezzoo-2552949",
+    "bm-2552949",
     "household",
     "Black Plastic Trash Bags Roll",
     "1 pcs",
@@ -19733,7 +19696,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2552952",
+    "bm-2552952",
     "household",
     "Sanita Regular Trash Bags Medium 30 Liters 30 Bags",
     "30 L",
@@ -19742,7 +19705,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garbage Bag",
   ],
   [
-    "lezzoo-2552954",
+    "bm-2552954",
     "household",
     "Sanita Z-Fold Towels 150 Sheets",
     "1 pcs",
@@ -19751,7 +19714,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Paper Towels",
   ],
   [
-    "lezzoo-2552962",
+    "bm-2552962",
     "frozen-meats",
     "Qualiko Whole Frozen Chicken Without Giblets 1500g",
     "1500 g",
@@ -19760,7 +19723,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2556963",
+    "bm-2556963",
     "frozen-meats",
     "Solav Whole Frozen Chicken 1500g",
     "1500 g",
@@ -19769,7 +19732,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2553052",
+    "bm-2553052",
     "pantry-grains",
     "Shiyat First Class Pickled Cucumbers",
     "1 pcs",
@@ -19778,7 +19741,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cucumber Pickles",
   ],
   [
-    "lezzoo-2553053",
+    "bm-2553053",
     "household",
     "Paydar Double Zipper Bag 25x30 cm - 20 Pieces",
     "20 pcs",
@@ -19787,7 +19750,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Aluminum Foil",
   ],
   [
-    "lezzoo-2553058",
+    "bm-2553058",
     "dairy-bakery",
     "Pretty Special Butter Flavor Pound Cake",
     "1 pcs",
@@ -19796,7 +19759,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2555098",
+    "bm-2555098",
     "dairy-bakery",
     "Al-Youm Daily Cake Vanilla",
     "1 pcs",
@@ -19805,7 +19768,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2553860",
+    "bm-2553860",
     "chips-snacks",
     "Bake Rolz Butter & Herbs Wheat Snacks",
     "1 pcs",
@@ -19814,7 +19777,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2553861",
+    "bm-2553861",
     "chips-snacks",
     "Bake Rolz Wheat Snacks Olive Flavor",
     "1 pcs",
@@ -19823,7 +19786,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2554701",
+    "bm-2554701",
     "household",
     "Flash Bowl Descalent Lavender Scent",
     "1 pcs",
@@ -19832,7 +19795,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Toilet Cleaners",
   ],
   [
-    "lezzoo-2555093",
+    "bm-2555093",
     "chips-snacks",
     "Alyoum Smiley Special Flavor Corn Snack",
     "1 pcs",
@@ -19841,7 +19804,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2555539",
+    "bm-2555539",
     "pantry-grains",
     "Arshia Pitted Green Olives",
     "1 pcs",
@@ -19850,7 +19813,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2555540",
+    "bm-2555540",
     "pantry-grains",
     "Marina Sweet Corn",
     "1 pcs",
@@ -19859,7 +19822,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Corn",
   ],
   [
-    "lezzoo-2555541",
+    "bm-2555541",
     "pantry-grains",
     "Khosh Sunflower Oil",
     "1 pcs",
@@ -19868,7 +19831,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sunflower Oil",
   ],
   [
-    "lezzoo-2555543",
+    "bm-2555543",
     "pantry-grains",
     "Khosh Sunflower Oil 900ml",
     "900 ml",
@@ -19877,7 +19840,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sunflower Oil",
   ],
   [
-    "lezzoo-2555542",
+    "bm-2555542",
     "snacks-sweets",
     "Nawras Golden Raisins",
     "1 pcs",
@@ -19886,7 +19849,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dried Fruit",
   ],
   [
-    "lezzoo-2558023",
+    "bm-2558023",
     "snacks-sweets",
     "Florbú 5 Cereals Breakfast Chocolate Biscuits No Added Sugar",
     "1 pcs",
@@ -19895,7 +19858,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Breakfast Biscuits",
   ],
   [
-    "lezzoo-2558042",
+    "bm-2558042",
     "fresh-herbs-greens",
     "Tamata Fresh Parsley",
     "1 pcs",
@@ -19904,7 +19867,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fresh Herbs",
   ],
   [
-    "lezzoo-2558043",
+    "bm-2558043",
     "vegetables",
     "Tamata Fresh Celery",
     "1 pcs",
@@ -19913,7 +19876,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2558044",
+    "bm-2558044",
     "vegetables",
     "Tamata Fresh Sliced Lettuce",
     "1 pcs",
@@ -19922,7 +19885,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lettuce",
   ],
   [
-    "lezzoo-2558045",
+    "bm-2558045",
     "vegetables",
     "Tamata Fresh Green Onions",
     "1 pcs",
@@ -19931,7 +19894,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Onions",
   ],
   [
-    "lezzoo-2558046",
+    "bm-2558046",
     "vegetables",
     "Tamat Fresh Tomatoes Pack (6 Pieces)",
     "6 pcs",
@@ -19940,7 +19903,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tomatoes",
   ],
   [
-    "lezzoo-2558047",
+    "bm-2558047",
     "vegetables",
     "Tamata Fresh Red Radish",
     "1 pcs",
@@ -19949,7 +19912,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Root Vegetables",
   ],
   [
-    "lezzoo-2558048",
+    "bm-2558048",
     "vegetables",
     "Tamata Fresh Arugula (Jarjeer) 250g",
     "250 g",
@@ -19958,7 +19921,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2558346",
+    "bm-2558346",
     "vegetables",
     "Tamata Fresh Swiss Chard",
     "1 pcs",
@@ -19967,7 +19930,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2564050",
+    "bm-2564050",
     "vegetables",
     "Tamata Fresh Leeks 110g",
     "110 g",
@@ -19976,7 +19939,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Leafy Vegetables",
   ],
   [
-    "lezzoo-2558049",
+    "bm-2558049",
     "vegetables",
     "Tamata Fresh Peeled Carrots",
     "1 pcs",
@@ -19985,7 +19948,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Vegetables",
   ],
   [
-    "lezzoo-2558051",
+    "bm-2558051",
     "vegetables",
     "Tamata Fresh Sliced Cucumber Cup",
     "1 pcs",
@@ -19994,7 +19957,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Vegetables",
   ],
   [
-    "lezzoo-2564046",
+    "bm-2564046",
     "vegetables",
     "Tamata Fresh Cauliflower Florets",
     "1 pcs",
@@ -20003,7 +19966,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Vegetables",
   ],
   [
-    "lezzoo-2564049",
+    "bm-2564049",
     "vegetables",
     "Tamata Fresh Washed & Cut Veggie Sticks Cup",
     "1 pcs",
@@ -20012,7 +19975,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Vegetables",
   ],
   [
-    "lezzoo-2558050",
+    "bm-2558050",
     "fruits",
     "Tamata Fresh Cut Oranges Cup",
     "1 pcs",
@@ -20021,7 +19984,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Fruit",
   ],
   [
-    "lezzoo-2558052",
+    "bm-2558052",
     "fruits",
     "Tamata Fresh Sliced Pineapple Cup",
     "1 pcs",
@@ -20030,7 +19993,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Fruit",
   ],
   [
-    "lezzoo-2564047",
+    "bm-2564047",
     "fruits",
     "Tamata Fresh Cup of Sliced Fruits",
     "1 pcs",
@@ -20039,7 +20002,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Fruit",
   ],
   [
-    "lezzoo-2564048",
+    "bm-2564048",
     "fruits",
     "Tamata Fresh Cup Pomegranate",
     "1 pcs",
@@ -20048,7 +20011,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cut Fruit",
   ],
   [
-    "lezzoo-2558056",
+    "bm-2558056",
     "fresh-herbs-greens",
     "Tamata Fresh Cress",
     "1 pcs",
@@ -20057,7 +20020,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garden Cress",
   ],
   [
-    "lezzoo-2558060",
+    "bm-2558060",
     "vegetables",
     "Tamata Fresh Eggplant",
     "1 pcs",
@@ -20066,7 +20029,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Eggplant",
   ],
   [
-    "lezzoo-2558061",
+    "bm-2558061",
     "vegetables",
     "Tamata Fresh Washed Cucumbers 750g",
     "750 g",
@@ -20075,7 +20038,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cucumber",
   ],
   [
-    "lezzoo-2558078",
+    "bm-2558078",
     "fresh-herbs-greens",
     "Tamata Fresh Dill",
     "1 pcs",
@@ -20084,7 +20047,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Fresh Dill",
   ],
   [
-    "lezzoo-2558082",
+    "bm-2558082",
     "fruits",
     "Tamata Fresh Lemons Pack",
     "1 pcs",
@@ -20093,7 +20056,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Citrus",
   ],
   [
-    "lezzoo-2558085",
+    "bm-2558085",
     "pantry-grains",
     "ReFiletto Anchovy Fillets in Sunflower Oil 48g",
     "48 g",
@@ -20102,7 +20065,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Other Canned Seafood",
   ],
   [
-    "lezzoo-2558977",
+    "bm-2558977",
     "household",
     "Al Wazir Concentrated Multi Purpose Cleaner Lemon (12 pcs)",
     "12 pcs",
@@ -20111,7 +20074,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2559454",
+    "bm-2559454",
     "frozen-meats",
     "Sadia Frozen Whole Chicken Without Giblets 1100g",
     "1100 g",
@@ -20120,7 +20083,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whole Frozen Chicken",
   ],
   [
-    "lezzoo-2560676",
+    "bm-2560676",
     "household",
     "Bubble White Powder Laundry Detergent for White Clothes",
     "1 pcs",
@@ -20129,7 +20092,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2560677",
+    "bm-2560677",
     "household",
     "Bubble Perfect Automatic Laundry Powder Detergent",
     "1 pcs",
@@ -20138,7 +20101,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Powder Detergents",
   ],
   [
-    "lezzoo-2560679",
+    "bm-2560679",
     "baby-personal-care",
     "Al Wazeer Lemon Fragrance Liquid Hand Wash",
     "1 pcs",
@@ -20147,7 +20110,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2564314",
+    "bm-2564314",
     "baby-personal-care",
     "Lifebuoy Caring Handwash Mild Care",
     "1 pcs",
@@ -20156,7 +20119,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2564315",
+    "bm-2564315",
     "baby-personal-care",
     "Dove Care & Protect Deep Cleansing Hand Wash",
     "1 pcs",
@@ -20165,7 +20128,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Liquid Hand Soap",
   ],
   [
-    "lezzoo-2562714",
+    "bm-2562714",
     "household",
     "Glass Water Carafe with Lid",
     "1 pcs",
@@ -20174,7 +20137,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Glassware",
   ],
   [
-    "lezzoo-2562715",
+    "bm-2562715",
     "household",
     "Ceramic Coffee Cup and Saucer Set with Gold Detailing - 12 Pieces",
     "12 pcs",
@@ -20183,7 +20146,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Coffee Cups",
   ],
   [
-    "lezzoo-2562717",
+    "bm-2562717",
     "household",
     "Feng & Feng Sticking Knife with Wooden Handle TM7146",
     "1 pcs",
@@ -20192,7 +20155,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2562719",
+    "bm-2562719",
     "household",
     "Hao Shi Kang 3-Stage Manual Knife Sharpener",
     "1 pcs",
@@ -20201,7 +20164,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Knives & Cutlery",
   ],
   [
-    "lezzoo-2562727",
+    "bm-2562727",
     "household",
     "Non-Stick Fluted Bundt Cake Pan",
     "1 pcs",
@@ -20210,7 +20173,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Tools",
   ],
   [
-    "lezzoo-2562728",
+    "bm-2562728",
     "household",
     "Ceramic Geometric Pattern Coffee Mug",
     "1 pcs",
@@ -20219,7 +20182,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cups & Mugs",
   ],
   [
-    "lezzoo-2563274",
+    "bm-2563274",
     "household",
     "FAS Original Bleach Liquid",
     "1 pcs",
@@ -20228,7 +20191,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bleach",
   ],
   [
-    "lezzoo-2563277",
+    "bm-2563277",
     "frozen-meats",
     "Royal Tender Chicken Breast 2000g",
     "2000 g",
@@ -20237,7 +20200,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Breast",
   ],
   [
-    "lezzoo-2563609",
+    "bm-2563609",
     "beverages",
     "Lipton Zero Sugar Peach Iced Tea Can 320ml",
     "320 ml",
@@ -20246,7 +20209,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Iced Tea",
   ],
   [
-    "lezzoo-2564043",
+    "bm-2564043",
     "vegetables",
     "Tamat Fresh Green Bell Pepper",
     "1 pcs",
@@ -20255,7 +20218,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bell Peppers",
   ],
   [
-    "lezzoo-2564044",
+    "bm-2564044",
     "vegetables",
     "Tamat Fresh Mixed Bell Peppers Tray",
     "1 pcs",
@@ -20264,7 +20227,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bell Peppers",
   ],
   [
-    "lezzoo-2564045",
+    "bm-2564045",
     "vegetables",
     "Tamata Fresh Green Chili Peppers",
     "1 pcs",
@@ -20273,7 +20236,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chili Peppers",
   ],
   [
-    "lezzoo-2564051",
+    "bm-2564051",
     "fruits",
     "Tamata Fresh Green Apples (6 Pieces)",
     "6 pcs",
@@ -20282,7 +20245,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apples & Pears",
   ],
   [
-    "lezzoo-2564319",
+    "bm-2564319",
     "baby-personal-care",
     "beauty by Zazie Assorted Emery Boards",
     "1 pcs",
@@ -20291,7 +20254,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Nail Files",
   ],
   [
-    "lezzoo-2564322",
+    "bm-2564322",
     "baby-personal-care",
     "Dove Replenishing Beauty Bar with Dragon Fruit & Coconut Cream",
     "1 pcs",
@@ -20300,7 +20263,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2564334",
+    "bm-2564334",
     "baby-personal-care",
     "Dove Beauty Cream Bar",
     "1 pcs",
@@ -20309,7 +20272,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2564390",
+    "bm-2564390",
     "chips-snacks",
     "Arjwan Crispy Corn Sticks Filled with Chocolate Cream - 2 Pieces",
     "2 pcs",
@@ -20318,7 +20281,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Corn Snacks",
   ],
   [
-    "lezzoo-2564391",
+    "bm-2564391",
     "chocolate-bars",
     "Goplana Jeżyki Classic Chocolate Biscuit Bar",
     "1 pcs",
@@ -20327,7 +20290,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2564397",
+    "bm-2564397",
     "dairy-bakery",
     "Koç Softie Pure Chocolate Cake",
     "1 pcs",
@@ -20336,7 +20299,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2564398",
+    "bm-2564398",
     "dairy-bakery",
     "Koç Souffle Cake with Molten Chocolate Center",
     "1 pcs",
@@ -20345,7 +20308,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Souffle",
   ],
   [
-    "lezzoo-2564401",
+    "bm-2564401",
     "dairy-bakery",
     "Saroç Souffle Cake with Caramel Filling",
     "1 pcs",
@@ -20354,7 +20317,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Souffle",
   ],
   [
-    "lezzoo-2564399",
+    "bm-2564399",
     "dairy-bakery",
     "Koç Softie Coconut Cake",
     "1 pcs",
@@ -20363,7 +20326,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mini Cakes",
   ],
   [
-    "lezzoo-2564400",
+    "bm-2564400",
     "dairy-bakery",
     "Koç Softie Cake with Raisins 45g",
     "45 g",
@@ -20372,7 +20335,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2564402",
+    "bm-2564402",
     "dairy-bakery",
     "Koç Softie Banana with Chocolate Cake",
     "1 pcs",
@@ -20381,7 +20344,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2564412",
+    "bm-2564412",
     "dairy-bakery",
     "Koç Softie Vanilla Cake 45g",
     "45 g",
@@ -20390,7 +20353,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2564788",
+    "bm-2564788",
     "pantry-grains",
     "Altazaj Alghidaey Pizza Sauce",
     "1 pcs",
@@ -20399,7 +20362,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pizza Sauces",
   ],
   [
-    "lezzoo-2564789",
+    "bm-2564789",
     "pantry-grains",
     "Country Farm Pure Honey 400g",
     "400 g",
@@ -20408,7 +20371,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2564796",
+    "bm-2564796",
     "snacks-sweets",
     "Ozmo Fun Milk & White Chocolate Lollipop",
     "1 pcs",
@@ -20417,7 +20380,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2564797",
+    "bm-2564797",
     "pantry-grains",
     "İçim Banana Pudding",
     "1 pcs",
@@ -20426,7 +20389,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Custard & Puddings",
   ],
   [
-    "lezzoo-2564798",
+    "bm-2564798",
     "pantry-grains",
     "İçim Strawberry Pudding 60g",
     "60 g",
@@ -20435,7 +20398,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Custard & Puddings",
   ],
   [
-    "lezzoo-2564802",
+    "bm-2564802",
     "chips-snacks",
     "Ulker Altinbasak Black Cumin, Quinoa & Labneh Sandwich Crackers 60g",
     "60 g",
@@ -20444,7 +20407,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Crackers",
   ],
   [
-    "lezzoo-2564805",
+    "bm-2564805",
     "pantry-grains",
     "Ozmo Farm Cocoa Cereal Balls 325g",
     "325 g",
@@ -20453,7 +20416,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2564872",
+    "bm-2564872",
     "pantry-grains",
     "Montare d'Oro Sweetened Whipped Topping Spray 250g",
     "250 g",
@@ -20462,7 +20425,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Whipped Cream",
   ],
   [
-    "lezzoo-2564877",
+    "bm-2564877",
     "dairy-bakery",
     "Sbi Qaimaq Breakfast Cream",
     "1 pcs",
@@ -20471,7 +20434,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Kaymak",
   ],
   [
-    "lezzoo-2564878",
+    "bm-2564878",
     "dairy-bakery",
     "Marina Shredded Mozzarella Cheese 180g",
     "180 g",
@@ -20480,7 +20443,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Mozzarella",
   ],
   [
-    "lezzoo-2564879",
+    "bm-2564879",
     "dairy-bakery",
     "Marina Cream Cheese Squares 84g (6 Portions)",
     "84 g",
@@ -20489,7 +20452,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2570372",
+    "bm-2570372",
     "dairy-bakery",
     "Hajdú Spreadable Creamy Cheese Happy Squares 100g",
     "100 g",
@@ -20498,7 +20461,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cheese Portions",
   ],
   [
-    "lezzoo-2564883",
+    "bm-2564883",
     "pantry-grains",
     "Marina Amba Sauce",
     "1 pcs",
@@ -20507,7 +20470,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Amba",
   ],
   [
-    "lezzoo-2564971",
+    "bm-2564971",
     "baby-personal-care",
     "Lyonsey Olive Blossom Loofah Massage Soap",
     "1 pcs",
@@ -20516,7 +20479,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2565705",
+    "bm-2565705",
     "baby-personal-care",
     "Nawras Natural Laurel Soap 4 x 170g",
     "170 g",
@@ -20525,7 +20488,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Bar Soap",
   ],
   [
-    "lezzoo-2564975",
+    "bm-2564975",
     "household",
     "Hong Yu Bear Design Cleaning Block Sponges 2 Pieces",
     "2 pcs",
@@ -20534,7 +20497,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2564979",
+    "bm-2564979",
     "household",
     "Flower Shaped Dish Cleaning Sponge Pack",
     "1 pcs",
@@ -20543,7 +20506,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2564980",
+    "bm-2564980",
     "household",
     "Multipurpose Silicone Dish Washing Scrubber - Green",
     "1 pcs",
@@ -20552,7 +20515,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2566642",
+    "bm-2566642",
     "household",
     "Macromax Stainless Steel Scourer with Handle",
     "1 pcs",
@@ -20561,7 +20524,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponges & Scourers",
   ],
   [
-    "lezzoo-2565256",
+    "bm-2565256",
     "beverages",
     "K9 BetaPower Super Human Performance Energy Drink 250ml",
     "250 ml",
@@ -20570,7 +20533,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2565257",
+    "bm-2565257",
     "beverages",
     "Red Strong Gum Flavor Energy Drink 250ml",
     "250 ml",
@@ -20579,7 +20542,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2565304",
+    "bm-2565304",
     "beverages",
     "Red Strong Energy Drink Argentina Edition 250ml",
     "250 ml",
@@ -20588,7 +20551,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2565821",
+    "bm-2565821",
     "frozen-meats",
     "Mr. Fantasy Frozen Strawberries 400g",
     "400 g",
@@ -20597,7 +20560,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Fruit",
   ],
   [
-    "lezzoo-2566313",
+    "bm-2566313",
     "household",
     "Cutlery Series Wooden Cooking Spoon",
     "1 pcs",
@@ -20606,7 +20569,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Spoons & Ladles",
   ],
   [
-    "lezzoo-2566341",
+    "bm-2566341",
     "pantry-grains",
     "Tak Elbow Macaroni",
     "1 pcs",
@@ -20615,7 +20578,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Macaroni Cuts",
   ],
   [
-    "lezzoo-2566344",
+    "bm-2566344",
     "pantry-grains",
     "Takalpha Cocoa Powder",
     "1 pcs",
@@ -20624,7 +20587,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cocoa Powder",
   ],
   [
-    "lezzoo-2566415",
+    "bm-2566415",
     "pet-supplies",
     "Bioline Puppy Shampoo 250ml",
     "250 ml",
@@ -20633,7 +20596,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pet Hair Care",
   ],
   [
-    "lezzoo-2566416",
+    "bm-2566416",
     "pet-supplies",
     "Bioline Kitten Shampoo 200ml",
     "200 ml",
@@ -20642,7 +20605,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pet Hair Care",
   ],
   [
-    "lezzoo-2566417",
+    "bm-2566417",
     "pet-supplies",
     "Bioline Multi-Coloured Hair Shampoo for Cats 200ml",
     "200 ml",
@@ -20651,7 +20614,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pet Hair Care",
   ],
   [
-    "lezzoo-2566418",
+    "bm-2566418",
     "pet-supplies",
     "Bioline Neutral Shampoo for Dogs & Cats 250ml",
     "250 ml",
@@ -20660,7 +20623,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pet Hair Care",
   ],
   [
-    "lezzoo-2566438",
+    "bm-2566438",
     "beverages",
     "Sunquick Apple Drink",
     "1 pcs",
@@ -20669,7 +20632,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Apple Juice",
   ],
   [
-    "lezzoo-2566634",
+    "bm-2566634",
     "pantry-grains",
     "Sahar Pickled Sliced Jalapeno Pepper 360g",
     "360 g",
@@ -20678,7 +20641,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2566635",
+    "bm-2566635",
     "pantry-grains",
     "Sahar Salted Green Olives with Core 240g",
     "240 g",
@@ -20687,7 +20650,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Olives",
   ],
   [
-    "lezzoo-2566639",
+    "bm-2566639",
     "household",
     "Macromax Plastic Clothes Hangers 6 Pieces",
     "6 pcs",
@@ -20696,7 +20659,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Clothes Hangers",
   ],
   [
-    "lezzoo-2566643",
+    "bm-2566643",
     "household",
     "Macromax Magic Microfiber Cleaning Cloth 40x60 cm - Pink",
     "1 pcs",
@@ -20705,7 +20668,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Cloths",
   ],
   [
-    "lezzoo-2566644",
+    "bm-2566644",
     "household",
     "Macromax Microfiber Cleaning Cloths 3 Pieces",
     "3 pcs",
@@ -20714,7 +20677,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Cloths",
   ],
   [
-    "lezzoo-2566645",
+    "bm-2566645",
     "household",
     "Ersofer Scouring Cleaning Cloth",
     "1 pcs",
@@ -20723,7 +20686,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cleaning Cloths",
   ],
   [
-    "lezzoo-2567205",
+    "bm-2567205",
     "dairy-bakery",
     "Safra Tortilla Lavaş Bread 33cm 950g (10 Pieces)",
     "33 cm · 950 g",
@@ -20732,7 +20695,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tortilla Wraps",
   ],
   [
-    "lezzoo-2567281",
+    "bm-2567281",
     "pantry-grains",
     "Al Madina Frozen Peeled Broad Beans",
     "1 pcs",
@@ -20741,7 +20704,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Broad Beans",
   ],
   [
-    "lezzoo-2567747",
+    "bm-2567747",
     "beverages",
     "Maresi Strawberry Flavoured Milk 500ml",
     "500 ml",
@@ -20750,7 +20713,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2567748",
+    "bm-2567748",
     "beverages",
     "Maresi Flavoured Milk Banana",
     "1 pcs",
@@ -20759,7 +20722,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2570370",
+    "bm-2570370",
     "beverages",
     "Nadec Banana Flavored Milk",
     "1 pcs",
@@ -20768,7 +20731,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Flavored Milk",
   ],
   [
-    "lezzoo-2567749",
+    "bm-2567749",
     "pantry-grains",
     "Al Malaky Royal Sidr Honey Spoon",
     "1 pcs",
@@ -20777,7 +20740,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2567750",
+    "bm-2567750",
     "pantry-grains",
     "Al Malaky Pine Honey Spoon",
     "1 pcs",
@@ -20786,7 +20749,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Natural Honey",
   ],
   [
-    "lezzoo-2568390",
+    "bm-2568390",
     "chocolate-bars",
     "Always Time Hero Strawberry Flavored Wafer Roll",
     "1 pcs",
@@ -20795,7 +20758,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2568391",
+    "bm-2568391",
     "chocolate-bars",
     "Hero Wafer Roll with Chocolate Cream",
     "1 pcs",
@@ -20804,7 +20767,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Wafer Rolls",
   ],
   [
-    "lezzoo-2569076",
+    "bm-2569076",
     "vegetables",
     "Tamata Fresh Garlic",
     "1 pcs",
@@ -20813,7 +20776,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Garlic & Ginger",
   ],
   [
-    "lezzoo-2569078",
+    "bm-2569078",
     "pantry-grains",
     "Alen Chicken Flavored Bouillon Cubes 600g (60 Tablets)",
     "600 g",
@@ -20822,7 +20785,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2569766",
+    "bm-2569766",
     "pantry-grains",
     "CalNort Chicken Stock Powder",
     "1 pcs",
@@ -20831,7 +20794,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2569079",
+    "bm-2569079",
     "pantry-grains",
     "Ground Cardamom",
     "1 pcs",
@@ -20840,7 +20803,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Ground Spices",
   ],
   [
-    "lezzoo-2569125",
+    "bm-2569125",
     "dairy-bakery",
     "Fresh Baked Chocolate Chip Cookie Pan",
     "1 pcs",
@@ -20849,7 +20812,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Cookies & Brownies",
   ],
   [
-    "lezzoo-2569126",
+    "bm-2569126",
     "dairy-bakery",
     "Chocolate Drizzled Fudge Brownie",
     "1 pcs",
@@ -20858,7 +20821,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Brownies",
   ],
   [
-    "lezzoo-2569148",
+    "bm-2569148",
     "household",
     "Bingo Pro Max All in 1 Smart Dishwashing Capsules (40 Pieces)",
     "40 pcs",
@@ -20867,7 +20830,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Tabs & Powder",
   ],
   [
-    "lezzoo-2569150",
+    "bm-2569150",
     "baby-personal-care",
     "Molfix Baby Diapers Size 6 Extra Large (15+ kg) Mega Pack 80 Count",
     "80 pcs",
@@ -20876,7 +20839,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2569152",
+    "bm-2569152",
     "baby-personal-care",
     "Molfix Baby Diapers Size 6 Extra Large (17 Diapers)",
     "1 pcs",
@@ -20885,7 +20848,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baby Diapers",
   ],
   [
-    "lezzoo-2569151",
+    "bm-2569151",
     "baby-personal-care",
     "Molfix Baby Diapers Size 1 Newborn (2-5 kg) 40 Pieces",
     "40 pcs",
@@ -20894,7 +20857,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "New Born",
   ],
   [
-    "lezzoo-2569753",
+    "bm-2569753",
     "chocolate-bars",
     "Oreo Enrobed Milk Chocolate Cookies 246g",
     "246 g",
@@ -20903,7 +20866,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2572239",
+    "bm-2572239",
     "chocolate-bars",
     "Americana Choco Cookies Original Chocolate Chips",
     "1 pcs",
@@ -20912,7 +20875,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2572240",
+    "bm-2572240",
     "chocolate-bars",
     "Americana Choco Cookies Double Chocolate Chips",
     "1 pcs",
@@ -20921,7 +20884,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Biscuits",
   ],
   [
-    "lezzoo-2569757",
+    "bm-2569757",
     "dairy-bakery",
     "Milka Choco & Cake Soft Sponge Cakes with Alpine Milk Chocolate",
     "1 pcs",
@@ -20930,7 +20893,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2571469",
+    "bm-2571469",
     "dairy-bakery",
     "Americana Vanilla Swiss Rolls Pack of 5",
     "1 pcs",
@@ -20939,7 +20902,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sponge Cake",
   ],
   [
-    "lezzoo-2571466",
+    "bm-2571466",
     "dairy-bakery",
     "Americana Super Roll Chocolate",
     "1 pcs",
@@ -20948,7 +20911,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cakes",
   ],
   [
-    "lezzoo-2571467",
+    "bm-2571467",
     "dairy-bakery",
     "Fluffy Pistachio Pancakes Sandwiches",
     "1 pcs",
@@ -20957,7 +20920,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pancakes & Waffles",
   ],
   [
-    "lezzoo-2571994",
+    "bm-2571994",
     "frozen-meats",
     "Bato French Super Fries",
     "1 pcs",
@@ -20966,7 +20929,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Straight Cut",
   ],
   [
-    "lezzoo-2572457",
+    "bm-2572457",
     "dairy-bakery",
     "Reef Whole Wheat Burger Buns with Bran",
     "1 pcs",
@@ -20975,7 +20938,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Burger Buns",
   ],
   [
-    "lezzoo-2572498",
+    "bm-2572498",
     "pantry-grains",
     "Diamond Sliced Black Olives",
     "1 pcs",
@@ -20984,7 +20947,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sliced Olives",
   ],
   [
-    "lezzoo-2572506",
+    "bm-2572506",
     "pantry-grains",
     "Diamond Green Hot Pepper Pickle",
     "1 pcs",
@@ -20993,7 +20956,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pickled Peppers",
   ],
   [
-    "lezzoo-2572542",
+    "bm-2572542",
     "beverages",
     "Red Bull The Summer Edition Watermelon Energy Drink 250ml",
     "250 ml",
@@ -21002,7 +20965,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Energy Drinks",
   ],
   [
-    "lezzoo-2572650",
+    "bm-2572650",
     "snacks-sweets",
     "Mentos White Spearmint Sugarfree Chewing Gum 10 Dragees",
     "1 pcs",
@@ -21011,7 +20974,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572739",
+    "bm-2572739",
     "snacks-sweets",
     "Mentos Pure Fresh Spearmint Chewing Gum Bottle",
     "1 pcs",
@@ -21020,7 +20983,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572740",
+    "bm-2572740",
     "snacks-sweets",
     "Mentos Fresh Dive Soft Gum Tidal Grape 44 Pieces",
     "44 pcs",
@@ -21029,7 +20992,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572741",
+    "bm-2572741",
     "snacks-sweets",
     "Mentos Fresh Dive Soft Gum Cool Peppermint",
     "1 pcs",
@@ -21038,7 +21001,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572747",
+    "bm-2572747",
     "snacks-sweets",
     "Mentos Pure Fresh Strawberry Chewing Gum 8 Pieces",
     "8 pcs",
@@ -21047,7 +21010,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572748",
+    "bm-2572748",
     "snacks-sweets",
     "Mentos White Sweet Mint Sugarfree Chewing Gum",
     "1 pcs",
@@ -21056,7 +21019,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572749",
+    "bm-2572749",
     "snacks-sweets",
     "Mentos White Tutti Frutti Sugarfree Chewing Gum",
     "1 pcs",
@@ -21065,7 +21028,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572751",
+    "bm-2572751",
     "snacks-sweets",
     "Mentos Air Action Eucalyptus Menthol Sugarfree Chewing Gum Bottle",
     "1 pcs",
@@ -21074,7 +21037,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Sugar Free Gum",
   ],
   [
-    "lezzoo-2572655",
+    "bm-2572655",
     "snacks-sweets",
     "Tofix XL Strawberry Flavored Lollipop",
     "1 pcs",
@@ -21083,7 +21046,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Lollipops",
   ],
   [
-    "lezzoo-2572662",
+    "bm-2572662",
     "beverages",
     "Nada Pomegranate Drink",
     "1 pcs",
@@ -21092,7 +21055,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Pomegranate Juice",
   ],
   [
-    "lezzoo-2573205",
+    "bm-2573205",
     "baby-personal-care",
     "Zagon Stainless Steel Defining Brow Duo Scissors and Comb",
     "1 pcs",
@@ -21101,7 +21064,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Makeup Tools",
   ],
   [
-    "lezzoo-2573206",
+    "bm-2573206",
     "baby-personal-care",
     "Zagon Grooming Set",
     "1 pcs",
@@ -21110,7 +21073,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Makeup Tools",
   ],
   [
-    "lezzoo-2573217",
+    "bm-2573217",
     "baby-personal-care",
     "DA Prime Formula Strong Hold Hair Styling Powder",
     "1 pcs",
@@ -21119,7 +21082,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2573219",
+    "bm-2573219",
     "baby-personal-care",
     "DA Prime Formula Supreme Hold Hair Styling Powder",
     "1 pcs",
@@ -21128,7 +21091,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2573231",
+    "bm-2573231",
     "baby-personal-care",
     "DA Privé Series Styling Wax Matte Pomade Strong Hold",
     "1 pcs",
@@ -21137,7 +21100,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Hair Styling",
   ],
   [
-    "lezzoo-2573245",
+    "bm-2573245",
     "pantry-grains",
     "Golden Best Chicken Bouillon Powder",
     "1 pcs",
@@ -21146,7 +21109,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken & Beef Stock",
   ],
   [
-    "lezzoo-2573250",
+    "bm-2573250",
     "pantry-grains",
     "Dr. Oetker Chocolate Sauce Mix",
     "1 pcs",
@@ -21155,7 +21118,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Dessert Toppings & Syrups",
   ],
   [
-    "lezzoo-2573253",
+    "bm-2573253",
     "pantry-grains",
     "Dr. Oetker Baking Powder Multipack Box",
     "1 pcs",
@@ -21164,7 +21127,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Baking Powder & Yeast",
   ],
   [
-    "lezzoo-2573641",
+    "bm-2573641",
     "household",
     "Al Emlaq Multi-Purpose Cleaner Spray",
     "1 pcs",
@@ -21173,7 +21136,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Multi-Purpose Cleaners",
   ],
   [
-    "lezzoo-2573660",
+    "bm-2573660",
     "frozen-meats",
     "Beko Frozen Boneless Skinless Chicken Breasts",
     "1 pcs",
@@ -21182,7 +21145,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Breast",
   ],
   [
-    "lezzoo-2574773",
+    "bm-2574773",
     "frozen-meats",
     "Elleziz Frozen Chicken Breast Boneless Skinless 700g",
     "700 g",
@@ -21191,7 +21154,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chicken Breast",
   ],
   [
-    "lezzoo-2573838",
+    "bm-2573838",
     "frozen-meats",
     "Pinar Pizzatto Italiano Pizza Topped with Turkey Pepperoni",
     "1 pcs",
@@ -21200,7 +21163,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Frozen Pizza",
   ],
   [
-    "lezzoo-2573839",
+    "bm-2573839",
     "frozen-meats",
     "Pinar Doyum Sliced Heat Treated Turkey Sucuk",
     "1 pcs",
@@ -21209,7 +21172,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2573840",
+    "bm-2573840",
     "frozen-meats",
     "Pinar Ac Bitir Smoked Turkey 60g",
     "60 g",
@@ -21218,7 +21181,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2573841",
+    "bm-2573841",
     "frozen-meats",
     "Pinar Keyifle Sliced Turkey Salami",
     "1 pcs",
@@ -21227,7 +21190,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2573842",
+    "bm-2573842",
     "frozen-meats",
     "Pinar Acikbufe Turkey Salami",
     "1 pcs",
@@ -21236,7 +21199,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2573843",
+    "bm-2573843",
     "frozen-meats",
     "Pinar Ac Bitir Sliced Turkey Salami",
     "1 pcs",
@@ -21245,7 +21208,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Turkey Cold Cuts",
   ],
   [
-    "lezzoo-2573844",
+    "bm-2573844",
     "pantry-grains",
     "Dardanel Tuna in Sunflower Oil",
     "1 pcs",
@@ -21254,7 +21217,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2576275",
+    "bm-2576275",
     "pantry-grains",
     "Al Durra Tuna Chunks",
     "1 pcs",
@@ -21263,7 +21226,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Canned Tuna",
   ],
   [
-    "lezzoo-2574143",
+    "bm-2574143",
     "pantry-grains",
     "Bifood Choco Flakes Chocolate Flavoured Corn Flakes",
     "1 pcs",
@@ -21272,7 +21235,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2574148",
+    "bm-2574148",
     "pantry-grains",
     "Bifood Lupi Choco Cereal Shells",
     "1 pcs",
@@ -21281,7 +21244,7 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
     "Chocolate Cereal",
   ],
   [
-    "lezzoo-2574147",
+    "bm-2574147",
     "pantry-grains",
     "Bifood Corn Flakes with Honey and Nuts",
     "1 pcs",
@@ -21293,22 +21256,22 @@ const RAW_LEZZOO_PRODUCTS: RawLezzooTuple[] = [
 
 let sourceUrlByKeyCache: Map<string, string> | null = null;
 
-export function getLezzooSourceUrlByR2Key(r2Key: string): string | null {
+export function getMarketSourceUrlByR2Key(r2Key: string): string | null {
   if (!sourceUrlByKeyCache) {
-    const map = new Map<string, string>(Object.entries(LEZZOO_CATEGORY_IMAGE_SOURCES));
-    for (const row of RAW_LEZZOO_PRODUCTS) {
+    const map = new Map<string, string>(Object.entries(MARKET_CATEGORY_IMAGE_SOURCES));
+    for (const row of RAW_MARKET_PRODUCTS) {
       const id = row[0];
       const sourceUrl = row[5];
-      map.set(`products/${id}.${getLezzooImageExt(sourceUrl)}`, sourceUrl);
+      map.set(`products/${id}.${getMarketImageExt(sourceUrl)}`, sourceUrl);
     }
     sourceUrlByKeyCache = map;
   }
   return sourceUrlByKeyCache.get(r2Key) ?? null;
 }
 
-export const LEZZOO_PRODUCTS: Product[] = RAW_LEZZOO_PRODUCTS.map(
+export const MARKET_PRODUCTS: Product[] = RAW_MARKET_PRODUCTS.map(
   ([id, baseCategoryId, name, unit, priceIqd, sourceImageUrl, subCategory], index) => {
-    const categoryId = resolveLezzooCategoryId(baseCategoryId, subCategory);
+    const categoryId = resolveMarketCategoryId(baseCategoryId, subCategory);
     return {
       id,
       categoryId,
@@ -21318,7 +21281,7 @@ export const LEZZOO_PRODUCTS: Product[] = RAW_LEZZOO_PRODUCTS.map(
       priceIqd,
       originalPriceIqd: null,
       description: `${subCategory} selection available for fast Duhok delivery.`,
-      image: `products/${id}.${getLezzooImageExt(sourceImageUrl)}`,
+      image: `products/${id}.${getMarketImageExt(sourceImageUrl)}`,
       available: true,
       stockQuantity: 24,
       featured: false,
