@@ -385,6 +385,8 @@ export const adminTranslations = {
     mediaCleanerConfirmDesc:
       "Permanently delete {count} unused image file(s) from Cloudflare R2 storage? Active products and banners will not be affected.",
     mediaCleanerDeleted: "Deleted {count} unused images from R2.",
+    mediaCleanerDeleting: "Deleting {done} / {total}…",
+    mediaCleanerShowMore: "Show more ({remaining})",
 
     r2SyncTitle: "Cloudflare R2 image transfer",
     r2SyncSubtitle:
@@ -918,6 +920,8 @@ export const adminTranslations = {
     mediaCleanerConfirmDesc:
       "{count} فایلی وێنەی بەکارنەهاتوو بە تەواوی لە Cloudflare R2 بسڕدرێتەوە؟ بەرهەم و ئافیشە چالاکەکان کاریان تێناکرێت.",
     mediaCleanerDeleted: "{count} وێنەی بەکارنەهاتوو لە R2 سڕایەوە.",
+    mediaCleanerDeleting: "سڕینەوە {done} / {total}…",
+    mediaCleanerShowMore: "پیشاندانی زیاتر ({remaining})",
 
     r2SyncTitle: "گواستنەوەی وێنەکان بۆ Cloudflare R2",
     r2SyncSubtitle:
@@ -1442,6 +1446,8 @@ export const adminTranslations = {
     mediaCleanerConfirmDesc:
       "هل تريد حذف {count} ملف صورة غير مستخدم نهائيًا من Cloudflare R2؟ لن تتأثر المنتجات والبانرات النشطة.",
     mediaCleanerDeleted: "تم حذف {count} صورة غير مستخدمة من R2.",
+    mediaCleanerDeleting: "جاري الحذف {done} / {total}…",
+    mediaCleanerShowMore: "عرض المزيد ({remaining})",
 
     r2SyncTitle: "نقل الصور إلى Cloudflare R2",
     r2SyncSubtitle:

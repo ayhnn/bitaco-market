@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CheckCircle2, HardDrive, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -22,6 +22,9 @@ interface R2MediaCleanerProps {
 
 type ScanResult = Awaited<ReturnType<typeof scanOrphanR2Images>>;
 
+const DELETE_BATCH_SIZE = 200;
+const PREVIEW_PAGE_SIZE = 60;
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
@@ -33,9 +36,15 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
   const { ta } = useAdminI18n();
   const [scanning, setScanning] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteProgress, setDeleteProgress] = useState<{ done: number; total: number } | null>(
+    null,
+  );
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [visibleCount, setVisibleCount] = useState(PREVIEW_PAGE_SIZE);
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const selectedKeySet = useMemo(() => new Set(selectedKeys), [selectedKeys]);
 
   const handleScan = async () => {
     if (scanning || deleting || disabled) return;
@@ -44,6 +53,7 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
       const result = await scanOrphanR2Images();
       setScanResult(result);
       setSelectedKeys(result.orphans.map((o) => o.key));
+      setVisibleCount(PREVIEW_PAGE_SIZE);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : ta("genericError"));
     } finally {
@@ -61,21 +71,36 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
     setConfirmOpen(false);
     if (deleting || previewReadOnly || selectedKeys.length === 0) return;
     setDeleting(true);
+    const total = selectedKeys.length;
+    let deletedTotal = 0;
+    setDeleteProgress({ done: 0, total });
     try {
-      const count = selectedKeys.length;
-      await deleteR2ImageObjects({ data: { keys: selectedKeys } });
-      toast.success(ta("mediaCleanerDeleted", { count }));
-      const refreshed = await scanOrphanR2Images();
-      setScanResult(refreshed);
-      setSelectedKeys(refreshed.orphans.map((o) => o.key));
+      for (let i = 0; i < total; i += DELETE_BATCH_SIZE) {
+        const chunk = selectedKeys.slice(i, i + DELETE_BATCH_SIZE);
+        const res = await deleteR2ImageObjects({ data: { keys: chunk } });
+        deletedTotal += res.deletedCount ?? chunk.length;
+        setDeleteProgress({ done: Math.min(i + chunk.length, total), total });
+      }
+      toast.success(ta("mediaCleanerDeleted", { count: deletedTotal }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : ta("genericError"));
     } finally {
+      try {
+        const refreshed = await scanOrphanR2Images();
+        setScanResult(refreshed);
+        setSelectedKeys(refreshed.orphans.map((o) => o.key));
+        setVisibleCount(PREVIEW_PAGE_SIZE);
+      } catch {
+        // Keep current scan state if refresh fails transiently.
+      }
+      setDeleteProgress(null);
       setDeleting(false);
     }
   };
 
   const isBusy = disabled || scanning || deleting;
+  const visibleOrphans = scanResult ? scanResult.orphans.slice(0, visibleCount) : [];
+  const remainingOrphans = scanResult ? Math.max(0, scanResult.orphans.length - visibleCount) : 0;
 
   return (
     <section className="rounded-xl border border-border bg-card p-4 sm:p-6">
@@ -101,7 +126,7 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
 
       {scanResult && (
         <div className="mt-4 space-y-4 border-t border-border pt-4">
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground tabular-nums">
             {ta("mediaCleanerStats", {
               total: scanResult.totalObjects,
               used: scanResult.referencedCount,
@@ -117,7 +142,7 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2.5">
-                <span className="text-xs font-semibold text-foreground">
+                <span className="text-xs font-semibold text-foreground tabular-nums">
                   {ta("mediaCleanerUnusedSummary", {
                     count: scanResult.orphans.length,
                     size: formatBytes(scanResult.totalOrphanBytes),
@@ -146,19 +171,24 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
                     type="button"
                     size="sm"
                     variant="destructive"
-                    className="h-8 text-xs"
+                    className="h-8 text-xs tabular-nums"
                     disabled={isBusy || previewReadOnly || selectedKeys.length === 0}
                     onClick={() => setConfirmOpen(true)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    {ta("mediaCleanerDeleteSelected", { count: selectedKeys.length })}
+                    {deleting && deleteProgress
+                      ? ta("mediaCleanerDeleting", {
+                          done: deleteProgress.done,
+                          total: deleteProgress.total,
+                        })
+                      : ta("mediaCleanerDeleteSelected", { count: selectedKeys.length })}
                   </Button>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-                {scanResult.orphans.map((item) => {
-                  const checked = selectedKeys.includes(item.key);
+                {visibleOrphans.map((item) => {
+                  const checked = selectedKeySet.has(item.key);
                   return (
                     <label
                       key={item.key}
@@ -196,6 +226,21 @@ export function R2MediaCleaner({ disabled = false, previewReadOnly = false }: R2
                   );
                 })}
               </div>
+
+              {remainingOrphans > 0 && (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={isBusy}
+                    onClick={() => setVisibleCount((count) => count + PREVIEW_PAGE_SIZE)}
+                    className="h-9 text-xs tabular-nums"
+                  >
+                    {ta("mediaCleanerShowMore", { remaining: remainingOrphans })}
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>

@@ -781,9 +781,7 @@ function extractR2KeyFromImageRef(image: string): string | null {
   }
 }
 
-export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(async () => {
-  await requireAdminSession();
-  const [db, bucket] = await Promise.all([getD1(), getR2()]);
+async function collectReferencedR2Keys(db: D1Database): Promise<Set<string>> {
   const [productImgs, categoryImgs, heroImgs] = await Promise.all([
     db.prepare("SELECT image FROM products WHERE image != ''").all<{ image: string }>(),
     db.prepare("SELECT image FROM categories WHERE image != ''").all<{ image: string }>(),
@@ -793,13 +791,29 @@ export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(asy
   const usedKeys = new Set<string>();
   for (const row of [...productImgs.results, ...categoryImgs.results, ...heroImgs.results]) {
     const key = extractR2KeyFromImageRef(row.image);
-    if (key) usedKeys.add(key);
+    if (!key) continue;
+    usedKeys.add(key);
+    if (!key.startsWith("thumbs/360/")) {
+      try {
+        usedKeys.add(sanitizeImageObjectKey(`thumbs/360/${key}`));
+      } catch {
+        // Ignore unexpected keys outside valid object paths.
+      }
+    }
   }
+
+  return usedKeys;
+}
+
+export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdminSession();
+  const [db, bucket] = await Promise.all([getD1(), getR2()]);
+  const usedKeys = await collectReferencedR2Keys(db);
 
   if (typeof bucket.list !== "function") {
     return {
       totalObjects: 0,
-      referencedCount: usedKeys.size,
+      referencedCount: 0,
       orphans: [] as Array<{ key: string; size: number; url: string }>,
       totalOrphanBytes: 0,
     };
@@ -821,6 +835,7 @@ export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(asy
 
   const orphans: Array<{ key: string; size: number; url: string }> = [];
   let totalOrphanBytes = 0;
+  let referencedInBucketCount = 0;
 
   for (const obj of allObjects) {
     let normalizedKey = obj.key;
@@ -829,7 +844,9 @@ export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(asy
     } catch {
       continue;
     }
-    if (!usedKeys.has(normalizedKey)) {
+    if (usedKeys.has(normalizedKey)) {
+      referencedInBucketCount += 1;
+    } else {
       orphans.push({
         key: normalizedKey,
         size: obj.size,
@@ -843,7 +860,7 @@ export const scanOrphanR2Images = createServerFn({ method: "POST" }).handler(asy
 
   return {
     totalObjects: allObjects.length,
-    referencedCount: usedKeys.size,
+    referencedCount: referencedInBucketCount,
     orphans,
     totalOrphanBytes,
   };
@@ -853,10 +870,18 @@ export const deleteR2ImageObjects = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ keys: z.array(z.string().min(1)).max(500) }).parse(input))
   .handler(async ({ data }) => {
     await requireAdminSession();
-    const safeKeys = data.keys.map((key) => sanitizeImageObjectKey(key));
-    const bucket = await getR2();
-    await bucket.delete(safeKeys);
-    return { ok: true };
+    const [db, bucket] = await Promise.all([getD1(), getR2()]);
+    const usedKeys = await collectReferencedR2Keys(db);
+    const uniqueSafeKeys = Array.from(new Set(data.keys.map((key) => sanitizeImageObjectKey(key))));
+    const deletableKeys = uniqueSafeKeys.filter((key) => !usedKeys.has(key));
+    if (deletableKeys.length > 0) {
+      await bucket.delete(deletableKeys);
+    }
+    return {
+      ok: true,
+      deletedCount: deletableKeys.length,
+      skippedReferencedCount: uniqueSafeKeys.length - deletableKeys.length,
+    };
   });
 
 const MAX_R2_SYNC_BYTES = 5 * 1024 * 1024;
