@@ -4,7 +4,7 @@ import { useI18n, type Locale } from "@/lib/i18n";
 export const adminTranslations = {
   en: {
     brand: "Bitaco Market",
-    title: "Store administration",
+    title: "Store admin",
     checkingSession: "Checking administrator session…",
     setupPrompt:
       "Create the initial administrator email and password to manage products, categories, and delivery settings.",
@@ -309,7 +309,8 @@ export const adminTranslations = {
     filterDiscounted: "On sale",
     filterFeatured: "Featured",
     filterLowStock: "Low stock",
-    filterUnavailable: "Hidden / Out",
+    filterUnavailable: "Hidden",
+    moreActions: "More actions",
     toggleFeaturedLabel: "Toggle featured: {name}",
     toggleAvailableLabel: "Toggle availability: {name}",
     lowStockBadge: "Low: {count}",
@@ -438,7 +439,7 @@ export const adminTranslations = {
     spreadsheetShowingRows: "Showing {shown} of {total}",
 
     tabPopular: "Popular",
-    tabSales: "Sales & Orders",
+    tabSales: "Sales",
 
     popularTitle: "Homepage Popular Products",
     popularSubtitle:
@@ -545,7 +546,7 @@ export const adminTranslations = {
   },
   ku: {
     brand: "بازاڕی بیتاکۆ",
-    title: "بەڕێوەبردنی بازاڕ",
+    title: "بەڕێوەبردن",
     checkingSession: "پشکنینی دانیشتنی بەڕێوەبەر…",
     setupPrompt:
       "ئیمەیڵ و وشەی نهێنی سەرەتایی بەڕێوەبەر دروست بکە بۆ بەڕێوەبردنی بەرهەمەکان، پۆلەکان و ڕێکخستنی گەیاندن.",
@@ -846,7 +847,8 @@ export const adminTranslations = {
     filterDiscounted: "داشکێنراو",
     filterFeatured: "تایبەت",
     filterLowStock: "کۆگا کەمە",
-    filterUnavailable: "شاراوە / تەواوبوو",
+    filterUnavailable: "شاراوە",
+    moreActions: "کرداری تر",
     toggleFeaturedLabel: "گۆڕینی تایبەت: {name}",
     toggleAvailableLabel: "گۆڕینی بەردەستبوون: {name}",
     lowStockBadge: "کەم: {count}",
@@ -972,7 +974,7 @@ export const adminTranslations = {
     spreadsheetShowingRows: "پیشاندانی {shown} لە {total}",
 
     tabPopular: "باوەکان",
-    tabSales: "فرۆشتن و داواکاری",
+    tabSales: "فرۆشتن",
 
     popularTitle: "بەرهەمە باوەکانی سەرەتا",
     popularSubtitle:
@@ -1078,7 +1080,7 @@ export const adminTranslations = {
   },
   ar: {
     brand: "سوق بيتاكو",
-    title: "إدارة المتجر",
+    title: "الإدارة",
     checkingSession: "جاري التحقق من جلسة المسؤول…",
     setupPrompt:
       "أنشئ بريدًا إلكترونيًا وكلمة مرور أولية للمسؤول لإدارة المنتجات والفئات وإعدادات التوصيل.",
@@ -1372,7 +1374,8 @@ export const adminTranslations = {
     filterDiscounted: "مخفض",
     filterFeatured: "مميز",
     filterLowStock: "مخزون قليل",
-    filterUnavailable: "مخفي / نافد",
+    filterUnavailable: "مخفي",
+    moreActions: "إجراءات أخرى",
     toggleFeaturedLabel: "تبديل التمييز: {name}",
     toggleAvailableLabel: "تبديل التوفر: {name}",
     lowStockBadge: "متبقي: {count}",
@@ -1497,7 +1500,7 @@ export const adminTranslations = {
     spreadsheetShowingRows: "عرض {shown} من {total}",
 
     tabPopular: "الأكثر طلبًا",
-    tabSales: "المبيعات والطلبات",
+    tabSales: "المبيعات",
 
     popularTitle: "المنتجات الشائعة بالصفحة الرئيسية",
     popularSubtitle:

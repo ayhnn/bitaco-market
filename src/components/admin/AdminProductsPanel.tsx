@@ -2,9 +2,11 @@ import {
   lazy,
   memo,
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
+  useState,
   type Dispatch,
   type SetStateAction,
 } from "react";
@@ -15,12 +17,15 @@ import {
   Eye,
   EyeOff,
   List,
+  MoreVertical,
+  Pencil,
   Plus,
   Search,
   Star,
   Table2,
   Trash2,
   Wrench,
+  X,
 } from "lucide-react";
 import { ProductImage } from "@/components/ProductImage";
 import { Button } from "@/components/ui/button";
@@ -62,12 +67,15 @@ const PromoPosterGenerator = lazy(() =>
 interface AdminProductRowProps {
   product: Product;
   isSelected: boolean;
+  isMenuOpen: boolean;
   locale: Locale;
   currencyLabel: string;
   busy: boolean;
   previewReadOnly: boolean;
   lowStockThreshold: number;
   onToggleSelect: (id: string, checked: boolean) => void;
+  onToggleMenu: (id: string) => void;
+  onCloseMenu: () => void;
   onQuickToggleProductFlag: (product: Product, field: "available" | "featured") => Promise<void>;
   onDuplicateProduct: (draft: ProductDraft) => void;
   onOpenEditProduct: (product: Product) => void;
@@ -77,12 +85,15 @@ interface AdminProductRowProps {
 const AdminProductRow = memo(function AdminProductRow({
   product,
   isSelected,
+  isMenuOpen,
   locale,
   currencyLabel,
   busy,
   previewReadOnly,
   lowStockThreshold,
   onToggleSelect,
+  onToggleMenu,
+  onCloseMenu,
   onQuickToggleProductFlag,
   onDuplicateProduct,
   onOpenEditProduct,
@@ -95,67 +106,98 @@ const AdminProductRow = memo(function AdminProductRow({
     product.stockQuantity > 0 &&
     product.stockQuantity <= lowStockThreshold;
   const isOutOfStock = !product.available || product.stockQuantity === 0;
+  const displayName = localizeProductName(product.id, product.name, locale);
+
+  const handleDuplicate = () => {
+    onCloseMenu();
+    onDuplicateProduct({
+      id: slugify(`${product.id}-copy`),
+      categoryId: product.categoryId,
+      name: `${product.name} (Copy)`,
+      unit: product.unit,
+      priceIqd: product.priceIqd,
+      originalPriceIqd: product.originalPriceIqd ?? null,
+      description: product.description,
+      image: product.image,
+      available: product.available,
+      stockQuantity: product.stockQuantity,
+      featured: false,
+      sortOrder: product.sortOrder + 1,
+      variants: [],
+    });
+  };
 
   return (
-    <div className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <input
-          type="checkbox"
-          checked={isSelected}
-          aria-label={ta("selectProductLabel", { name: product.name })}
-          onChange={(event) => onToggleSelect(product.id, event.target.checked)}
-          className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary"
-        />
-        <ProductImage
-          src={product.image ? resolveProductImage(product.image) : ""}
-          alt={product.name}
-          width={52}
-          height={52}
-          className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover sm:h-13 sm:w-13"
-        />
+    <div
+      className={`relative -mx-3 flex items-center gap-2 px-3 py-2 transition-colors sm:-mx-5 sm:gap-3 sm:px-5 sm:py-2.5 ${
+        isSelected ? "bg-secondary/45" : "hover:bg-surface/40"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={isSelected}
+        aria-label={ta("selectProductLabel", { name: product.name })}
+        onChange={(event) => onToggleSelect(product.id, event.target.checked)}
+        className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary"
+      />
+
+      <button
+        type="button"
+        onClick={() => onOpenEditProduct(product)}
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-3"
+      >
+        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-white p-0.5 sm:h-12 sm:w-12">
+          <ProductImage
+            src={product.image ? resolveProductImage(product.image) : ""}
+            alt={product.name}
+            width={48}
+            height={48}
+            className="h-full w-full object-contain mix-blend-multiply"
+          />
+        </div>
+
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="truncate text-sm font-bold text-foreground">
-              {localizeProductName(product.id, product.name, locale)}
-            </p>
+          <p
+            className={`truncate text-[13px] font-semibold leading-snug sm:text-sm ${
+              product.available ? "text-foreground" : "text-muted-foreground"
+            }`}
+          >
+            {displayName}
+          </p>
+          <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden text-[11px] leading-tight text-muted-foreground tabular-nums sm:text-xs">
+            <span className="min-w-0 truncate">
+              <span className="font-semibold text-foreground">
+                {formatIqd(product.priceIqd, locale)} {currencyLabel}
+              </span>
+              {product.originalPriceIqd && product.originalPriceIqd > product.priceIqd && (
+                <del className="ms-1 hidden sm:inline">
+                  {formatIqd(product.originalPriceIqd, locale)}
+                </del>
+              )}{" "}
+              · {product.unit} ·{" "}
+              {product.stockQuantity === null
+                ? ta("stockUnlimited")
+                : ta("stockCount", { count: product.stockQuantity })}
+            </span>
             {discountPct !== null && (
-              <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+              <span className="shrink-0 rounded bg-secondary px-1 py-px text-[11px] font-bold text-primary">
                 -{discountPct}%
               </span>
             )}
-            {product.featured && (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                {ta("featuredBadge")}
-              </span>
-            )}
             {isOutOfStock ? (
-              <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
+              <span className="shrink-0 rounded bg-rose-100 px-1 py-px text-[11px] font-semibold text-rose-800">
                 {ta("outOfStockBadge")}
               </span>
             ) : isLowStock ? (
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-900">
+              <span className="shrink-0 rounded bg-amber-100 px-1 py-px text-[11px] font-semibold text-amber-900">
                 {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            <span className="font-semibold text-foreground">
-              {formatIqd(product.priceIqd, locale)} {currencyLabel}
-            </span>
-            {product.originalPriceIqd && product.originalPriceIqd > product.priceIqd && (
-              <del className="ms-1.5">
-                {formatIqd(product.originalPriceIqd, locale)} {currencyLabel}
-              </del>
-            )}{" "}
-            · {product.unit} ·{" "}
-            {product.stockQuantity === null
-              ? ta("stockUnlimited")
-              : ta("stockCount", { count: product.stockQuantity })}
-          </p>
         </div>
-      </div>
+      </button>
 
-      <div className="flex items-center justify-end gap-1 ps-7 sm:ps-0">
+      <div className="flex shrink-0 items-center gap-0.5">
         <Button
           type="button"
           size="icon"
@@ -168,74 +210,135 @@ const AdminProductRow = memo(function AdminProductRow({
         >
           <Star
             className={`h-4 w-4 ${
-              product.featured ? "fill-amber-400 text-amber-500" : "text-muted-foreground"
+              product.featured ? "fill-amber-400 text-amber-500" : "text-muted-foreground/70"
             }`}
           />
         </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label={ta("toggleAvailableLabel", { name: product.name })}
-          aria-pressed={product.available}
-          disabled={busy || previewReadOnly}
-          onClick={() => void onQuickToggleProductFlag(product, "available")}
-          className="h-9 w-9 rounded-lg hover:bg-surface"
-        >
-          {product.available ? (
-            <Eye className="h-4 w-4 text-primary" />
-          ) : (
-            <EyeOff className="h-4 w-4 text-muted-foreground" />
+
+        {/* Desktop inline ghost actions */}
+        <div className="hidden items-center gap-0.5 sm:flex">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={ta("toggleAvailableLabel", { name: product.name })}
+            aria-pressed={product.available}
+            disabled={busy || previewReadOnly}
+            onClick={() => void onQuickToggleProductFlag(product, "available")}
+            className="h-9 w-9 rounded-lg hover:bg-surface"
+          >
+            {product.available ? (
+              <Eye className="h-4 w-4 text-primary" />
+            ) : (
+              <EyeOff className="h-4 w-4 text-muted-foreground" />
+            )}
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            title={ta("duplicateProduct")}
+            aria-label={`${ta("duplicateProduct")}: ${product.name}`}
+            onClick={handleDuplicate}
+            disabled={busy}
+            className="h-9 w-9 rounded-lg hover:bg-surface"
+          >
+            <Copy className="h-4 w-4 text-muted-foreground" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={ta("deleteTargetLabel", { name: product.name })}
+            onClick={() => onRequestDeleteProduct(product)}
+            disabled={busy || previewReadOnly}
+            className="h-9 w-9 rounded-lg hover:bg-rose-50"
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+
+        {/* Mobile overflow menu */}
+        <div className="relative sm:hidden" data-row-menu>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={ta("moreActions")}
+            aria-expanded={isMenuOpen}
+            aria-haspopup="menu"
+            onClick={() => onToggleMenu(product.id)}
+            className="h-9 w-9 rounded-lg hover:bg-surface"
+          >
+            <MoreVertical className="h-4 w-4 text-muted-foreground" />
+          </Button>
+
+          {isMenuOpen && (
+            <div
+              role="menu"
+              className="absolute end-0 top-full z-30 mt-1 min-w-[172px] rounded-xl border border-border/80 bg-card p-1 shadow-[0_12px_32px_rgba(12,45,19,0.16)]"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onCloseMenu();
+                  onOpenEditProduct(product);
+                }}
+                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-start text-xs font-semibold text-foreground hover:bg-surface"
+              >
+                <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                {ta("edit")}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy || previewReadOnly}
+                onClick={() => {
+                  onCloseMenu();
+                  void onQuickToggleProductFlag(product, "available");
+                }}
+                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-start text-xs font-semibold text-foreground hover:bg-surface disabled:opacity-50"
+              >
+                {product.available ? (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
+                    {ta("bulkSetHidden")}
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3.5 w-3.5 text-primary" />
+                    {ta("bulkSetAvailable")}
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                onClick={handleDuplicate}
+                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-start text-xs font-semibold text-foreground hover:bg-surface disabled:opacity-50"
+              >
+                <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                {ta("duplicateProduct")}
+              </button>
+              <div className="my-1 border-t border-border/70" />
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy || previewReadOnly}
+                onClick={() => {
+                  onCloseMenu();
+                  onRequestDeleteProduct(product);
+                }}
+                className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-start text-xs font-semibold text-destructive hover:bg-rose-50 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {ta("confirmDelete")}
+              </button>
+            </div>
           )}
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          title={ta("duplicateProduct")}
-          aria-label={`${ta("duplicateProduct")}: ${product.name}`}
-          onClick={() =>
-            onDuplicateProduct({
-              id: slugify(`${product.id}-copy`),
-              categoryId: product.categoryId,
-              name: `${product.name} (Copy)`,
-              unit: product.unit,
-              priceIqd: product.priceIqd,
-              originalPriceIqd: product.originalPriceIqd ?? null,
-              description: product.description,
-              image: product.image,
-              available: product.available,
-              stockQuantity: product.stockQuantity,
-              featured: false,
-              sortOrder: product.sortOrder + 1,
-              variants: [],
-            })
-          }
-          disabled={busy}
-          className="h-9 w-9 rounded-lg hover:bg-surface"
-        >
-          <Copy className="h-4 w-4 text-muted-foreground" />
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => onOpenEditProduct(product)}
-          className="h-9 rounded-lg border-border/80 px-3"
-        >
-          {ta("edit")}
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label={ta("deleteTargetLabel", { name: product.name })}
-          onClick={() => onRequestDeleteProduct(product)}
-          disabled={busy || previewReadOnly}
-          className="h-9 w-9 rounded-lg hover:bg-rose-50"
-        >
-          <Trash2 className="h-4 w-4 text-destructive" />
-        </Button>
+        </div>
       </div>
     </div>
   );
@@ -316,6 +419,7 @@ export function AdminProductsPanel({
 }: AdminProductsPanelProps) {
   const { ta } = useAdminI18n();
   const { locale, t } = useI18n();
+  const [openMenuProductId, setOpenMenuProductId] = useState<string | null>(null);
 
   const selectedIdSet = useMemo(() => new Set(selectedProductIds), [selectedProductIds]);
   const currencyLabel = t("currencyIqd");
@@ -323,8 +427,49 @@ export function AdminProductsPanel({
     () => filteredProducts.slice(0, adminVisibleCount),
     [filteredProducts, adminVisibleCount],
   );
+  const selectableVisibleIds = useMemo(
+    () => filteredProducts.slice(0, Math.min(200, adminVisibleCount)).map((item) => item.id),
+    [filteredProducts, adminVisibleCount],
+  );
+  const selectedVisibleCount = useMemo(
+    () => selectableVisibleIds.filter((id) => selectedIdSet.has(id)).length,
+    [selectableVisibleIds, selectedIdSet],
+  );
+  const allVisibleSelected =
+    selectableVisibleIds.length > 0 && selectedVisibleCount === selectableVisibleIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
+
   const hasMoreAdminItems = adminVisibleCount < filteredProducts.length;
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
+  const showBulkBar = productViewMode === "list" && selectedProductIds.length > 0;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected;
+    }
+  }, [someVisibleSelected]);
+
+  useEffect(() => {
+    if (!openMenuProductId) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (!target?.closest("[data-row-menu]")) {
+        setOpenMenuProductId(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenMenuProductId(null);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuProductId]);
 
   useEffect(() => {
     if (!hasMoreAdminItems || productViewMode !== "list") return;
@@ -344,8 +489,8 @@ export function AdminProductsPanel({
     return () => observer.disconnect();
   }, [hasMoreAdminItems, productViewMode, filteredProducts.length, setAdminVisibleCount]);
 
-  const handleToggleSelect = useMemo(
-    () => (id: string, checked: boolean) => {
+  const handleToggleSelect = useCallback(
+    (id: string, checked: boolean) => {
       setSelectedProductIds((prev) => {
         if (checked) {
           if (prev.includes(id) || prev.length >= 200) return prev;
@@ -357,22 +502,57 @@ export function AdminProductsPanel({
     [setSelectedProductIds],
   );
 
+  const handleToggleMenu = useCallback((id: string) => {
+    setOpenMenuProductId((current) => (current === id ? null : id));
+  }, []);
+
+  const handleCloseMenu = useCallback(() => {
+    setOpenMenuProductId(null);
+  }, []);
+
+  const handleToggleSelectVisible = () => {
+    if (allVisibleSelected || someVisibleSelected) {
+      setSelectedProductIds([]);
+    } else {
+      setSelectedProductIds(selectableVisibleIds);
+    }
+  };
+
+  const formattedTotal = products.length.toLocaleString(locale);
+  const formattedFiltered = filteredProducts.length.toLocaleString(locale);
+
   return (
-    <div className="mt-4 space-y-4">
-      <section className="overflow-hidden rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {filteredProducts.length !== products.length
-                ? ta("productsFilteredCount", {
-                    shown: filteredProducts.length,
-                    total: products.length,
-                  })
-                : ta("productsCount", { count: products.length })}
-            </p>
+    <div className={`mt-2.5 space-y-3 sm:mt-4 sm:space-y-4 ${showBulkBar ? "pb-28 sm:pb-24" : ""}`}>
+      <section className="rounded-xl border border-border/80 bg-card px-3 py-3 shadow-2xs sm:p-5">
+        {/* Compact single-line top bar: select-all + count on start, view switch + Add on end */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {productViewMode === "list" && filteredProducts.length > 0 && (
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={handleToggleSelectVisible}
+                aria-label={ta("bulkSelectVisible", { count: selectableVisibleIds.length })}
+                className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary"
+              />
+            )}
+            <span className="truncate text-xs font-semibold tabular-nums text-muted-foreground sm:text-sm">
+              {selectedProductIds.length > 0 ? (
+                <span className="font-bold text-primary">
+                  {ta("bulkSelectedCount", {
+                    count: selectedProductIds.length.toLocaleString(locale),
+                  })}
+                </span>
+              ) : filteredProducts.length !== products.length ? (
+                `${formattedFiltered} / ${formattedTotal}`
+              ) : (
+                formattedTotal
+              )}
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div
               role="group"
               aria-label={ta("tabProducts")}
@@ -381,32 +561,37 @@ export function AdminProductsPanel({
               <button
                 type="button"
                 onClick={() => setProductViewMode("list")}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
+                aria-label={ta("viewModeList")}
+                title={ta("viewModeList")}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
                   productViewMode === "list"
                     ? "bg-card text-foreground shadow-2xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
-                {ta("viewModeList")}
+                <span className="hidden sm:inline">{ta("viewModeList")}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setProductViewMode("spreadsheet")}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
+                aria-label={ta("viewModeSpreadsheet")}
+                title={ta("viewModeSpreadsheet")}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
                   productViewMode === "spreadsheet"
                     ? "bg-card text-primary shadow-2xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Table2 className="h-3.5 w-3.5" />
-                {ta("viewModeSpreadsheet")}
+                <span className="hidden sm:inline">{ta("viewModeSpreadsheet")}</span>
               </button>
             </div>
+
             <Button
               type="button"
               size="sm"
-              className="h-10 flex-1 rounded-lg px-3.5 sm:flex-initial"
+              className="h-9 whitespace-nowrap rounded-lg px-3 text-xs font-semibold"
               onClick={onOpenNewProduct}
               disabled={busy || imageUploading || categories.length === 0}
             >
@@ -416,37 +601,39 @@ export function AdminProductsPanel({
           </div>
         </div>
 
-        <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        {/* Single-row Search + Category */}
+        <div className="mt-2.5 flex gap-1.5 sm:mt-3 sm:gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
               value={productQuery}
               onChange={(event) => setProductQuery(event.target.value)}
               placeholder={ta("searchPlaceholder")}
               aria-label={ta("searchLabel")}
-              className="h-10 rounded-lg border-border/80 bg-surface/40 ps-9 focus-visible:bg-card"
+              className="h-9.5 rounded-lg border-border/80 bg-surface/40 ps-8.5 text-xs focus-visible:bg-card sm:h-10 sm:ps-9 sm:text-sm"
             />
           </div>
           <select
             value={productCategoryFilter}
             onChange={(event) => setProductCategoryFilter(event.target.value)}
             aria-label={ta("filterByCategory")}
-            className="h-10 rounded-lg border border-border/80 bg-surface/40 px-3 text-sm text-foreground focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9.5 w-[42%] max-w-[13.5rem] shrink-0 truncate rounded-lg border border-border/80 bg-surface/40 px-2.5 text-xs font-medium text-foreground focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10 sm:w-56 sm:px-3 sm:text-sm"
           >
             <option value="">
-              {ta("allCategoriesFilter")} ({products.length})
+              {ta("allCategoriesFilter")} ({formattedTotal})
             </option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {localizeCategoryName(category.id, category.name, locale)} (
-                {categoryProductCounts.get(category.id) ?? 0})
+                {(categoryProductCounts.get(category.id) ?? 0).toLocaleString(locale)})
               </option>
             ))}
           </select>
         </div>
 
-        <div className="scroll-fade-x mt-3 flex gap-1 overflow-x-auto pb-1 pe-8 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Harmonized soft-tint filter chips */}
+        <div className="scroll-fade-x mt-2 flex gap-1 overflow-x-auto pb-0.5 pe-8 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "all", label: ta("filterAll") },
@@ -460,10 +647,10 @@ export function AdminProductsPanel({
               key={chip.id}
               type="button"
               onClick={() => setProductStatusFilter(chip.id)}
-              className={`h-9 shrink-0 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
+              className={`h-8 shrink-0 rounded-lg px-3 text-xs transition-colors sm:h-8.5 ${
                 productStatusFilter === chip.id
-                  ? "bg-primary text-white shadow-2xs"
-                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
+                  ? "bg-secondary font-bold text-primary"
+                  : "font-medium text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               {chip.label}
@@ -471,144 +658,36 @@ export function AdminProductsPanel({
           ))}
         </div>
 
-        {productViewMode === "list" && filteredProducts.length > 0 && (
-          <div className="-mx-3.5 mt-2 flex flex-wrap items-center gap-2 border-y border-border/60 bg-surface/55 px-3.5 py-2.5 sm:-mx-5 sm:px-5">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-9 text-xs"
-              onClick={() => {
-                const visibleIds = filteredProducts
-                  .slice(0, adminVisibleCount)
-                  .slice(0, 200)
-                  .map((item) => item.id);
-                setSelectedProductIds(visibleIds);
-              }}
-            >
-              {ta("bulkSelectVisible", {
-                count: Math.min(200, Math.min(adminVisibleCount, filteredProducts.length)),
-              })}
-            </Button>
-            {selectedProductIds.length > 0 && (
-              <>
-                <span className="text-xs font-bold tabular-nums text-primary">
-                  {ta("bulkSelectedCount", { count: selectedProductIds.length })}
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <select
-                    aria-label={ta("bulkMoveCategory")}
-                    value={bulkTargetCategoryId}
-                    onChange={(event) => setBulkTargetCategoryId(event.target.value)}
-                    className="h-9 rounded-md border border-input bg-white px-2.5 text-xs text-foreground"
-                  >
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {localizeCategoryName(category.id, category.name, locale)}
-                      </option>
-                    ))}
-                  </select>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || previewReadOnly || !bulkTargetCategoryId}
-                    onClick={() => void onBulkAction("set-category")}
-                    className="h-9 text-xs"
-                  >
-                    {ta("bulkMoveApply")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || previewReadOnly}
-                    onClick={() => void onBulkAction("set-available")}
-                    className="h-9 text-xs"
-                  >
-                    {ta("bulkSetAvailable")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || previewReadOnly}
-                    onClick={() => void onBulkAction("set-hidden")}
-                    className="h-9 text-xs"
-                  >
-                    {ta("bulkSetHidden")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || previewReadOnly}
-                    onClick={() => void onBulkAction("set-featured")}
-                    className="h-9 text-xs"
-                  >
-                    {ta("bulkSetFeatured")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || previewReadOnly}
-                    onClick={() => void onBulkAction("clear-featured")}
-                    className="h-9 text-xs"
-                  >
-                    {ta("bulkClearFeatured")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || previewReadOnly}
-                    onClick={onBulkDeleteSelected}
-                    className="h-9 gap-1 border-rose-300 bg-rose-50 text-xs font-semibold text-destructive hover:bg-rose-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {ta("bulkDeleteSelected", { count: selectedProductIds.length })}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setSelectedProductIds([])}
-                    className="h-9 text-xs"
-                  >
-                    {ta("bulkClearSelection")}
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
         {productViewMode === "spreadsheet" ? (
-          <Suspense
-            fallback={<div className="py-10 text-center text-sm text-muted-foreground">…</div>}
-          >
-            <BulkSpreadsheetEditor
-              products={filteredProducts}
-              categories={categories}
-              disabled={busy || imageUploading}
-              previewReadOnly={previewReadOnly}
-              onRefresh={onRefreshAdminData}
-            />
-          </Suspense>
+          <div className="mt-2.5 border-t border-border/70 pt-2.5">
+            <Suspense
+              fallback={<div className="py-10 text-center text-sm text-muted-foreground">…</div>}
+            >
+              <BulkSpreadsheetEditor
+                products={filteredProducts}
+                categories={categories}
+                disabled={busy || imageUploading}
+                previewReadOnly={previewReadOnly}
+                onRefresh={onRefreshAdminData}
+              />
+            </Suspense>
+          </div>
         ) : (
-          <div className="mt-3 divide-y divide-border">
+          <div className="mt-2 divide-y divide-border/70 border-t border-border/70">
             {visibleProducts.map((product) => (
               <AdminProductRow
                 key={product.id}
                 product={product}
                 isSelected={selectedIdSet.has(product.id)}
+                isMenuOpen={openMenuProductId === product.id}
                 locale={locale}
                 currencyLabel={currencyLabel}
                 busy={busy}
                 previewReadOnly={previewReadOnly}
                 lowStockThreshold={lowStockThreshold}
                 onToggleSelect={handleToggleSelect}
+                onToggleMenu={handleToggleMenu}
+                onCloseMenu={handleCloseMenu}
                 onQuickToggleProductFlag={onQuickToggleProductFlag}
                 onDuplicateProduct={onDuplicateProduct}
                 onOpenEditProduct={onOpenEditProduct}
@@ -630,7 +709,7 @@ export function AdminProductsPanel({
             ) : (
               filteredProducts.length > 60 && (
                 <p className="py-4 text-center text-xs font-medium tabular-nums text-muted-foreground">
-                  {ta("allItemsShown", { count: filteredProducts.length })}
+                  {ta("allItemsShown", { count: formattedFiltered })}
                 </p>
               )
             )}
@@ -674,6 +753,113 @@ export function AdminProductsPanel({
           </div>
         )}
       </section>
+
+      {/* Floating bottom bulk action bar in thumb zone */}
+      {showBulkBar && (
+        <div
+          role="region"
+          aria-label={ta("bulkSelectedCount", {
+            count: selectedProductIds.length.toLocaleString(locale),
+          })}
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-card/95 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(12,45,19,0.14)] backdrop-blur-xl"
+        >
+          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex items-center justify-between gap-2 sm:justify-start">
+              <span className="rounded-md bg-secondary px-2 py-1 text-xs font-bold tabular-nums text-primary">
+                {ta("bulkSelectedCount", {
+                  count: selectedProductIds.length.toLocaleString(locale),
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedProductIds([])}
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-surface hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+                {ta("bulkClearSelection")}
+              </button>
+            </div>
+
+            <div className="scroll-fade-x flex items-center gap-1.5 overflow-x-auto pb-0.5 pe-6 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0 [&::-webkit-scrollbar]:hidden">
+              <select
+                aria-label={ta("bulkMoveCategory")}
+                value={bulkTargetCategoryId}
+                onChange={(event) => setBulkTargetCategoryId(event.target.value)}
+                className="h-9 max-w-[10.5rem] shrink-0 rounded-lg border border-input bg-white px-2 text-xs font-medium text-foreground"
+              >
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {localizeCategoryName(category.id, category.name, locale)}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || previewReadOnly || !bulkTargetCategoryId}
+                onClick={() => void onBulkAction("set-category")}
+                className="h-9 shrink-0 rounded-lg text-xs"
+              >
+                {ta("bulkMoveApply")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || previewReadOnly}
+                onClick={() => void onBulkAction("set-available")}
+                className="h-9 shrink-0 rounded-lg text-xs"
+              >
+                {ta("bulkSetAvailable")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || previewReadOnly}
+                onClick={() => void onBulkAction("set-hidden")}
+                className="h-9 shrink-0 rounded-lg text-xs"
+              >
+                {ta("bulkSetHidden")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || previewReadOnly}
+                onClick={() => void onBulkAction("set-featured")}
+                className="h-9 shrink-0 rounded-lg text-xs"
+              >
+                {ta("bulkSetFeatured")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || previewReadOnly}
+                onClick={() => void onBulkAction("clear-featured")}
+                className="h-9 shrink-0 rounded-lg text-xs"
+              >
+                {ta("bulkClearFeatured")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy || previewReadOnly}
+                onClick={onBulkDeleteSelected}
+                className="h-9 shrink-0 gap-1 rounded-lg border-rose-300 bg-rose-50 text-xs font-semibold text-destructive hover:bg-rose-100"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {ta("bulkDeleteSelected", {
+                  count: selectedProductIds.length.toLocaleString(locale),
+                })}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

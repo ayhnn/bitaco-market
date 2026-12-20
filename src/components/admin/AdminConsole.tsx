@@ -957,12 +957,12 @@ export function AdminConsole() {
   ];
 
   return (
-    <div className="min-w-0 bg-surface px-3 py-3 sm:px-5 sm:py-6">
+    <div className="min-w-0 bg-surface px-2.5 py-2 sm:px-5 sm:py-5">
       <div className="mx-auto min-w-0 max-w-6xl">
         <header className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3">
             <div className="min-w-0">
-              <h1 className="truncate text-base font-extrabold leading-tight text-foreground sm:text-lg">
+              <h1 className="truncate text-[15px] font-extrabold leading-tight text-foreground sm:text-lg">
                 {ta("title")}
               </h1>
               <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
@@ -973,7 +973,7 @@ export function AdminConsole() {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {adminData.settings && (
                 <button
                   type="button"
@@ -986,10 +986,10 @@ export function AdminConsole() {
                       : ta("deliveryPausedBadge")
                   }
                   aria-pressed={adminData.settings.deliveryOpen !== false}
-                  className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                  className={`inline-flex h-8.5 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold transition-colors disabled:opacity-50 sm:h-9 sm:border sm:px-2.5 ${
                     adminData.settings.deliveryOpen !== false
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
-                      : "border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100"
+                      ? "bg-emerald-50 text-emerald-900 hover:bg-emerald-100 sm:border-emerald-200"
+                      : "bg-rose-50 text-rose-900 hover:bg-rose-100 sm:border-rose-200"
                   }`}
                 >
                   {adminData.settings.deliveryOpen !== false ? (
@@ -1021,17 +1021,17 @@ export function AdminConsole() {
                 }}
                 aria-label={ta("editOnStorefront")}
                 title={ta("editOnStorefront")}
-                className="h-9 gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold sm:px-3"
+                className="h-8.5 gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold sm:h-9 sm:gap-1.5 sm:px-3"
               >
                 <Pencil className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden min-[400px]:inline sm:hidden">{ta("edit")}</span>
+                <span className="hidden min-[360px]:inline sm:hidden">{ta("edit")}</span>
                 <span className="hidden sm:inline">{ta("editOnStorefront")}</span>
               </Button>
               <Link
                 to="/"
                 aria-label={ta("viewStore")}
                 title={ta("viewStore")}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:gap-1.5 sm:px-3"
+                className="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:w-auto sm:gap-1.5 sm:border sm:border-border sm:bg-card sm:px-3"
               >
                 <Store className="h-4 w-4 shrink-0" />
                 <span className="hidden text-xs font-semibold sm:inline">{ta("viewStore")}</span>
@@ -1042,7 +1042,7 @@ export function AdminConsole() {
                 disabled={effectiveBusy}
                 aria-label={ta("signOut")}
                 title={ta("signOut")}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-rose-50 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:w-auto sm:gap-1.5 sm:px-3"
+                className="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:h-9 sm:w-auto sm:gap-1.5 sm:border sm:border-border sm:bg-card sm:px-3 sm:hover:border-destructive/30"
               >
                 <LogOut className="h-4 w-4 shrink-0" />
                 <span className="hidden text-xs font-semibold sm:inline">{ta("signOut")}</span>

@@ -80,6 +80,11 @@ export function SiteHeader() {
   const desktopSearchRef = useRef<HTMLFormElement>(null);
   const mobileSearchRef = useRef<HTMLFormElement>(null);
 
+  const isAdminRoute = useRouterState({
+    select: (state) =>
+      state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
+  });
+
   const urlSearchQuery = useRouterState({
     select: (state) => {
       if (state.location.pathname !== "/shop") return "";
@@ -500,53 +505,63 @@ export function SiteHeader() {
             </button>
           </div>
         </div>
-        {searchForm(true)}
+        {!isAdminRoute && searchForm(true)}
       </header>
 
-      <nav
-        aria-label={t("mobileNavigation")}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-white/95 px-2 pt-1.5 shadow-[0_-8px_24px_rgba(12,45,19,0.10)] backdrop-blur-xl lg:hidden"
-        style={{ paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))" }}
-      >
-        <div dir={direction} className="mx-auto grid max-w-lg grid-cols-4 items-center gap-1">
-          <Link to="/" activeOptions={{ exact: true }} className="mobile-nav-link">
-            <Home className="h-5 w-5 shrink-0" />
-            <span className="truncate">{t("home")}</span>
-          </Link>
-          <Link to="/categories" className="mobile-nav-link">
-            <LayoutGrid className="h-5 w-5 shrink-0" />
-            <span className="truncate">{t("categories")}</span>
-          </Link>
-          <Link to="/favorites" className="mobile-nav-link">
-            <Heart className="h-5 w-5 shrink-0" />
-            <span className="truncate">{t("favoritesPage")}</span>
-          </Link>
-
-          <div className="flex items-center justify-center">
-            <Link
-              to="/cart"
-              aria-label={`${t("cart")} (${itemCount})`}
-              className="relative flex h-10 w-12 items-center justify-center rounded-full bg-primary text-white shadow-md transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ShoppingCart className="h-4 w-4" />
-              <span className="sr-only">{t("cart")}</span>
-              {itemCount > 0 && (
-                <span className="absolute -end-1.5 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-lime-400 px-1 text-[10px] font-extrabold tabular-nums text-green-950 ring-2 ring-white">
-                  {itemCount}
-                </span>
-              )}
+      {!isAdminRoute && (
+        <nav
+          aria-label={t("mobileNavigation")}
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/80 bg-white/95 px-2 pt-1.5 shadow-[0_-8px_24px_rgba(12,45,19,0.10)] backdrop-blur-xl lg:hidden"
+          style={{ paddingBottom: "max(0.45rem, env(safe-area-inset-bottom))" }}
+        >
+          <div dir={direction} className="mx-auto grid max-w-lg grid-cols-4 items-center gap-1">
+            <Link to="/" activeOptions={{ exact: true }} className="mobile-nav-link">
+              <Home className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("home")}</span>
             </Link>
+            <Link to="/categories" className="mobile-nav-link">
+              <LayoutGrid className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("categories")}</span>
+            </Link>
+            <Link to="/favorites" className="mobile-nav-link">
+              <Heart className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("favoritesPage")}</span>
+            </Link>
+
+            <div className="flex items-center justify-center">
+              <Link
+                to="/cart"
+                aria-label={`${t("cart")} (${itemCount})`}
+                className="relative flex h-10 w-12 items-center justify-center rounded-full bg-primary text-white shadow-md transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ShoppingCart className="h-4 w-4" />
+                <span className="sr-only">{t("cart")}</span>
+                {itemCount > 0 && (
+                  <span className="absolute -end-1.5 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-lime-400 px-1 text-[10px] font-extrabold tabular-nums text-green-950 ring-2 ring-white">
+                    {itemCount}
+                  </span>
+                )}
+              </Link>
+            </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      )}
     </>
   );
 }
 
 export function SiteFooter() {
   const { t } = useI18n();
+  const isAdminRoute = useRouterState({
+    select: (state) =>
+      state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
+  });
   return (
-    <footer className="botanical-banner pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-brand-deep-foreground lg:pb-0">
+    <footer
+      className={`botanical-banner text-brand-deep-foreground lg:pb-0 ${
+        isAdminRoute ? "pb-6" : "pb-[calc(5.25rem+env(safe-area-inset-bottom))]"
+      }`}
+    >
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-lime-400/15 text-lime-400">
@@ -614,6 +629,10 @@ export function SiteFooter() {
 
 export function BackToTopButton() {
   const { t } = useI18n();
+  const isAdminRoute = useRouterState({
+    select: (state) =>
+      state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
+  });
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -634,7 +653,11 @@ export function BackToTopButton() {
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label={t("backToTop")}
       title={t("backToTop")}
-      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] end-3.5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-border/80 bg-white/95 text-primary shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:bottom-6 lg:end-6"
+      className={`fixed z-30 flex items-center justify-center rounded-full border border-border/80 bg-white/95 text-primary shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:bottom-6 lg:end-6 lg:left-auto lg:h-10 lg:w-10 lg:translate-x-0 ${
+        isAdminRoute
+          ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] end-3.5 h-10 w-10"
+          : "bottom-[calc(4.65rem+env(safe-area-inset-bottom))] left-1/2 h-8.5 w-8.5 -translate-x-1/2"
+      }`}
     >
       <ArrowUp className="h-4 w-4" />
     </button>

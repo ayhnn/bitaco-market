@@ -25,7 +25,7 @@ export function StorefrontSkeleton() {
               key={index}
               className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-card p-1.5 sm:p-2.5"
             >
-              <div className="aspect-square w-full animate-pulse rounded-lg bg-muted/55 sm:aspect-[5/4]" />
+              <div className="aspect-[4/3] w-full animate-pulse rounded-lg bg-muted/55 sm:aspect-[5/4]" />
               <div className="mt-2 h-3.5 w-4/5 animate-pulse rounded bg-muted/60" />
               <div className="mt-1.5 h-2.5 w-1/3 animate-pulse rounded bg-muted/45" />
               <div className="mt-3 flex items-center justify-between">

@@ -73,11 +73,11 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           : "border-border/60 hover:border-primary/35"
       } ${orderable ? "" : "opacity-80"}`}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-card sm:aspect-[5/4]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-card sm:aspect-[5/4]">
         <button
           type="button"
           onClick={handleCardSelect}
-          className="block h-full w-full p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-3"
+          className="block h-full w-full p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-2.5"
           aria-label={
             editMode
               ? `${ta("editProduct")}: ${displayName}`
@@ -174,7 +174,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
               onClick={() => toggleFavorite(product.id)}
               aria-label={`${favorite ? t("removeFavorite") : t("addFavorite")}: ${displayName}`}
               aria-pressed={favorite}
-              className="absolute end-1.5 top-1.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-2xs ring-1 ring-black/[0.05] backdrop-blur-xs transition-colors hover:text-primary sm:h-7.5 sm:w-7.5"
+              className="absolute end-1 top-1 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-2xs ring-1 ring-black/[0.05] backdrop-blur-xs transition-colors hover:text-primary sm:end-1.5 sm:top-1.5 sm:h-7.5 sm:w-7.5"
             >
               <Heart className={`h-3.5 w-3.5 ${favorite ? "fill-primary text-primary" : ""}`} />
             </button>
@@ -182,11 +182,11 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col border-t border-border/40 p-2.5 sm:p-3">
+      <div className="flex flex-1 flex-col border-t border-border/40 p-2 sm:p-2.5">
         <button
           type="button"
           onClick={handleCardSelect}
-          className="line-clamp-2 min-h-[2.1rem] text-start text-xs font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:text-[13px]"
+          className="line-clamp-2 text-start text-xs font-semibold leading-tight text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline sm:min-h-[2.1rem] sm:text-[13px] sm:leading-snug"
         >
           {displayName}
         </button>
@@ -220,10 +220,10 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
           <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{displayUnit}</p>
         )}
 
-        <div className="mt-auto flex items-end justify-between gap-1.5 pt-2.5">
+        <div className="mt-auto flex items-end justify-between gap-1.5 pt-1.5 sm:pt-2">
           <div className="min-w-0 leading-none">
             <div className="flex flex-wrap items-baseline gap-1">
-              <span className="text-sm font-bold tabular-nums text-foreground">
+              <span className="text-[13px] font-bold tabular-nums text-foreground sm:text-sm">
                 {formatIqd(activeProduct.priceIqd, locale)}
               </span>
               <span className="text-[11px] font-medium text-muted-foreground">
@@ -231,7 +231,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
               </span>
             </div>
             {discountPercentage !== null && (
-              <del className="mt-1 block text-[11px] font-normal tabular-nums text-muted-foreground/80">
+              <del className="mt-0.5 block text-[11px] font-normal tabular-nums text-muted-foreground/80">
                 {formatIqd(activeProduct.originalPriceIqd ?? activeProduct.priceIqd, locale)}
                 <span className="hidden sm:inline"> {t("currencyIqd")}</span>
               </del>
@@ -244,18 +244,18 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             </span>
           ) : cartQuantity > 0 ? (
             <div
-              className="inline-flex h-9 shrink-0 items-center rounded-full bg-primary text-white shadow-xs sm:h-8.5"
+              className="inline-flex h-8 shrink-0 items-center rounded-full bg-primary text-white shadow-xs sm:h-8.5"
               aria-label={`${displayName} ${t("quantity")}: ${cartQuantity}`}
             >
               <button
                 type="button"
                 onClick={() => updateQuantity(cartKey, cartQuantity - 1)}
                 aria-label={`${t("decreaseQuantity")}: ${displayName}`}
-                className="flex h-9 w-7 items-center justify-center rounded-s-full transition-colors hover:bg-black/15 sm:h-8.5"
+                className="flex h-8 w-6.5 items-center justify-center rounded-s-full transition-colors hover:bg-black/15 sm:h-8.5 sm:w-7"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="min-w-5 text-center text-xs font-bold tabular-nums">
+              <span className="min-w-4.5 text-center text-xs font-bold tabular-nums sm:min-w-5">
                 {cartQuantity}
               </span>
               <button
@@ -263,7 +263,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
                 onClick={() => updateQuantity(cartKey, cartQuantity + 1)}
                 disabled={cartQuantity >= maxQty}
                 aria-label={`${t("increaseQuantity")}: ${displayName}`}
-                className="flex h-9 w-7 items-center justify-center rounded-e-full transition-colors hover:bg-black/15 disabled:opacity-40 sm:h-8.5"
+                className="flex h-8 w-6.5 items-center justify-center rounded-e-full transition-colors hover:bg-black/15 disabled:opacity-40 sm:h-8.5 sm:w-7"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -272,10 +272,10 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
             <button
               type="button"
               onClick={handleQuickAdd}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-secondary text-primary shadow-2xs transition-all hover:scale-105 hover:border-primary hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8.5 sm:w-8.5"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-secondary text-primary shadow-2xs transition-all hover:scale-105 hover:border-primary hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8.5 sm:w-8.5"
               aria-label={`${t("addItemToCart")}: ${displayName}`}
             >
-              <ShoppingCart className="h-4 w-4" />
+              <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           )}
         </div>
