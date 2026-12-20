@@ -54,7 +54,7 @@ export function LowStockAlertPanel({
   return (
     <section
       aria-label={ta("lowStockPanelTitle")}
-      className={`mt-3.5 rounded-2xl border p-3.5 shadow-2xs sm:p-4 ${
+      className={`rounded-2xl border p-4 shadow-2xs sm:p-5 ${
         criticalProducts.length > 0
           ? "border-amber-300 bg-amber-50/75"
           : "border-emerald-200 bg-emerald-50/60"

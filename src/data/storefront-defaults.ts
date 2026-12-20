@@ -81,14 +81,4 @@ export const SEED_PROMO_OFFERS: PromoOffer[] = [
     sortOrder: 10,
     isActive: true,
   },
-  {
-    id: "market-favorite-apples",
-    eyebrow: "Market favorite",
-    productId: "fruit-red-apples",
-    customTitle: "",
-    ctaLabel: "Shop now",
-    accentColor: "lime",
-    sortOrder: 20,
-    isActive: true,
-  },
 ];

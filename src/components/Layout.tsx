@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -68,9 +68,13 @@ function BrandMark({ darkSurface = true }: { darkSurface?: boolean }) {
 export function SiteHeader() {
   const { itemCount, setIsOpen, addItem } = useCart();
   const { locale, direction, setLocale, t } = useI18n();
-  const hasAdminSession = Boolean(
-    useSyncExternalStore(subscribeAdminSession, getAdminToken, () => null),
-  );
+  const [hasAdminSession, setHasAdminSession] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setHasAdminSession(Boolean(getAdminToken()));
+    sync();
+    return subscribeAdminSession(sync);
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
@@ -379,41 +383,14 @@ export function SiteHeader() {
                     >
                       {t("contact")}
                     </Link>
-                  </nav>
-                  <div className="mt-4 border-t border-border pt-4">
-                    <p className="mb-1.5 px-3 text-xs font-semibold text-muted-foreground">
-                      {t("accountSection")}
-                    </p>
                     <Link
                       to="/admin"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground/85 transition-colors hover:bg-secondary hover:text-primary [&.active]:bg-secondary [&.active]:text-primary"
+                      className={drawerLinkStyle}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                          {hasAdminSession ? (
-                            <ShieldCheck className="h-4 w-4" />
-                          ) : (
-                            <UserRound className="h-4 w-4" />
-                          )}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate font-semibold">
-                            {t("adminPanelAccess")}
-                          </span>
-                          <span className="block truncate text-[11px] font-medium text-muted-foreground">
-                            {hasAdminSession ? t("adminSignedInBadge") : t("adminSignInHint")}
-                          </span>
-                        </span>
-                      </span>
-                      {hasAdminSession && (
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
-                        />
-                      )}
+                      {t("accountSection")}
                     </Link>
-                  </div>
+                  </nav>
                   <PWAInstallButton variant="drawer" />
                   <div className="mt-4 border-t border-border pt-4">
                     <label
@@ -493,8 +470,8 @@ export function SiteHeader() {
 
             <Link
               to="/admin"
-              aria-label={t("adminPanelAccess")}
-              title={t("adminPanelAccess")}
+              aria-label={t("accountSection")}
+              title={t("accountSection")}
               className="relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 lg:flex"
             >
               {hasAdminSession ? (
@@ -628,7 +605,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <p className="mx-auto max-w-7xl px-4 py-3 text-[11px] text-white/60 sm:px-6">
-          © {new Date().getFullYear()} {t("footerCopyright")}
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> {t("footerCopyright")}
         </p>
       </div>
     </footer>

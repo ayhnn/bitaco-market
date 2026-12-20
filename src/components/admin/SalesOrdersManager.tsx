@@ -46,10 +46,22 @@ import type { OrderStatus, StoreOrder } from "@/lib/orders";
 
 import { computeSalesAnalytics, parseSqliteDate } from "@/lib/sales-analytics";
 
+interface CatalogOverviewStats {
+  totalProducts: number;
+  discountedCount: number;
+  lowStockCount: number;
+  categoriesCount: number;
+  onOpenProducts: () => void;
+  onOpenDiscounts: () => void;
+  onOpenAlerts: () => void;
+  onOpenCategories: () => void;
+}
+
 interface SalesOrdersManagerProps {
   products: Product[];
   disabled?: boolean;
   previewReadOnly?: boolean;
+  overviewStats?: CatalogOverviewStats;
 }
 
 type DateRange = "today" | "7d" | "30d" | "all";
@@ -66,6 +78,7 @@ export function SalesOrdersManager({
   products,
   disabled = false,
   previewReadOnly = false,
+  overviewStats,
 }: SalesOrdersManagerProps) {
   const { locale, ta } = useAdminI18n();
   const { t } = useI18n();
@@ -243,6 +256,66 @@ export function SalesOrdersManager({
 
   return (
     <div className="space-y-4">
+      {overviewStats && (
+        <section
+          aria-label={ta("catalogOverviewTitle")}
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3"
+        >
+          <button
+            type="button"
+            onClick={overviewStats.onOpenProducts}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
+              {ta("statProducts")}
+            </p>
+            <p className="mt-1 text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
+              {overviewStats.totalProducts}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={overviewStats.onOpenDiscounts}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
+              {ta("statDiscounted")}
+            </p>
+            <p className="mt-1 text-xl font-extrabold tabular-nums text-primary sm:text-2xl">
+              {overviewStats.discountedCount}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={overviewStats.onOpenAlerts}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
+              {ta("statLowStock")}
+            </p>
+            <p
+              className={`mt-1 text-xl font-extrabold tabular-nums sm:text-2xl ${
+                overviewStats.lowStockCount > 0 ? "text-amber-700" : "text-foreground"
+              }`}
+            >
+              {overviewStats.lowStockCount}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={overviewStats.onOpenCategories}
+            className="rounded-xl border border-border bg-card p-3.5 text-start transition-colors hover:border-primary/40 sm:p-4"
+          >
+            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
+              {ta("statCategories")}
+            </p>
+            <p className="mt-1 text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
+              {overviewStats.categoriesCount}
+            </p>
+          </button>
+        </section>
+      )}
+
       {/* Header + Actions + Date Range */}
       <section className="rounded-xl border border-border bg-white p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

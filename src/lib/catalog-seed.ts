@@ -1,60 +1,21 @@
 import type { Category, Product } from "@/data/products";
-import { DEMO_PRODUCTS } from "@/data/demo-products";
-import { EXPANDED_CATEGORIES } from "@/data/expanded-categories";
 import {
-  CHIPS_SNACKS_CATEGORY,
-  CHOCOLATE_BARS_CATEGORY,
-  PDF_PRODUCTS,
-  SNACKS_SWEETS_CATEGORY,
-} from "@/data/pdf-products";
+  CANONICAL_CATEGORIES,
+  getCanonicalCategoryName,
+  resolveCanonicalCategoryId,
+} from "@/data/category-reorg";
+import { DEMO_PRODUCTS } from "@/data/demo-products";
+import { PDF_PRODUCTS } from "@/data/pdf-products";
 import { PDF2_PRODUCTS } from "@/data/pdf2-products";
-import { PRODUCE_CATEGORIES, PRODUCE_PRODUCTS } from "@/data/produce-products";
-import { MARKET_CATEGORIES, MARKET_PRODUCTS } from "@/data/market-products";
+import { PRODUCE_PRODUCTS } from "@/data/produce-products";
+import { MARKET_PRODUCTS } from "@/data/market-products";
+import { USER_REMOVED_PRODUCT_IDS } from "@/data/pruned-duplicate-ids";
 
 export { SEED_HERO_SLIDES, SEED_PROMO_OFFERS, SEED_SETTINGS } from "@/data/storefront-defaults";
 
-export const SEED_CATEGORIES: Category[] = [
-  {
-    id: "pantry-grains",
-    name: "Rice, Pasta & Grains",
-    description: "Basmati rice, lentils, chickpeas, pasta, noodles, and baking staples",
-    image: "local:cat-pantry-grains.webp",
-    sortOrder: 20,
-    isActive: true,
-  },
-  {
-    id: "dairy-bakery",
-    name: "Dairy, Cheese & Eggs",
-    description: "Strained labneh, fresh eggs, cheeses, yogurt, milk, and butter",
-    image: "local:cat-dairy-bakery.webp",
-    sortOrder: 30,
-    isActive: true,
-  },
-  {
-    id: "beverages",
-    name: "Soft Drinks & Juices",
-    description: "Cold sodas, fresh juices, iced teas, and malt refreshers",
-    image: "local:cat-beverages.webp",
-    sortOrder: 40,
-    isActive: true,
-  },
-  {
-    id: "household",
-    name: "Laundry & Cleaning",
-    description: "Laundry detergents, dishwashing liquids, bleach, and surface cleaners",
-    image: "local:cat-household.webp",
-    sortOrder: 50,
-    isActive: true,
-  },
-  CHIPS_SNACKS_CATEGORY,
-  CHOCOLATE_BARS_CATEGORY,
-  SNACKS_SWEETS_CATEGORY,
-  ...PRODUCE_CATEGORIES,
-  ...EXPANDED_CATEGORIES,
-  ...MARKET_CATEGORIES,
-];
+export const SEED_CATEGORIES: Category[] = CANONICAL_CATEGORIES;
 
-export const SEED_PRODUCTS: Product[] = [
+const RAW_SEED_PRODUCTS: Product[] = [
   {
     id: "fresh-salad-veggie-box",
     categoryId: "fresh-produce",
@@ -332,3 +293,22 @@ export const SEED_PRODUCTS: Product[] = [
   ...PRODUCE_PRODUCTS,
   ...MARKET_PRODUCTS,
 ];
+
+const USER_REMOVED_PRODUCT_ID_SET = new Set<string>(USER_REMOVED_PRODUCT_IDS);
+
+export const SEED_PRODUCTS: Product[] = RAW_SEED_PRODUCTS.filter(
+  (product) => !USER_REMOVED_PRODUCT_ID_SET.has(product.id),
+).map((product) => {
+  const canonicalCategoryId = resolveCanonicalCategoryId(product.id, product.categoryId);
+  if (canonicalCategoryId === product.categoryId) {
+    return {
+      ...product,
+      category: getCanonicalCategoryName(canonicalCategoryId),
+    };
+  }
+  return {
+    ...product,
+    categoryId: canonicalCategoryId,
+    category: getCanonicalCategoryName(canonicalCategoryId),
+  };
+});

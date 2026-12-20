@@ -2,7 +2,14 @@ import type { Product, ProductVariant } from "@/data/products";
 import type { getAdminData } from "@/lib/admin.functions";
 
 export type AdminSection =
-  "products" | "popular" | "orders" | "discounts" | "categories" | "banners" | "settings";
+  | "products"
+  | "popular"
+  | "alerts"
+  | "orders"
+  | "discounts"
+  | "categories"
+  | "banners"
+  | "settings";
 
 export type ProductStatusFilter = "all" | "discounted" | "featured" | "low-stock" | "unavailable";
 

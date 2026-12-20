@@ -56,13 +56,15 @@ export function ImageUpload({
   const [reviewError, setReviewError] = useState("");
   const [processing, setProcessing] = useState(false);
   const [reviewOptions, setReviewOptions] = useState(DEFAULT_REVIEW_OPTIONS);
-  const [removeBackground, setRemoveBackground] = useState(() => {
+  const [removeBackground, setRemoveBackground] = useState(true);
+
+  useEffect(() => {
     try {
-      return window.localStorage.getItem(BACKGROUND_REMOVAL_KEY) !== "false";
+      setRemoveBackground(window.localStorage.getItem(BACKGROUND_REMOVAL_KEY) !== "false");
     } catch {
-      return true;
+      // Keep default enabled when storage is unavailable.
     }
-  });
+  }, []);
 
   useEffect(() => {
     setPreview(getPreviewUrl(value));

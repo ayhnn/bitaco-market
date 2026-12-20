@@ -5,7 +5,16 @@ import {
   SEED_PROMO_OFFERS,
   SEED_SETTINGS,
 } from "@/lib/catalog-seed";
-import { PRUNED_DUPLICATE_PRODUCT_IDS } from "@/data/pruned-duplicate-ids";
+import {
+  CANONICAL_CATEGORIES,
+  CATEGORY_MERGE_MAP,
+  MERGED_CATEGORY_IDS,
+  PRODUCT_CATEGORY_OVERRIDES,
+} from "@/data/category-reorg";
+import {
+  PRUNED_DUPLICATE_PRODUCT_IDS,
+  USER_REMOVED_PRODUCT_IDS,
+} from "@/data/pruned-duplicate-ids";
 
 export interface D1Meta {
   changes?: number;
@@ -634,10 +643,63 @@ const FTS_SETUP_STATEMENTS = [
 const DEMO_SEED_MARKER = "catalog-v5-merged-produce-24cats";
 const D1_READ_OPT_MARKER = "d1-read-opt-v1";
 const RENAME_BM_IDS_MARKER = "rename-bm-ids-v1";
+const CONSOLIDATE_16_CATS_MARKER = "consolidate-16-cats-v1";
+const PRUNE_USER_REMOVED_45_MARKER = "prune-user-removed-45-v1";
 const OLD_PRODUCT_PREFIX = "lezz" + "oo-";
 const PRODUCT_INSERT_CHUNK_ROWS = 6; // 6 rows * 13 columns = 78 bound params (< SQLite 100-param D1 limit)
 const PRODUCT_IMAGE_UPDATE_CHUNK_ROWS = 25; // 25 rows * 3 bound params (WHEN id, THEN image, IN id) = 75 <= 100 D1 param limit
 const D1_BATCH_STATEMENT_LIMIT = 50;
+
+function buildConsolidate16CategoriesStatements(db: D1Database): D1PreparedStatement[] {
+  const statements: D1PreparedStatement[] = [];
+  for (const cat of CANONICAL_CATEGORIES) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO categories (id, name, description, image, sort_order, is_active, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+           ON CONFLICT(id) DO UPDATE SET
+             name = excluded.name,
+             description = excluded.description,
+             sort_order = excluded.sort_order,
+             is_active = excluded.is_active,
+             updated_at = datetime('now')`,
+        )
+        .bind(cat.id, cat.name, cat.description, cat.image, cat.sortOrder, cat.isActive ? 1 : 0),
+    );
+  }
+  for (const [oldId, nextId] of Object.entries(CATEGORY_MERGE_MAP)) {
+    statements.push(
+      db
+        .prepare(
+          "UPDATE products SET category_id = ?, updated_at = datetime('now') WHERE category_id = ?",
+        )
+        .bind(nextId, oldId),
+      db
+        .prepare("UPDATE hero_slides SET cta_href = ? WHERE cta_href = ?")
+        .bind(`/shop?category=${nextId}`, `/shop?category=${oldId}`),
+    );
+  }
+  for (const [productId, nextCategoryId] of Object.entries(PRODUCT_CATEGORY_OVERRIDES)) {
+    statements.push(
+      db
+        .prepare("UPDATE products SET category_id = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind(nextCategoryId, productId),
+    );
+  }
+  const mergedPlaceholders = MERGED_CATEGORY_IDS.map(() => "?").join(", ");
+  statements.push(
+    db
+      .prepare(
+        `DELETE FROM categories WHERE id IN (${mergedPlaceholders}) AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id = categories.id)`,
+      )
+      .bind(...MERGED_CATEGORY_IDS),
+    db
+      .prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)")
+      .bind(CONSOLIDATE_16_CATS_MARKER),
+  );
+  return statements;
+}
 
 function buildRenameBmProductIdStatements(db: D1Database): D1PreparedStatement[] {
   const oldPrefixLike = `${OLD_PRODUCT_PREFIX}%`;
@@ -784,14 +846,31 @@ function buildMarketR2ImageMigrationStatements(db: D1Database): D1PreparedStatem
 }
 
 const SPLIT_VARIANT_RESET_IDS = [
-  "long-grain-basmati-rice",
-  "cold-pressed-olive-oil",
-  "mountain-wildflower-honey",
   "ulker-albeni-bar-25g",
   "pringles-salt-vinegar-165g",
   "lays-max-yogurt-herbs-30g",
   "lays-salt-vinegar-50g",
 ] as const;
+
+function buildPruneUserRemovedProductsStatements(db: D1Database): D1PreparedStatement[] {
+  const statements: D1PreparedStatement[] = [];
+  for (let i = 0; i < USER_REMOVED_PRODUCT_IDS.length; i += PRODUCT_IMAGE_UPDATE_CHUNK_ROWS) {
+    const slice = USER_REMOVED_PRODUCT_IDS.slice(i, i + PRODUCT_IMAGE_UPDATE_CHUNK_ROWS);
+    const placeholders = slice.map(() => "?").join(", ");
+    statements.push(
+      db.prepare(`DELETE FROM promo_offers WHERE product_id IN (${placeholders})`).bind(...slice),
+    );
+    statements.push(
+      db.prepare(`DELETE FROM products WHERE id IN (${placeholders})`).bind(...slice),
+    );
+  }
+  statements.push(
+    db
+      .prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)")
+      .bind(PRUNE_USER_REMOVED_45_MARKER),
+  );
+  return statements;
+}
 
 function buildSeedCategoryReassignmentStatements(db: D1Database): D1PreparedStatement[] {
   const statements: D1PreparedStatement[] = [];
@@ -854,10 +933,18 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           (SELECT 1 FROM seed_markers WHERE key = ?) AS demo_seed_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS read_opt_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS rename_bm_ok,
+          (SELECT 1 FROM seed_markers WHERE key = ?) AS consolidate_16_ok,
+          (SELECT 1 FROM seed_markers WHERE key = ?) AS prune_removed_45_ok,
           (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
           (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
       )
-      .bind(DEMO_SEED_MARKER, D1_READ_OPT_MARKER, RENAME_BM_IDS_MARKER)
+      .bind(
+        DEMO_SEED_MARKER,
+        D1_READ_OPT_MARKER,
+        RENAME_BM_IDS_MARKER,
+        CONSOLIDATE_16_CATS_MARKER,
+        PRUNE_USER_REMOVED_45_MARKER,
+      )
       .first<{
         categories_ok: number;
         hero_ok: number;
@@ -868,6 +955,8 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         demo_seed_ok: number | null;
         read_opt_ok: number | null;
         rename_bm_ok: number | null;
+        consolidate_16_ok: number | null;
+        prune_removed_45_ok: number | null;
         settings_ok: number | null;
         variants_ok: number | null;
       }>();
@@ -883,6 +972,8 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       probe.demo_seed_ok === 1 &&
       probe.read_opt_ok === 1 &&
       probe.rename_bm_ok === 1 &&
+      probe.consolidate_16_ok === 1 &&
+      probe.prune_removed_45_ok === 1 &&
       probe.settings_ok !== null &&
       probe.variants_ok !== null
     ) {
@@ -979,6 +1070,9 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     seedStatements.push(
       db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(DEMO_SEED_MARKER),
       db.prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)").bind(RENAME_BM_IDS_MARKER),
+      db
+        .prepare("INSERT OR IGNORE INTO seed_markers (key) VALUES (?)")
+        .bind(CONSOLIDATE_16_CATS_MARKER),
     );
     await runBatchInChunks(db, seedStatements);
   } else {
@@ -1049,9 +1143,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
         db.prepare(
           "UPDATE promo_offers SET product_id = 'fruit-pomegranates' WHERE product_id = 'kurdish-pomegranates'",
         ),
-        db.prepare(
-          "UPDATE promo_offers SET product_id = 'fruit-red-apples' WHERE product_id = 'red-gala-apples'",
-        ),
+        db.prepare("DELETE FROM promo_offers WHERE product_id = 'red-gala-apples'"),
         db.prepare(
           "UPDATE promo_offers SET product_id = 'veg-tomatoes' WHERE product_id = 'duhok-mountain-tomatoes'",
         ),
@@ -1153,10 +1245,25 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
       `SELECT
         (SELECT 1 FROM seed_markers WHERE key = ?) AS marker_ok,
         (SELECT 1 FROM seed_markers WHERE key = ?) AS rename_bm_ok,
+        (SELECT 1 FROM seed_markers WHERE key = ?) AS consolidate_16_ok,
+        (SELECT 1 FROM seed_markers WHERE key = ?) AS prune_removed_45_ok,
         EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products_fts') AS fts_ok`,
     )
-    .bind(D1_READ_OPT_MARKER, RENAME_BM_IDS_MARKER)
-    .first<{ marker_ok: number | null; rename_bm_ok: number | null; fts_ok: number }>();
+    .bind(
+      D1_READ_OPT_MARKER,
+      RENAME_BM_IDS_MARKER,
+      CONSOLIDATE_16_CATS_MARKER,
+      PRUNE_USER_REMOVED_45_MARKER,
+    )
+    .first<{
+      marker_ok: number | null;
+      rename_bm_ok: number | null;
+      consolidate_16_ok: number | null;
+      prune_removed_45_ok: number | null;
+      fts_ok: number;
+    }>();
+
+  let needsFtsRebuild = false;
 
   if (readOptState?.marker_ok !== 1 || Number(readOptState?.fts_ok) !== 1) {
     for (const sql of FTS_SETUP_STATEMENTS) {
@@ -1170,17 +1277,29 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
 
   if (readOptState?.rename_bm_ok !== 1) {
     await db.batch(buildRenameBmProductIdStatements(db));
-    if (Number(readOptState?.fts_ok) === 1) {
-      await db.prepare("DELETE FROM products_fts").run();
-      await db
-        .prepare(
-          `INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
-           SELECT p.rowid, p.name, p.unit, p.description, COALESCE(c.name, ''), p.id
-           FROM products p
-           LEFT JOIN categories c ON c.id = p.category_id`,
-        )
-        .run();
-    }
+    needsFtsRebuild = true;
+  }
+
+  if (readOptState?.consolidate_16_ok !== 1) {
+    await runBatchInChunks(db, buildConsolidate16CategoriesStatements(db));
+    needsFtsRebuild = true;
+  }
+
+  if (readOptState?.prune_removed_45_ok !== 1) {
+    await runBatchInChunks(db, buildPruneUserRemovedProductsStatements(db));
+    needsFtsRebuild = true;
+  }
+
+  if (needsFtsRebuild && Number(readOptState?.fts_ok) === 1) {
+    await db.prepare("DELETE FROM products_fts").run();
+    await db
+      .prepare(
+        `INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+         SELECT p.rowid, p.name, p.unit, p.description, COALESCE(c.name, ''), p.id
+         FROM products p
+         LEFT JOIN categories c ON c.id = p.category_id`,
+      )
+      .run();
   }
 
   initializedDatabases.add(db);

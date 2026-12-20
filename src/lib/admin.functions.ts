@@ -402,6 +402,27 @@ export const deleteProduct = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const bulkDeleteProducts = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ ids: z.array(slugSchema).min(1).max(200) }).parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const uniqueIds = [...new Set(data.ids)];
+    const statements: D1PreparedStatement[] = [];
+    for (let i = 0; i < uniqueIds.length; i += 25) {
+      const slice = uniqueIds.slice(i, i + 25);
+      const placeholders = slice.map(() => "?").join(", ");
+      statements.push(
+        db.prepare(`DELETE FROM products WHERE id IN (${placeholders})`).bind(...slice),
+      );
+    }
+    if (statements.length > 0) {
+      await db.batch(statements);
+    }
+    await invalidateCatalogCache();
+    return { deletedCount: uniqueIds.length };
+  });
+
 export const saveCategory = createServerFn({ method: "POST" })
   .inputValidator((input) => categoryInputSchema.parse(input))
   .handler(async ({ data }) => {

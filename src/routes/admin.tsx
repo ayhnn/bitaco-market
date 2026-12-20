@@ -19,9 +19,9 @@ function AdminRoutePage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 py-12 text-center text-sm text-muted-foreground">
           Loading…
-        </main>
+        </div>
       }
     >
       <AdminConsole />

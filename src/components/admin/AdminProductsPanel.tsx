@@ -1,4 +1,13 @@
-import { lazy, Suspense, type Dispatch, type SetStateAction } from "react";
+import {
+  lazy,
+  memo,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -24,7 +33,7 @@ import {
   type Product,
 } from "@/data/products";
 import { useAdminI18n } from "@/lib/admin-i18n";
-import { localizeCategoryName, localizeProductName, useI18n } from "@/lib/i18n";
+import { localizeCategoryName, localizeProductName, useI18n, type Locale } from "@/lib/i18n";
 import {
   slugify,
   type ProductDraft,
@@ -50,6 +59,188 @@ const PromoPosterGenerator = lazy(() =>
   })),
 );
 
+interface AdminProductRowProps {
+  product: Product;
+  isSelected: boolean;
+  locale: Locale;
+  currencyLabel: string;
+  busy: boolean;
+  previewReadOnly: boolean;
+  lowStockThreshold: number;
+  onToggleSelect: (id: string, checked: boolean) => void;
+  onQuickToggleProductFlag: (product: Product, field: "available" | "featured") => Promise<void>;
+  onDuplicateProduct: (draft: ProductDraft) => void;
+  onOpenEditProduct: (product: Product) => void;
+  onRequestDeleteProduct: (product: Product) => void;
+}
+
+const AdminProductRow = memo(function AdminProductRow({
+  product,
+  isSelected,
+  locale,
+  currencyLabel,
+  busy,
+  previewReadOnly,
+  lowStockThreshold,
+  onToggleSelect,
+  onQuickToggleProductFlag,
+  onDuplicateProduct,
+  onOpenEditProduct,
+  onRequestDeleteProduct,
+}: AdminProductRowProps) {
+  const { ta } = useAdminI18n();
+  const discountPct = getDiscountPercentage(product);
+  const isLowStock =
+    product.stockQuantity !== null &&
+    product.stockQuantity > 0 &&
+    product.stockQuantity <= lowStockThreshold;
+  const isOutOfStock = !product.available || product.stockQuantity === 0;
+
+  return (
+    <div className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <input
+          type="checkbox"
+          checked={isSelected}
+          aria-label={ta("selectProductLabel", { name: product.name })}
+          onChange={(event) => onToggleSelect(product.id, event.target.checked)}
+          className="h-4.5 w-4.5 shrink-0 cursor-pointer accent-primary"
+        />
+        <ProductImage
+          src={product.image ? resolveProductImage(product.image) : ""}
+          alt={product.name}
+          width={52}
+          height={52}
+          className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover sm:h-13 sm:w-13"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="truncate text-sm font-bold text-foreground">
+              {localizeProductName(product.id, product.name, locale)}
+            </p>
+            {discountPct !== null && (
+              <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+                -{discountPct}%
+              </span>
+            )}
+            {product.featured && (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                {ta("featuredBadge")}
+              </span>
+            )}
+            {isOutOfStock ? (
+              <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
+                {ta("outOfStockBadge")}
+              </span>
+            ) : isLowStock ? (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-900">
+                {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+            <span className="font-semibold text-foreground">
+              {formatIqd(product.priceIqd, locale)} {currencyLabel}
+            </span>
+            {product.originalPriceIqd && product.originalPriceIqd > product.priceIqd && (
+              <del className="ms-1.5">
+                {formatIqd(product.originalPriceIqd, locale)} {currencyLabel}
+              </del>
+            )}{" "}
+            · {product.unit} ·{" "}
+            {product.stockQuantity === null
+              ? ta("stockUnlimited")
+              : ta("stockCount", { count: product.stockQuantity })}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-1.5 ps-7 sm:ps-0">
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={ta("toggleFeaturedLabel", { name: product.name })}
+          aria-pressed={product.featured}
+          disabled={busy || previewReadOnly}
+          onClick={() => void onQuickToggleProductFlag(product, "featured")}
+          className="h-10 w-10 rounded-xl"
+        >
+          <Star
+            className={`h-4 w-4 ${
+              product.featured ? "fill-amber-400 text-amber-500" : "text-muted-foreground"
+            }`}
+          />
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={ta("toggleAvailableLabel", { name: product.name })}
+          aria-pressed={product.available}
+          disabled={busy || previewReadOnly}
+          onClick={() => void onQuickToggleProductFlag(product, "available")}
+          className="h-10 w-10 rounded-xl"
+        >
+          {product.available ? (
+            <Eye className="h-4 w-4 text-primary" />
+          ) : (
+            <EyeOff className="h-4 w-4 text-muted-foreground" />
+          )}
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          title={ta("duplicateProduct")}
+          aria-label={`${ta("duplicateProduct")}: ${product.name}`}
+          onClick={() =>
+            onDuplicateProduct({
+              id: slugify(`${product.id}-copy`),
+              categoryId: product.categoryId,
+              name: `${product.name} (Copy)`,
+              unit: product.unit,
+              priceIqd: product.priceIqd,
+              originalPriceIqd: product.originalPriceIqd ?? null,
+              description: product.description,
+              image: product.image,
+              available: product.available,
+              stockQuantity: product.stockQuantity,
+              featured: false,
+              sortOrder: product.sortOrder + 1,
+              variants: [],
+            })
+          }
+          disabled={busy}
+          className="h-10 w-10 rounded-xl"
+        >
+          <Copy className="h-4 w-4 text-muted-foreground" />
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => onOpenEditProduct(product)}
+          className="h-10 rounded-xl px-3.5"
+        >
+          {ta("edit")}
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={ta("deleteTargetLabel", { name: product.name })}
+          onClick={() => onRequestDeleteProduct(product)}
+          disabled={busy || previewReadOnly}
+          className="h-10 w-10 rounded-xl hover:border-destructive/50 hover:bg-rose-50"
+        >
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      </div>
+    </div>
+  );
+});
+
 interface AdminProductsPanelProps {
   products: Product[];
   filteredProducts: Product[];
@@ -63,6 +254,7 @@ interface AdminProductsPanelProps {
   setProductCategoryFilter: (catId: string) => void;
   productStatusFilter: ProductStatusFilter;
   setProductStatusFilter: (status: ProductStatusFilter) => void;
+  lowStockThreshold: number;
   adminVisibleCount: number;
   setAdminVisibleCount: Dispatch<SetStateAction<number>>;
   selectedProductIds: string[];
@@ -79,6 +271,7 @@ interface AdminProductsPanelProps {
   onOpenEditProduct: (product: Product) => void;
   onDuplicateProduct: (draft: ProductDraft) => void;
   onRequestDeleteProduct: (product: Product) => void;
+  onBulkDeleteSelected: () => void;
   onQuickToggleProductFlag: (product: Product, field: "available" | "featured") => Promise<void>;
   onBulkAction: (
     action: "set-category" | "set-available" | "set-hidden" | "set-featured" | "clear-featured",
@@ -99,6 +292,7 @@ export function AdminProductsPanel({
   setProductCategoryFilter,
   productStatusFilter,
   setProductStatusFilter,
+  lowStockThreshold,
   adminVisibleCount,
   setAdminVisibleCount,
   selectedProductIds,
@@ -115,6 +309,7 @@ export function AdminProductsPanel({
   onOpenEditProduct,
   onDuplicateProduct,
   onRequestDeleteProduct,
+  onBulkDeleteSelected,
   onQuickToggleProductFlag,
   onBulkAction,
   onRefreshAdminData,
@@ -122,13 +317,53 @@ export function AdminProductsPanel({
   const { ta } = useAdminI18n();
   const { locale, t } = useI18n();
 
+  const selectedIdSet = useMemo(() => new Set(selectedProductIds), [selectedProductIds]);
+  const currencyLabel = t("currencyIqd");
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, adminVisibleCount),
+    [filteredProducts, adminVisibleCount],
+  );
+  const hasMoreAdminItems = adminVisibleCount < filteredProducts.length;
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!hasMoreAdminItems || productViewMode !== "list") return;
+    const node = loadMoreRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setAdminVisibleCount((count) => Math.min(filteredProducts.length, count + 60));
+        }
+      },
+      { rootMargin: "420px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMoreAdminItems, productViewMode, filteredProducts.length, setAdminVisibleCount]);
+
+  const handleToggleSelect = useMemo(
+    () => (id: string, checked: boolean) => {
+      setSelectedProductIds((prev) => {
+        if (checked) {
+          if (prev.includes(id) || prev.length >= 200) return prev;
+          return [...prev, id];
+        }
+        return prev.filter((itemId) => itemId !== id);
+      });
+    },
+    [setSelectedProductIds],
+  );
+
   return (
     <div className="mt-4 space-y-4">
       <section className="overflow-hidden rounded-2xl border border-border bg-card p-3.5 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {filteredProducts.length !== products.length
                 ? ta("productsFilteredCount", {
                     shown: filteredProducts.length,
@@ -225,7 +460,7 @@ export function AdminProductsPanel({
               key={chip.id}
               type="button"
               onClick={() => setProductStatusFilter(chip.id)}
-              className={`h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+              className={`h-9 shrink-0 rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
                 productStatusFilter === chip.id
                   ? "border-primary bg-primary text-white"
                   : "border-border bg-surface text-foreground hover:bg-muted"
@@ -257,7 +492,7 @@ export function AdminProductsPanel({
             </Button>
             {selectedProductIds.length > 0 && (
               <>
-                <span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary">
+                <span className="text-xs font-bold tabular-nums text-primary">
                   {ta("bulkSelectedCount", { count: selectedProductIds.length })}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -269,7 +504,7 @@ export function AdminProductsPanel({
                   >
                     {categories.map((category) => (
                       <option key={category.id} value={category.id}>
-                        {category.name}
+                        {localizeCategoryName(category.id, category.name, locale)}
                       </option>
                     ))}
                   </select>
@@ -326,6 +561,17 @@ export function AdminProductsPanel({
                   <Button
                     type="button"
                     size="sm"
+                    variant="outline"
+                    disabled={busy || previewReadOnly}
+                    onClick={onBulkDeleteSelected}
+                    className="h-9 gap-1 border-rose-300 bg-rose-50 text-xs font-semibold text-destructive hover:bg-rose-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {ta("bulkDeleteSelected", { count: selectedProductIds.length })}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
                     variant="ghost"
                     onClick={() => setSelectedProductIds([])}
                     className="h-9 text-xs"
@@ -352,190 +598,41 @@ export function AdminProductsPanel({
           </Suspense>
         ) : (
           <div className="mt-3 divide-y divide-border">
-            {filteredProducts.slice(0, adminVisibleCount).map((product) => {
-              const discountPct = getDiscountPercentage(product);
-              const isLowStock =
-                product.stockQuantity !== null &&
-                product.stockQuantity > 0 &&
-                product.stockQuantity <= 5;
-              const isOutOfStock = !product.available || product.stockQuantity === 0;
-              const isSelected = selectedProductIds.includes(product.id);
-              return (
-                <div
-                  key={product.id}
-                  className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      aria-label={ta("selectProductLabel", { name: product.name })}
-                      onChange={(event) => {
-                        const checked = event.target.checked;
-                        setSelectedProductIds((prev) => {
-                          if (checked) {
-                            if (prev.includes(product.id) || prev.length >= 200) return prev;
-                            return [...prev, product.id];
-                          }
-                          return prev.filter((id) => id !== product.id);
-                        });
-                      }}
-                      className="h-4 w-4 shrink-0 accent-primary"
-                    />
-                    <ProductImage
-                      src={product.image ? resolveProductImage(product.image) : ""}
-                      alt={product.name}
-                      width={52}
-                      height={52}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-border/60 object-cover sm:h-13 sm:w-13"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-bold text-foreground">
-                          {localizeProductName(product.id, product.name, locale)}
-                        </p>
-                        {discountPct !== null && (
-                          <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            -{discountPct}%
-                          </span>
-                        )}
-                        {product.featured && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                            {ta("featuredBadge")}
-                          </span>
-                        )}
-                        {isOutOfStock ? (
-                          <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-900">
-                            {ta("outOfStockBadge")}
-                          </span>
-                        ) : isLowStock ? (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                            {ta("lowStockBadge", { count: product.stockQuantity ?? 0 })}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">
-                          {formatIqd(product.priceIqd, locale)} {t("currencyIqd")}
-                        </span>
-                        {product.originalPriceIqd &&
-                          product.originalPriceIqd > product.priceIqd && (
-                            <del className="ms-1.5">
-                              {formatIqd(product.originalPriceIqd, locale)} {t("currencyIqd")}
-                            </del>
-                          )}{" "}
-                        · {product.unit} ·{" "}
-                        {product.stockQuantity === null
-                          ? ta("stockUnlimited")
-                          : ta("stockCount", { count: product.stockQuantity })}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1.5 ps-7 sm:ps-0">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      aria-label={ta("toggleFeaturedLabel", { name: product.name })}
-                      aria-pressed={product.featured}
-                      disabled={busy || previewReadOnly}
-                      onClick={() => void onQuickToggleProductFlag(product, "featured")}
-                      className="h-10 w-10 rounded-xl"
-                    >
-                      <Star
-                        className={`h-4 w-4 ${
-                          product.featured
-                            ? "fill-amber-400 text-amber-500"
-                            : "text-muted-foreground"
-                        }`}
-                      />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      aria-label={ta("toggleAvailableLabel", { name: product.name })}
-                      aria-pressed={product.available}
-                      disabled={busy || previewReadOnly}
-                      onClick={() => void onQuickToggleProductFlag(product, "available")}
-                      className="h-10 w-10 rounded-xl"
-                    >
-                      {product.available ? (
-                        <Eye className="h-4 w-4 text-primary" />
-                      ) : (
-                        <EyeOff className="h-4 w-4 text-muted-foreground" />
-                      )}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      title={ta("duplicateProduct")}
-                      aria-label={`${ta("duplicateProduct")}: ${product.name}`}
-                      onClick={() =>
-                        onDuplicateProduct({
-                          id: slugify(`${product.id}-copy`),
-                          categoryId: product.categoryId,
-                          name: `${product.name} (Copy)`,
-                          unit: product.unit,
-                          priceIqd: product.priceIqd,
-                          originalPriceIqd: product.originalPriceIqd ?? null,
-                          description: product.description,
-                          image: product.image,
-                          available: product.available,
-                          stockQuantity: product.stockQuantity,
-                          featured: false,
-                          sortOrder: product.sortOrder + 1,
-                          variants: [],
-                        })
-                      }
-                      disabled={busy}
-                      className="h-10 w-10 rounded-xl"
-                    >
-                      <Copy className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onOpenEditProduct(product)}
-                      className="h-10 rounded-xl px-3.5"
-                    >
-                      {ta("edit")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="outline"
-                      aria-label={ta("deleteTargetLabel", { name: product.name })}
-                      onClick={() => onRequestDeleteProduct(product)}
-                      disabled={busy || previewReadOnly}
-                      className="h-10 w-10 rounded-xl"
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
+            {visibleProducts.map((product) => (
+              <AdminProductRow
+                key={product.id}
+                product={product}
+                isSelected={selectedIdSet.has(product.id)}
+                locale={locale}
+                currencyLabel={currencyLabel}
+                busy={busy}
+                previewReadOnly={previewReadOnly}
+                lowStockThreshold={lowStockThreshold}
+                onToggleSelect={handleToggleSelect}
+                onQuickToggleProductFlag={onQuickToggleProductFlag}
+                onDuplicateProduct={onDuplicateProduct}
+                onOpenEditProduct={onOpenEditProduct}
+                onRequestDeleteProduct={onRequestDeleteProduct}
+              />
+            ))}
             {filteredProducts.length === 0 && (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {products.length === 0 ? ta("noProductsYet") : ta("noMatchingProducts")}
               </p>
             )}
-            {adminVisibleCount < filteredProducts.length && (
-              <div className="flex justify-center pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-10 rounded-xl px-4"
-                  onClick={() => setAdminVisibleCount((c) => c + 60)}
-                >
-                  {t("showMoreProducts")} ({filteredProducts.length - adminVisibleCount})
-                </Button>
+            {hasMoreAdminItems ? (
+              <div
+                ref={loadMoreRef}
+                className="py-4 text-center text-xs font-medium text-muted-foreground"
+              >
+                {ta("loadingMore")}
               </div>
+            ) : (
+              filteredProducts.length > 60 && (
+                <p className="py-4 text-center text-xs font-medium tabular-nums text-muted-foreground">
+                  {ta("allItemsShown", { count: filteredProducts.length })}
+                </p>
+              )
             )}
           </div>
         )}

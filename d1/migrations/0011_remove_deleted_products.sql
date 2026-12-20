@@ -1,0 +1,108 @@
+-- Permanently remove the 45 products deleted by the store owner (plus any promo references).
+-- Safe and idempotent for Cloudflare D1 production deployments.
+
+DELETE FROM promo_offers
+WHERE product_id IN (
+  'fresh-salad-veggie-box',
+  'long-grain-basmati-rice',
+  'long-grain-basmati-rice-1kg',
+  'cold-pressed-olive-oil',
+  'cold-pressed-olive-oil-500ml',
+  'red-split-lentils',
+  'dried-white-chickpeas',
+  'mountain-wildflower-honey',
+  'mountain-wildflower-honey-700g',
+  'thick-natural-labneh',
+  'fresh-samoon-bread',
+  'farm-fresh-brown-eggs',
+  'fresh-halloumi-cheese',
+  'full-cream-fresh-milk',
+  'ceylon-black-tea',
+  'cardamom-arabic-coffee',
+  'lemon-dishwashing-liquid',
+  'kitchen-paper-towels',
+  'penne-rigate-pasta',
+  'classic-spaghetti-pasta',
+  'all-purpose-wheat-flour',
+  'granulated-white-sugar',
+  'fine-sea-salt',
+  'sunflower-cooking-oil',
+  'tomato-ketchup-bottle',
+  'golden-sweet-corn',
+  'whole-rolled-oats',
+  'creamy-peanut-butter',
+  'creamy-unsalted-butter',
+  'thick-greek-yogurt',
+  'fresh-mozzarella-balls',
+  'crusty-bakery-loaf',
+  'pure-fruit-juice',
+  'sparkling-soft-drink',
+  'natural-spring-water',
+  'whey-protein-shake-mix',
+  'soft-facial-tissues',
+  'veg-potatoes',
+  'veg-onions',
+  'veg-cucumbers',
+  'veg-zucchini',
+  'fruit-green-apples',
+  'fruit-red-apples',
+  'fruit-kiwi',
+  'fruit-strawberries'
+);
+
+DELETE FROM products
+WHERE id IN (
+  'fresh-salad-veggie-box',
+  'long-grain-basmati-rice',
+  'long-grain-basmati-rice-1kg',
+  'cold-pressed-olive-oil',
+  'cold-pressed-olive-oil-500ml',
+  'red-split-lentils',
+  'dried-white-chickpeas',
+  'mountain-wildflower-honey',
+  'mountain-wildflower-honey-700g',
+  'thick-natural-labneh',
+  'fresh-samoon-bread',
+  'farm-fresh-brown-eggs',
+  'fresh-halloumi-cheese',
+  'full-cream-fresh-milk',
+  'ceylon-black-tea',
+  'cardamom-arabic-coffee',
+  'lemon-dishwashing-liquid',
+  'kitchen-paper-towels',
+  'penne-rigate-pasta',
+  'classic-spaghetti-pasta',
+  'all-purpose-wheat-flour',
+  'granulated-white-sugar',
+  'fine-sea-salt',
+  'sunflower-cooking-oil',
+  'tomato-ketchup-bottle',
+  'golden-sweet-corn',
+  'whole-rolled-oats',
+  'creamy-peanut-butter',
+  'creamy-unsalted-butter',
+  'thick-greek-yogurt',
+  'fresh-mozzarella-balls',
+  'crusty-bakery-loaf',
+  'pure-fruit-juice',
+  'sparkling-soft-drink',
+  'natural-spring-water',
+  'whey-protein-shake-mix',
+  'soft-facial-tissues',
+  'veg-potatoes',
+  'veg-onions',
+  'veg-cucumbers',
+  'veg-zucchini',
+  'fruit-green-apples',
+  'fruit-red-apples',
+  'fruit-kiwi',
+  'fruit-strawberries'
+);
+
+DELETE FROM products_fts;
+INSERT INTO products_fts (rowid, name, unit, description, category_name, product_id)
+SELECT p.rowid, p.name, p.unit, p.description, COALESCE(c.name, ''), p.id
+FROM products p
+LEFT JOIN categories c ON c.id = p.category_id;
+
+INSERT OR IGNORE INTO seed_markers (key) VALUES ('prune-user-removed-45-v1');

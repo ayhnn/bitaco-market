@@ -25,7 +25,7 @@ import { localizeCategoryName, useI18n } from "@/lib/i18n";
 import { useHorizontalDragScroll } from "@/lib/use-horizontal-drag-scroll";
 
 type SortOption = "featured" | "price-asc" | "price-desc";
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 36;
 const PREFETCH_HOVER_DELAY_MS = 140;
 
 const CATEGORY_BACKDROPS = [
@@ -168,6 +168,27 @@ export function CatalogBrowser({
       hoverPrefetchTimerRef.current = null;
     }
   };
+
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = productsQuery;
+
+  useEffect(() => {
+    if (!hasNextPage) return;
+    const node = loadMoreRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: "420px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const queryProducts = productsQuery.data?.pages.flatMap((page) => page.products);
   const fallbackProducts =
@@ -484,18 +505,33 @@ export function CatalogBrowser({
                   <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
                 ))}
               </div>
-              {productsQuery.hasNextPage && (
-                <div className="mt-6 flex justify-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={productsQuery.isFetchingNextPage}
-                    onClick={() => void productsQuery.fetchNextPage()}
-                    className="min-h-10 rounded-full px-6 font-semibold"
-                  >
-                    {t("showMoreProducts")} ({Math.max(0, totalProducts - filteredProducts.length)})
-                  </Button>
+              {hasNextPage ? (
+                <div ref={loadMoreRef} className="mt-5 space-y-3">
+                  {isFetchingNextPage ? (
+                    <div
+                      aria-live="polite"
+                      aria-label={t("loadingMoreProducts")}
+                      className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6"
+                    >
+                      {Array.from({ length: 6 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="aspect-[3/4] animate-pulse rounded-2xl border border-border/50 bg-muted/40"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="py-2 text-center text-xs font-medium text-muted-foreground">
+                      {t("loadingMoreProducts")}
+                    </p>
+                  )}
                 </div>
+              ) : (
+                filteredProducts.length > PAGE_SIZE && (
+                  <p className="mt-6 text-center text-xs font-medium text-muted-foreground tabular-nums">
+                    {t("allProductsLoaded").replace("{count}", String(totalProducts))}
+                  </p>
+                )
               )}
             </>
           )}

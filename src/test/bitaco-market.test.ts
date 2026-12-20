@@ -196,9 +196,9 @@ describe("Bitaco Market storefront rules", () => {
     expect(valid.success).toBe(true);
   });
 
-  it("provides 2,471 deduplicated grocery products across 24 categories without pack variants", async () => {
-    expect(SEED_CATEGORIES.length).toBe(24);
-    expect(SEED_PRODUCTS.length).toBe(2471);
+  it("provides 2,426 deduplicated grocery products across 16 consolidated categories without pack variants", async () => {
+    expect(SEED_CATEGORIES.length).toBe(16);
+    expect(SEED_PRODUCTS.length).toBe(2426);
 
     const seenKeys = new Set<string>();
     const categoryIds = new Set(SEED_CATEGORIES.map((c) => c.id));
@@ -206,6 +206,14 @@ describe("Bitaco Market storefront rules", () => {
     expect(categoryIds.has("vegetables")).toBe(false);
     expect(categoryIds.has("fresh-herbs-greens")).toBe(false);
     expect(categoryIds.has("fruits")).toBe(false);
+    expect(categoryIds.has("ice-cream-desserts")).toBe(false);
+    expect(categoryIds.has("water-mineral")).toBe(false);
+    expect(categoryIds.has("honey-breakfast")).toBe(false);
+    expect(categoryIds.has("canned-pickles")).toBe(false);
+    expect(categoryIds.has("sauces-condiments")).toBe(false);
+    expect(categoryIds.has("nuts-dried-fruit")).toBe(false);
+    expect(categoryIds.has("snacks-sweets")).toBe(false);
+    expect(categoryIds.has("candy-gum")).toBe(false);
 
     for (const item of SEED_PRODUCTS) {
       expect(categoryIds.has(item.categoryId)).toBe(true);
@@ -252,7 +260,15 @@ describe("Bitaco Market storefront rules", () => {
         "SELECT COUNT(*) as total FROM products WHERE category_id IN (SELECT id FROM categories WHERE is_active = 1)",
       )
       .first<{ total: number }>();
-    expect(Number(countRow?.total)).toBe(2471);
+    expect(Number(countRow?.total)).toBe(2426);
+
+    const activeCategoryRows = await db
+      .prepare("SELECT id, COUNT(*) as cnt FROM products GROUP BY category_id")
+      .all<{ id: string; cnt: number }>();
+    expect(activeCategoryRows.results.length).toBe(16);
+    for (const row of activeCategoryRows.results) {
+      expect(Number(row.cnt)).toBeGreaterThan(0);
+    }
 
     const chipsRow = await db
       .prepare("SELECT category_id FROM products WHERE id = 'doritos-taco-21g'")
@@ -283,15 +299,22 @@ describe("Bitaco Market storefront rules", () => {
     expect(frozenRow?.category_id).toBe("frozen-meats");
     expect(frozenRow?.image.startsWith("products/bm-")).toBe(true);
 
-    const expandedCounts = await db
+    // Verify miscategorized product fixes
+    const fixedRows = await db
       .prepare(
-        "SELECT category_id, COUNT(*) as cnt FROM products WHERE category_id IN ('energy-drinks', 'water-mineral', 'tea-coffee', 'bakery-cakes', 'spices-seasonings', 'sauces-condiments', 'canned-pickles', 'honey-breakfast', 'candy-gum', 'nuts-dried-fruit', 'ice-cream-desserts', 'kitchen-home-supplies', 'baby-care') GROUP BY category_id",
+        "SELECT id, category_id FROM products WHERE id IN ('bm-2338090', 'bm-2329450', 'bm-2418823', 'bm-2318371', 'bm-2427304', 'bm-2338205', 'bm-2437864', 'bm-2318903', 'bm-2425292')",
       )
-      .all<{ category_id: string; cnt: number }>();
-    expect(expandedCounts.results.length).toBe(13);
-    for (const row of expandedCounts.results) {
-      expect(Number(row.cnt)).toBeGreaterThan(0);
-    }
+      .all<{ id: string; category_id: string }>();
+    const fixedMap = new Map(fixedRows.results.map((r) => [r.id, r.category_id]));
+    expect(fixedMap.get("bm-2338090")).toBe("frozen-meats");
+    expect(fixedMap.get("bm-2329450")).toBe("dairy-bakery");
+    expect(fixedMap.get("bm-2418823")).toBe("spices-seasonings");
+    expect(fixedMap.get("bm-2318371")).toBe("tea-coffee");
+    expect(fixedMap.get("bm-2427304")).toBe("beverages");
+    expect(fixedMap.get("bm-2338205")).toBe("dairy-bakery");
+    expect(fixedMap.get("bm-2437864")).toBe("dairy-bakery");
+    expect(fixedMap.get("bm-2318903")).toBe("household");
+    expect(fixedMap.get("bm-2425292")).toBe("household");
   });
 
   it("resolves Cloudflare R2 object keys safely and verifies image magic bytes", () => {
@@ -412,14 +435,14 @@ describe("Bitaco Market storefront rules", () => {
     expect(invalidHref.success).toBe(false);
   });
 
-  it("seeds 2 homepage promo offer cards in D1 and validates promo card admin payloads", async () => {
-    expect(SEED_PROMO_OFFERS.length).toBe(2);
+  it("seeds 1 homepage promo offer card in D1 and validates promo card admin payloads", async () => {
+    expect(SEED_PROMO_OFFERS.length).toBe(1);
 
     const db = await getD1();
     const countRow = await db
       .prepare("SELECT COUNT(*) as total FROM promo_offers WHERE is_active = 1")
       .first<{ total: number }>();
-    expect(Number(countRow?.total)).toBe(2);
+    expect(Number(countRow?.total)).toBe(1);
 
     const validOffer = promoOfferInputSchema.safeParse({
       id: "fresh-picks-tomatoes",

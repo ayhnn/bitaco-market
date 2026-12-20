@@ -1,7 +1,17 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   BarChart3,
   Flame,
   Image,
@@ -52,6 +62,7 @@ import { useAdminEdit } from "@/lib/admin-edit";
 import { useAdminI18n } from "@/lib/admin-i18n";
 import { getAdminToken, setAdminToken } from "@/lib/admin-session";
 import {
+  bulkDeleteProducts,
   bulkManageProducts,
   bulkQuickUpdateProducts,
   changeAdminPassword,
@@ -69,7 +80,11 @@ import {
   signInAdmin,
 } from "@/lib/admin.functions";
 import { localizeProductName, useI18n } from "@/lib/i18n";
-import { readLowStockThreshold, saveLowStockThreshold } from "@/lib/low-stock";
+import {
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  readLowStockThreshold,
+  saveLowStockThreshold,
+} from "@/lib/low-stock";
 
 const PopularProductsManager = lazy(() =>
   import("@/components/admin/PopularProductsManager").then((m) => ({
@@ -90,6 +105,19 @@ const HeroBannerManager = lazy(() =>
 const PromoOfferManager = lazy(() =>
   import("@/components/admin/PromoOfferManager").then((m) => ({ default: m.PromoOfferManager })),
 );
+
+const UNDO_DELETE_DELAY_MS = 5000;
+
+interface PendingDeleteJob {
+  ids: string[];
+  products: Product[];
+  timer: ReturnType<typeof setTimeout>;
+  committed: boolean;
+}
+
+function sortProducts(list: Product[]): Product[] {
+  return [...list].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+}
 
 function toProductDraft(product: Product): ProductDraft {
   return {
@@ -133,7 +161,11 @@ export function AdminConsole() {
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const [lowStockThreshold, setLowStockThreshold] = useState<number>(() => readLowStockThreshold());
+  const [lowStockThreshold, setLowStockThreshold] = useState<number>(DEFAULT_LOW_STOCK_THRESHOLD);
+
+  useEffect(() => {
+    setLowStockThreshold(readLowStockThreshold());
+  }, []);
 
   const [productDraft, setProductDraft] = useState<ProductDraft | null>(null);
   const [productIsNew, setProductIsNew] = useState(false);
@@ -153,6 +185,8 @@ export function AdminConsole() {
   const [bulkTargetCategoryId, setBulkTargetCategoryId] = useState("");
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
+  const pendingDeleteJobsRef = useRef<Map<string, PendingDeleteJob>>(new Map());
+
   useEffect(() => {
     setAdminVisibleCount(60);
   }, [productQuery, productCategoryFilter, productStatusFilter]);
@@ -162,8 +196,8 @@ export function AdminConsole() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [setupMode, setSetupMode] = useState<"env" | "claimed" | "unclaimed">("env");
 
-  const invalidateStorefrontQueries = useCallback(async () => {
-    await Promise.all([
+  const invalidateStorefrontQueries = useCallback(() => {
+    void Promise.all([
       queryClient.invalidateQueries({ queryKey: ["storefront"] }),
       queryClient.invalidateQueries({ queryKey: ["catalog-browser-products"] }),
       queryClient.invalidateQueries({ queryKey: ["favorite-products"] }),
@@ -171,7 +205,116 @@ export function AdminConsole() {
     ]);
   }, [queryClient]);
 
+  const commitDeleteJob = useCallback(
+    async (jobId: string) => {
+      const job = pendingDeleteJobsRef.current.get(jobId);
+      if (!job || job.committed) return;
+      job.committed = true;
+      clearTimeout(job.timer);
+      pendingDeleteJobsRef.current.delete(jobId);
+
+      try {
+        if (job.ids.length === 1) {
+          await deleteProduct({ data: { id: job.ids[0]! } });
+        } else {
+          await bulkDeleteProducts({ data: { ids: job.ids } });
+        }
+        invalidateStorefrontQueries();
+      } catch (error) {
+        setAdminData((prev) => {
+          if (!prev) return prev;
+          const existingIds = new Set(prev.products.map((p) => p.id));
+          const restored = job.products.filter((p) => !existingIds.has(p.id));
+          if (restored.length === 0) return prev;
+          return { ...prev, products: sortProducts([...prev.products, ...restored]) };
+        });
+        toast.error(messageOf(error));
+      }
+    },
+    [invalidateStorefrontQueries, messageOf],
+  );
+
+  const flushPendingDeletes = useCallback(() => {
+    for (const jobId of [...pendingDeleteJobsRef.current.keys()]) {
+      void commitDeleteJob(jobId);
+    }
+  }, [commitDeleteJob]);
+
+  const flushPendingDeletesRef = useRef(flushPendingDeletes);
+  useEffect(() => {
+    flushPendingDeletesRef.current = flushPendingDeletes;
+  }, [flushPendingDeletes]);
+
+  useEffect(() => {
+    const onPageHide = () => flushPendingDeletesRef.current();
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      flushPendingDeletesRef.current();
+    };
+  }, []);
+
+  const scheduleOptimisticDeleteProducts = useCallback(
+    (targets: Product[]) => {
+      if (targets.length === 0 || previewReadOnly) return;
+      const targetIds = targets.map((p) => p.id);
+      const targetIdSet = new Set(targetIds);
+
+      if (productDraft && targetIdSet.has(productDraft.id)) {
+        setProductDraft(null);
+      }
+      setSelectedProductIds((prev) => prev.filter((id) => !targetIdSet.has(id)));
+      setAdminData((prev) =>
+        prev
+          ? { ...prev, products: prev.products.filter((item) => !targetIdSet.has(item.id)) }
+          : prev,
+      );
+
+      const jobId = `del-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const timer = setTimeout(() => {
+        void commitDeleteJob(jobId);
+      }, UNDO_DELETE_DELAY_MS);
+
+      pendingDeleteJobsRef.current.set(jobId, {
+        ids: targetIds,
+        products: targets,
+        timer,
+        committed: false,
+      });
+
+      const label =
+        targets.length === 1
+          ? ta("productDeletedUndo", {
+              name: localizeProductName(targets[0]!.id, targets[0]!.name, locale),
+            })
+          : ta("productsDeletedUndo", { count: targets.length });
+
+      toast.success(label, {
+        duration: UNDO_DELETE_DELAY_MS,
+        action: {
+          label: ta("undoAction"),
+          onClick: () => {
+            const job = pendingDeleteJobsRef.current.get(jobId);
+            if (!job || job.committed) return;
+            clearTimeout(job.timer);
+            pendingDeleteJobsRef.current.delete(jobId);
+            setAdminData((prev) => {
+              if (!prev) return prev;
+              const existingIds = new Set(prev.products.map((p) => p.id));
+              const restored = job.products.filter((p) => !existingIds.has(p.id));
+              if (restored.length === 0) return prev;
+              return { ...prev, products: sortProducts([...prev.products, ...restored]) };
+            });
+            toast.success(ta("deleteRestored"));
+          },
+        },
+      });
+    },
+    [commitDeleteJob, locale, previewReadOnly, productDraft, ta],
+  );
+
   const refreshAdminData = useCallback(async () => {
+    flushPendingDeletes();
     const result = await getAdminData();
     if (!result.isAdmin || !result.settings) {
       throw new Error(ta("notAdminError"));
@@ -188,8 +331,8 @@ export function AdminConsole() {
       const next = prev.filter((id) => valid.has(id));
       return next.length === prev.length ? prev : next;
     });
-    await invalidateStorefrontQueries();
-  }, [invalidateStorefrontQueries, ta]);
+    invalidateStorefrontQueries();
+  }, [flushPendingDeletes, invalidateStorefrontQueries, ta]);
 
   const categoryProductCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -198,6 +341,71 @@ export function AdminConsole() {
     }
     return counts;
   }, [adminData?.products]);
+
+  const stats = useMemo(() => {
+    const list = adminData?.products ?? [];
+    let discounted = 0;
+    let featured = 0;
+    let lowStock = 0;
+    for (const product of list) {
+      if (getDiscountPercentage(product) !== null) discounted += 1;
+      if (product.featured) featured += 1;
+      if (
+        !product.available ||
+        (product.stockQuantity !== null && product.stockQuantity <= lowStockThreshold)
+      ) {
+        lowStock += 1;
+      }
+    }
+    return { discounted, featured, lowStock };
+  }, [adminData?.products, lowStockThreshold]);
+
+  const localizedNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const product of adminData?.products ?? []) {
+      map.set(product.id, localizeProductName(product.id, product.name, locale).toLowerCase());
+    }
+    return map;
+  }, [adminData?.products, locale]);
+
+  const filteredProducts = useMemo(() => {
+    const list = adminData?.products ?? [];
+    const normalizedQuery = productQuery.trim().toLowerCase();
+    return list.filter((product) => {
+      if (productCategoryFilter && product.categoryId !== productCategoryFilter) return false;
+      if (productStatusFilter === "discounted" && getDiscountPercentage(product) === null) {
+        return false;
+      }
+      if (productStatusFilter === "featured" && !product.featured) return false;
+      if (
+        productStatusFilter === "low-stock" &&
+        !(product.stockQuantity !== null && product.stockQuantity <= lowStockThreshold)
+      ) {
+        return false;
+      }
+      if (
+        productStatusFilter === "unavailable" &&
+        product.available &&
+        product.stockQuantity !== 0
+      ) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      return (
+        product.name.toLowerCase().includes(normalizedQuery) ||
+        (localizedNameById.get(product.id)?.includes(normalizedQuery) ?? false) ||
+        product.category.toLowerCase().includes(normalizedQuery) ||
+        product.id.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [
+    adminData?.products,
+    localizedNameById,
+    lowStockThreshold,
+    productCategoryFilter,
+    productQuery,
+    productStatusFilter,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -249,6 +457,7 @@ export function AdminConsole() {
   };
 
   const handleLogout = () => {
+    flushPendingDeletes();
     setAdminToken(null);
     setAdminData(null);
     setProductDraft(null);
@@ -266,9 +475,25 @@ export function AdminConsole() {
   };
 
   const handleQuickRestock = async (product: Product, delta: number) => {
-    if (busy || previewReadOnly) return;
+    if (previewReadOnly) return;
+    const prevStock = product.stockQuantity;
+    const prevAvailable = product.available;
     const nextStock = Math.max(0, (product.stockQuantity ?? 0) + delta);
     const nextAvailable = product.available || nextStock > 0;
+
+    setAdminData((prev) =>
+      prev
+        ? {
+            ...prev,
+            products: prev.products.map((item) =>
+              item.id === product.id
+                ? { ...item, stockQuantity: nextStock, available: nextAvailable }
+                : item,
+            ),
+          }
+        : prev,
+    );
+
     try {
       await bulkQuickUpdateProducts({
         data: {
@@ -285,23 +510,23 @@ export function AdminConsole() {
           ],
         },
       });
+      invalidateStorefrontQueries();
+      toast.success(
+        ta("lowStockRestockDone", { name: localizeProductName(product.id, product.name, locale) }),
+      );
+    } catch (error) {
       setAdminData((prev) =>
         prev
           ? {
               ...prev,
               products: prev.products.map((item) =>
                 item.id === product.id
-                  ? { ...item, stockQuantity: nextStock, available: nextAvailable }
+                  ? { ...item, stockQuantity: prevStock, available: prevAvailable }
                   : item,
               ),
             }
           : prev,
       );
-      await invalidateStorefrontQueries();
-      toast.success(
-        ta("lowStockRestockDone", { name: localizeProductName(product.id, product.name, locale) }),
-      );
-    } catch (error) {
       toast.error(messageOf(error));
     }
   };
@@ -353,10 +578,9 @@ export function AdminConsole() {
               item.id === savedPayload.id ? { ...item, ...nextProduct } : item,
             )
           : [...prev.products, nextProduct];
-        nextProducts.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-        return { ...prev, products: nextProducts };
+        return { ...prev, products: sortProducts(nextProducts) };
       });
-      await invalidateStorefrontQueries();
+      invalidateStorefrontQueries();
       setProductDraft(null);
       toast.success(ta("productSaved"));
     } catch (error) {
@@ -366,15 +590,11 @@ export function AdminConsole() {
     }
   };
 
-  const handleQuickToggleProductFlag = async (
-    product: Product,
-    field: "available" | "featured",
-  ) => {
-    if (busy || previewReadOnly) return;
-    const nextValue = !product[field];
-    setBusy(true);
-    try {
-      await quickUpdateProductFlags({ data: { id: product.id, [field]: nextValue } });
+  const handleQuickToggleProductFlag = useCallback(
+    async (product: Product, field: "available" | "featured") => {
+      if (previewReadOnly) return;
+      const prevValue = product[field];
+      const nextValue = !prevValue;
       setAdminData((prev) =>
         prev
           ? {
@@ -385,21 +605,60 @@ export function AdminConsole() {
             }
           : prev,
       );
-      await invalidateStorefrontQueries();
-      toast.success(ta("quickUpdated"));
-    } catch (error) {
-      toast.error(messageOf(error));
-    } finally {
-      setBusy(false);
-    }
-  };
+      try {
+        await quickUpdateProductFlags({ data: { id: product.id, [field]: nextValue } });
+        invalidateStorefrontQueries();
+      } catch (error) {
+        setAdminData((prev) =>
+          prev
+            ? {
+                ...prev,
+                products: prev.products.map((item) =>
+                  item.id === product.id ? { ...item, [field]: prevValue } : item,
+                ),
+              }
+            : prev,
+        );
+        toast.error(messageOf(error));
+      }
+    },
+    [invalidateStorefrontQueries, messageOf, previewReadOnly],
+  );
 
   const handleBulkAction = async (
     action: "set-category" | "set-available" | "set-hidden" | "set-featured" | "clear-featured",
   ) => {
-    if (busy || previewReadOnly || selectedProductIds.length === 0) return;
+    if (previewReadOnly || selectedProductIds.length === 0 || !adminData) return;
     const ids = selectedProductIds.slice(0, 200);
-    setBusy(true);
+    const idSet = new Set(ids);
+    const snapshot = adminData.products;
+    const targetCategory = adminData.categories.find((c) => c.id === bulkTargetCategoryId);
+
+    setSelectedProductIds([]);
+    setAdminData((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        products: prev.products.map((item) => {
+          if (!idSet.has(item.id)) return item;
+          switch (action) {
+            case "set-category":
+              return targetCategory
+                ? { ...item, categoryId: targetCategory.id, category: targetCategory.name }
+                : item;
+            case "set-available":
+              return { ...item, available: true };
+            case "set-hidden":
+              return { ...item, available: false };
+            case "set-featured":
+              return { ...item, featured: true };
+            case "clear-featured":
+              return { ...item, featured: false };
+          }
+        }),
+      };
+    });
+
     try {
       const res = await bulkManageProducts({
         data: {
@@ -408,15 +667,39 @@ export function AdminConsole() {
           categoryId: action === "set-category" ? bulkTargetCategoryId : undefined,
         },
       });
-      setSelectedProductIds([]);
-      await refreshAdminData();
+      invalidateStorefrontQueries();
       toast.success(ta("bulkManageUpdated", { count: res.updatedCount }));
     } catch (error) {
+      setAdminData((prev) => (prev ? { ...prev, products: snapshot } : prev));
       toast.error(messageOf(error));
-    } finally {
-      setBusy(false);
     }
   };
+
+  const handleBulkDeleteSelected = useCallback(() => {
+    if (!adminData || previewReadOnly || selectedProductIds.length === 0) return;
+    const idSet = new Set(selectedProductIds.slice(0, 200));
+    const targets = adminData.products.filter((item) => idSet.has(item.id));
+    scheduleOptimisticDeleteProducts(targets);
+  }, [adminData, previewReadOnly, scheduleOptimisticDeleteProducts, selectedProductIds]);
+
+  const handleRequestDeleteProduct = useCallback(
+    (product: Product) => {
+      scheduleOptimisticDeleteProducts([product]);
+    },
+    [scheduleOptimisticDeleteProducts],
+  );
+
+  const handleOpenEditProduct = useCallback((product: Product) => {
+    setProductIsNew(false);
+    setProductIdManual(true);
+    setProductDraft(toProductDraft(product));
+  }, []);
+
+  const handleDuplicateProduct = useCallback((draft: ProductDraft) => {
+    setProductIsNew(true);
+    setProductIdManual(false);
+    setProductDraft(draft);
+  }, []);
 
   const saveCategoryDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -439,7 +722,7 @@ export function AdminConsole() {
         return { ...prev, categories: nextCategories, products: nextProducts };
       });
       setBulkTargetCategoryId((prev) => prev || savedCategory.id);
-      await invalidateStorefrontQueries();
+      invalidateStorefrontQueries();
       setCategoryDraft(null);
       toast.success(ta("categorySaved"));
     } catch (error) {
@@ -459,51 +742,58 @@ export function AdminConsole() {
     if (!moved) return;
     orderedIds.splice(targetIndex, 0, moved);
 
-    setBusy(true);
+    const prevCategories = adminData.categories;
+    setAdminData((prev) => {
+      if (!prev) return prev;
+      const byId = new Map(prev.categories.map((c) => [c.id, c]));
+      const nextCategories = orderedIds
+        .map((id, idx) => {
+          const cat = byId.get(id);
+          return cat ? { ...cat, sortOrder: (idx + 1) * 10 } : null;
+        })
+        .filter((cat): cat is Category => cat !== null);
+      return { ...prev, categories: nextCategories };
+    });
+
     try {
       await reorderCategories({ data: { orderedIds } });
-      setAdminData((prev) => {
-        if (!prev) return prev;
-        const byId = new Map(prev.categories.map((c) => [c.id, c]));
-        const nextCategories = orderedIds
-          .map((id, idx) => {
-            const cat = byId.get(id);
-            return cat ? { ...cat, sortOrder: (idx + 1) * 10 } : null;
-          })
-          .filter((cat): cat is Category => cat !== null);
-        return { ...prev, categories: nextCategories };
-      });
-      await invalidateStorefrontQueries();
+      invalidateStorefrontQueries();
       toast.success(ta("categoryOrderSaved"));
     } catch (error) {
+      setAdminData((prev) => (prev ? { ...prev, categories: prevCategories } : prev));
       toast.error(messageOf(error));
-    } finally {
-      setBusy(false);
     }
   };
 
   const handleQuickToggleCategoryActive = async (category: Category) => {
-    if (busy || previewReadOnly) return;
-    const nextActive = !category.isActive;
-    setBusy(true);
+    if (previewReadOnly) return;
+    const prevActive = category.isActive;
+    const nextActive = !prevActive;
+    setAdminData((prev) =>
+      prev
+        ? {
+            ...prev,
+            categories: prev.categories.map((c) =>
+              c.id === category.id ? { ...c, isActive: nextActive } : c,
+            ),
+          }
+        : prev,
+    );
     try {
       await quickToggleCategoryActive({ data: { id: category.id, isActive: nextActive } });
+      invalidateStorefrontQueries();
+    } catch (error) {
       setAdminData((prev) =>
         prev
           ? {
               ...prev,
               categories: prev.categories.map((c) =>
-                c.id === category.id ? { ...c, isActive: nextActive } : c,
+                c.id === category.id ? { ...c, isActive: prevActive } : c,
               ),
             }
           : prev,
       );
-      await invalidateStorefrontQueries();
-      toast.success(ta("quickUpdated"));
-    } catch (error) {
       toast.error(messageOf(error));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -511,34 +801,26 @@ export function AdminConsole() {
     if (!pendingDelete || busy) return;
     const target = pendingDelete;
     setPendingDelete(null);
+    if (target.type === "product") {
+      const product = adminData?.products.find((p) => p.id === target.id);
+      if (product) scheduleOptimisticDeleteProducts([product]);
+      return;
+    }
     setBusy(true);
     try {
-      if (target.type === "product") {
-        await deleteProduct({ data: { id: target.id } });
-        if (productDraft?.id === target.id) setProductDraft(null);
-        setSelectedProductIds((prev) => prev.filter((id) => id !== target.id));
-        setAdminData((prev) =>
-          prev
-            ? { ...prev, products: prev.products.filter((item) => item.id !== target.id) }
-            : prev,
-        );
-        await invalidateStorefrontQueries();
-        toast.success(ta("productDeleted"));
-      } else {
-        await deleteCategory({ data: { id: target.id } });
-        if (categoryDraft?.id === target.id) setCategoryDraft(null);
-        setAdminData((prev) => {
-          if (!prev) return prev;
-          return { ...prev, categories: prev.categories.filter((c) => c.id !== target.id) };
-        });
-        setBulkTargetCategoryId((prev) =>
-          prev === target.id
-            ? (adminData?.categories.find((c) => c.id !== target.id)?.id ?? "")
-            : prev,
-        );
-        await invalidateStorefrontQueries();
-        toast.success(ta("categoryDeleted"));
-      }
+      await deleteCategory({ data: { id: target.id } });
+      if (categoryDraft?.id === target.id) setCategoryDraft(null);
+      setAdminData((prev) => {
+        if (!prev) return prev;
+        return { ...prev, categories: prev.categories.filter((c) => c.id !== target.id) };
+      });
+      setBulkTargetCategoryId((prev) =>
+        prev === target.id
+          ? (adminData?.categories.find((c) => c.id !== target.id)?.id ?? "")
+          : prev,
+      );
+      invalidateStorefrontQueries();
+      toast.success(ta("categoryDeleted"));
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -560,7 +842,7 @@ export function AdminConsole() {
       await saveSettings({ data: nextSettings });
       setSettingsDraft(nextSettings);
       setAdminData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
-      await invalidateStorefrontQueries();
+      invalidateStorefrontQueries();
       toast.success(ta("settingsSaved"));
     } catch (error) {
       toast.error(messageOf(error));
@@ -591,7 +873,7 @@ export function AdminConsole() {
       await saveSettings({ data: nextSettings });
       setSettingsDraft(nextSettings);
       setAdminData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
-      await invalidateStorefrontQueries();
+      invalidateStorefrontQueries();
       toast.success(ta("deliveryStatusUpdated"));
     } catch (error) {
       toast.error(messageOf(error));
@@ -626,9 +908,9 @@ export function AdminConsole() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-muted-foreground">
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-sm text-muted-foreground">
         {ta("checkingSession")}
-      </main>
+      </div>
     );
   }
 
@@ -650,102 +932,82 @@ export function AdminConsole() {
   const effectiveBusy = busy || studioBusy;
   const categories = adminData.categories;
   const products = adminData.products;
-  const discountedProductCount = products.filter(
-    (product) => getDiscountPercentage(product) !== null,
-  ).length;
-  const featuredProductCount = products.filter((product) => product.featured).length;
-  const lowStockProductCount = products.filter(
-    (product) =>
-      !product.available ||
-      (product.stockQuantity !== null && product.stockQuantity <= lowStockThreshold),
-  ).length;
 
-  const normalizedProductQuery = productQuery.trim().toLowerCase();
-  const filteredProducts = products.filter((product) => {
-    if (productCategoryFilter && product.categoryId !== productCategoryFilter) return false;
-    if (productStatusFilter === "discounted" && getDiscountPercentage(product) === null) {
-      return false;
-    }
-    if (productStatusFilter === "featured" && !product.featured) return false;
-    if (
-      productStatusFilter === "low-stock" &&
-      !(product.stockQuantity !== null && product.stockQuantity <= lowStockThreshold)
-    ) {
-      return false;
-    }
-    if (productStatusFilter === "unavailable" && product.available && product.stockQuantity !== 0) {
-      return false;
-    }
-    if (!normalizedProductQuery) return true;
-    return (
-      product.name.toLowerCase().includes(normalizedProductQuery) ||
-      localizeProductName(product.id, product.name, locale)
-        .toLowerCase()
-        .includes(normalizedProductQuery) ||
-      product.category.toLowerCase().includes(normalizedProductQuery) ||
-      product.id.toLowerCase().includes(normalizedProductQuery)
-    );
-  });
-
-  const navItems: Array<{ id: AdminSection; label: string; icon: typeof Package; badge?: number }> =
-    [
-      { id: "products", label: ta("tabProducts"), icon: Package },
-      { id: "popular", label: ta("tabPopular"), icon: Flame, badge: featuredProductCount },
-      { id: "orders", label: ta("tabSales"), icon: BarChart3 },
-      {
-        id: "discounts",
-        label: ta("tabDiscounts"),
-        icon: Percent,
-        badge: discountedProductCount,
-      },
-      { id: "categories", label: ta("tabCategories"), icon: LayoutGrid, badge: categories.length },
-      { id: "banners", label: ta("tabBanners"), icon: Image },
-      { id: "settings", label: ta("tabSettings"), icon: Settings },
-    ];
+  const navItems: Array<{
+    id: AdminSection;
+    label: string;
+    icon: typeof Package;
+    badge?: number;
+    badgeTone?: "default" | "warning";
+  }> = [
+    { id: "products", label: ta("tabProducts"), icon: Package },
+    { id: "popular", label: ta("tabPopular"), icon: Flame, badge: stats.featured },
+    {
+      id: "alerts",
+      label: ta("tabAlerts"),
+      icon: AlertTriangle,
+      badge: stats.lowStock,
+      badgeTone: stats.lowStock > 0 ? "warning" : "default",
+    },
+    { id: "orders", label: ta("tabSales"), icon: BarChart3 },
+    { id: "discounts", label: ta("tabDiscounts"), icon: Percent, badge: stats.discounted },
+    { id: "categories", label: ta("tabCategories"), icon: LayoutGrid, badge: categories.length },
+    { id: "banners", label: ta("tabBanners"), icon: Image },
+    { id: "settings", label: ta("tabSettings"), icon: Settings },
+  ];
 
   return (
-    <main className="min-w-0 bg-surface px-3 py-4 sm:px-5 sm:py-8">
+    <div className="min-w-0 bg-surface px-3 py-3 sm:px-5 sm:py-6">
       <div className="mx-auto min-w-0 max-w-6xl">
-        <header className="rounded-2xl border border-border bg-card p-3.5 shadow-2xs sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xs">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
-                {ta("brand")}
-              </p>
-              <h1 className="mt-0.5 text-xl font-extrabold text-foreground sm:text-2xl">
+              <h1 className="truncate text-base font-extrabold leading-tight text-foreground sm:text-lg">
                 {ta("title")}
               </h1>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {ta("signedInAs", { email: adminData.email })}
+              <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
+                <span className="sm:hidden">{adminData.email}</span>
+                <span className="hidden sm:inline">
+                  {ta("signedInAs", { email: adminData.email })}
+                </span>
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
+
+            <div className="flex shrink-0 items-center gap-1.5">
               {adminData.settings && (
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
                   onClick={() => void handleQuickToggleDeliveryStatus()}
                   disabled={effectiveBusy || previewReadOnly}
                   title={ta("quickToggleDelivery")}
-                  aria-pressed={adminData.settings.deliveryOpen !== false}
-                  className={`h-10 justify-center gap-1.5 px-2.5 text-xs font-semibold sm:px-3 ${
+                  aria-label={
                     adminData.settings.deliveryOpen !== false
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
-                      : "border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100"
+                      ? ta("deliveryOpenBadge")
+                      : ta("deliveryPausedBadge")
+                  }
+                  aria-pressed={adminData.settings.deliveryOpen !== false}
+                  className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                    adminData.settings.deliveryOpen !== false
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                      : "border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100"
                   }`}
                 >
                   {adminData.settings.deliveryOpen !== false ? (
-                    <Truck className="h-4 w-4 shrink-0 text-emerald-700" />
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
                   ) : (
-                    <PauseCircle className="h-4 w-4 shrink-0 text-rose-700" />
+                    <PauseCircle className="h-3.5 w-3.5 shrink-0 text-rose-700" />
                   )}
-                  <span className="truncate">
+                  <span className="sm:hidden">
+                    {adminData.settings.deliveryOpen !== false
+                      ? ta("deliveryOpenShort")
+                      : ta("deliveryPausedShort")}
+                  </span>
+                  <span className="hidden sm:inline">
                     {adminData.settings.deliveryOpen !== false
                       ? ta("deliveryOpenBadge")
                       : ta("deliveryPausedBadge")}
                   </span>
-                </Button>
+                </button>
               )}
               <Button
                 type="button"
@@ -757,63 +1019,81 @@ export function AdminConsole() {
                     search: { category: undefined, q: undefined },
                   });
                 }}
-                className="h-10 px-2.5 text-xs sm:px-3"
+                aria-label={ta("editOnStorefront")}
+                title={ta("editOnStorefront")}
+                className="h-9 gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold sm:px-3"
               >
-                <Pencil className="h-4 w-4 shrink-0" />
-                <span className="truncate">{ta("editOnStorefront")}</span>
+                <Pencil className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden min-[400px]:inline sm:hidden">{ta("edit")}</span>
+                <span className="hidden sm:inline">{ta("editOnStorefront")}</span>
               </Button>
-              <Button asChild size="sm" variant="outline" className="h-10 px-2.5 text-xs sm:px-3">
-                <Link to="/">
-                  <Store className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{ta("viewStore")}</span>
-                </Link>
-              </Button>
-              <Button
+              <Link
+                to="/"
+                aria-label={ta("viewStore")}
+                title={ta("viewStore")}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:gap-1.5 sm:px-3"
+              >
+                <Store className="h-4 w-4 shrink-0" />
+                <span className="hidden text-xs font-semibold sm:inline">{ta("viewStore")}</span>
+              </Link>
+              <button
                 type="button"
-                size="sm"
-                variant="outline"
                 onClick={handleLogout}
                 disabled={effectiveBusy}
-                className="h-10 px-2.5 text-xs sm:px-3"
+                aria-label={ta("signOut")}
+                title={ta("signOut")}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-rose-50 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:w-auto sm:gap-1.5 sm:px-3"
               >
                 <LogOut className="h-4 w-4 shrink-0" />
-                <span className="truncate">{ta("signOut")}</span>
-              </Button>
+                <span className="hidden text-xs font-semibold sm:inline">{ta("signOut")}</span>
+              </button>
             </div>
           </div>
 
           <nav
             aria-label={ta("sectionsLabel")}
-            className="mt-3.5 flex gap-1.5 overflow-x-auto border-t border-border/60 pt-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-stretch gap-0.5 overflow-x-auto border-t border-border/60 px-2 pt-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:px-3.5 [&::-webkit-scrollbar]:hidden"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
+              const isWarning = item.badgeTone === "warning";
               return (
-                <Button
+                <button
                   key={item.id}
                   type="button"
-                  size="sm"
-                  variant={active ? "default" : "outline"}
                   onClick={() => {
                     setSection(item.id);
                     setProductDraft(null);
                     setCategoryDraft(null);
                   }}
-                  className="h-10 shrink-0 gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-semibold sm:text-sm"
+                  aria-current={active ? "page" : undefined}
+                  className={`relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-xs font-semibold transition-colors sm:h-11 sm:px-3 sm:text-[13px] ${
+                    active
+                      ? isWarning
+                        ? "border-amber-600 text-amber-800"
+                        : "border-primary text-primary"
+                      : isWarning
+                        ? "border-transparent text-amber-800/85 hover:bg-amber-50/70 hover:text-amber-900"
+                        : "border-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                  }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                   <span>{item.label}</span>
                   {typeof item.badge === "number" && item.badge > 0 && (
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                        active ? "bg-white/20 text-white" : "bg-primary/15 text-primary"
+                      className={`text-[11px] font-bold tabular-nums ${
+                        isWarning
+                          ? "text-amber-700"
+                          : active
+                            ? "text-primary/80"
+                            : "text-muted-foreground/75"
                       }`}
                     >
                       {item.badge}
                     </span>
                   )}
-                </Button>
+                </button>
               );
             })}
           </nav>
@@ -822,92 +1102,11 @@ export function AdminConsole() {
         {previewReadOnly && (
           <div
             role="status"
-            className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
           >
             <strong>{ta("previewNoticeTitle")}</strong> {ta("previewNoticeBody")}
           </div>
         )}
-
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setSection("products");
-              setProductStatusFilter("all");
-            }}
-            className="rounded-xl border border-border bg-card p-3 text-start transition-colors hover:border-primary/40 sm:p-4"
-          >
-            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
-              {ta("statProducts")}
-            </p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
-              {products.length}
-            </p>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection("discounts")}
-            className="rounded-xl border border-border bg-card p-3 text-start transition-colors hover:border-primary/40 sm:p-4"
-          >
-            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
-              {ta("statDiscounted")}
-            </p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums text-primary sm:text-2xl">
-              {discountedProductCount}
-            </p>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSection("products");
-              setProductStatusFilter("low-stock");
-            }}
-            className="rounded-xl border border-border bg-card p-3 text-start transition-colors hover:border-primary/40 sm:p-4"
-          >
-            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
-              {ta("statLowStock")}
-            </p>
-            <p
-              className={`mt-1 text-xl font-extrabold tabular-nums sm:text-2xl ${
-                lowStockProductCount > 0 ? "text-amber-700" : "text-foreground"
-              }`}
-            >
-              {lowStockProductCount}
-            </p>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSection("categories")}
-            className="rounded-xl border border-border bg-card p-3 text-start transition-colors hover:border-primary/40 sm:p-4"
-          >
-            <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
-              {ta("statCategories")}
-            </p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
-              {categories.length}
-            </p>
-          </button>
-        </div>
-
-        <LowStockAlertPanel
-          products={products}
-          threshold={lowStockThreshold}
-          busy={effectiveBusy}
-          previewReadOnly={previewReadOnly}
-          onThresholdChange={handleThresholdChange}
-          onQuickRestock={handleQuickRestock}
-          onEditProduct={(product) => {
-            setProductIsNew(false);
-            setProductIdManual(true);
-            setProductDraft(toProductDraft(product));
-          }}
-          onViewAllLowStock={() => {
-            setSection("products");
-            setProductViewMode("list");
-            setProductStatusFilter("low-stock");
-            setProductCategoryFilter("");
-          }}
-        />
 
         {section === "products" && (
           <AdminProductsPanel
@@ -923,6 +1122,7 @@ export function AdminConsole() {
             setProductCategoryFilter={setProductCategoryFilter}
             productStatusFilter={productStatusFilter}
             setProductStatusFilter={setProductStatusFilter}
+            lowStockThreshold={lowStockThreshold}
             adminVisibleCount={adminVisibleCount}
             setAdminVisibleCount={setAdminVisibleCount}
             selectedProductIds={selectedProductIds}
@@ -941,7 +1141,7 @@ export function AdminConsole() {
               setProductIdManual(false);
               setProductDraft({
                 id: "",
-                categoryId: categories[0]?.id ?? "",
+                categoryId: productCategoryFilter || categories[0]?.id || "",
                 name: "",
                 unit: "1 pcs",
                 priceIqd: 0,
@@ -955,23 +1155,34 @@ export function AdminConsole() {
                 variants: [],
               });
             }}
-            onOpenEditProduct={(product) => {
-              setProductIsNew(false);
-              setProductIdManual(true);
-              setProductDraft(toProductDraft(product));
-            }}
-            onDuplicateProduct={(draft) => {
-              setProductIsNew(true);
-              setProductIdManual(false);
-              setProductDraft(draft);
-            }}
-            onRequestDeleteProduct={(product) =>
-              setPendingDelete({ type: "product", id: product.id, name: product.name })
-            }
+            onOpenEditProduct={handleOpenEditProduct}
+            onDuplicateProduct={handleDuplicateProduct}
+            onRequestDeleteProduct={handleRequestDeleteProduct}
+            onBulkDeleteSelected={handleBulkDeleteSelected}
             onQuickToggleProductFlag={handleQuickToggleProductFlag}
             onBulkAction={handleBulkAction}
             onRefreshAdminData={refreshAdminData}
           />
+        )}
+
+        {section === "alerts" && (
+          <div className="mt-4">
+            <LowStockAlertPanel
+              products={products}
+              threshold={lowStockThreshold}
+              busy={effectiveBusy}
+              previewReadOnly={previewReadOnly}
+              onThresholdChange={handleThresholdChange}
+              onQuickRestock={handleQuickRestock}
+              onEditProduct={handleOpenEditProduct}
+              onViewAllLowStock={() => {
+                setSection("products");
+                setProductViewMode("list");
+                setProductStatusFilter("low-stock");
+                setProductCategoryFilter("");
+              }}
+            />
+          </div>
         )}
 
         {section === "popular" && (
@@ -1006,6 +1217,19 @@ export function AdminConsole() {
                 products={products}
                 disabled={effectiveBusy || imageUploading}
                 previewReadOnly={previewReadOnly}
+                overviewStats={{
+                  totalProducts: products.length,
+                  discountedCount: stats.discounted,
+                  lowStockCount: stats.lowStock,
+                  categoriesCount: categories.length,
+                  onOpenProducts: () => {
+                    setSection("products");
+                    setProductStatusFilter("all");
+                  },
+                  onOpenDiscounts: () => setSection("discounts"),
+                  onOpenAlerts: () => setSection("alerts"),
+                  onOpenCategories: () => setSection("categories"),
+                }}
               />
             </Suspense>
           </div>
@@ -1174,6 +1398,6 @@ export function AdminConsole() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </main>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,9 +27,10 @@ export function AdminAuthScreen({
   onSubmit,
 }: AdminAuthScreenProps) {
   const { ta } = useAdminI18n();
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <main className="bg-surface px-4 py-14 sm:py-20">
+    <div className="bg-surface px-4 py-14 sm:py-20">
       <div className="mx-auto max-w-md rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
           {ta("brand")}
@@ -45,6 +47,9 @@ export function AdminAuthScreen({
               name="email"
               type="email"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               required
               dir="ltr"
               value={email}
@@ -55,17 +60,32 @@ export function AdminAuthScreen({
             <Label htmlFor="admin-password">
               {setupMode === "unclaimed" ? ta("createPasswordLabel") : ta("passwordLabel")}
             </Label>
-            <Input
-              id="admin-password"
-              name="password"
-              type="password"
-              autoComplete={setupMode === "unclaimed" ? "new-password" : "current-password"}
-              required
-              minLength={setupMode === "unclaimed" ? 8 : 1}
-              dir="ltr"
-              value={password}
-              onChange={(event) => onPasswordChange(event.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="admin-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={setupMode === "unclaimed" ? "new-password" : "current-password"}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                minLength={setupMode === "unclaimed" ? 8 : 1}
+                dir="ltr"
+                className="pr-11"
+                value={password}
+                onChange={(event) => onPasswordChange(event.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? ta("hidePassword") : ta("showPassword")}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           {authError && (
             <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
@@ -84,6 +104,6 @@ export function AdminAuthScreen({
         </form>
         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{ta("securityNote")}</p>
       </div>
-    </main>
+    </div>
   );
 }

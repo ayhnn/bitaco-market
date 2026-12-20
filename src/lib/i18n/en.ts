@@ -223,6 +223,8 @@ export const enTranslations = {
   backOnline: "Back online",
   close: "Close",
   showMoreProducts: "Show more products",
+  loadingMoreProducts: "Loading more products…",
+  allProductsLoaded: "Showing all {count} products",
   showAllCategories: "Show all categories ({count})",
   showFewerCategories: "Show fewer categories",
   browseCategoriesEyebrow: "Browse Aisles",
