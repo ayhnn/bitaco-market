@@ -134,7 +134,7 @@ function HomePage() {
               <div
                 ref={homeCategoryScrollRef}
                 {...homeCategoryScrollProps}
-                className="category-scroll-shelf -mx-3.5 flex gap-2 overflow-x-auto px-3.5 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 sm:pb-0 lg:grid-cols-5"
+                className="category-scroll-shelf scroll-fade-x-mobile -mx-3.5 flex gap-2.5 overflow-x-auto pe-8 ps-3.5 pb-1.5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:px-0 sm:pb-0 lg:grid-cols-5"
               >
                 {data.categories.map((category, index) => {
                   const categoryName = localizeCategoryName(category.id, category.name, locale);
@@ -143,7 +143,7 @@ function HomePage() {
                   return (
                     <div
                       key={category.id}
-                      className={`category-scroll-item relative w-20 shrink-0 sm:w-auto ${
+                      className={`category-scroll-item relative w-24 shrink-0 sm:w-auto ${
                         hiddenOnDesktopCollapsed ? "sm:hidden" : ""
                       }`}
                     >
@@ -151,13 +151,13 @@ function HomePage() {
                         to="/shop"
                         search={{ category: category.id, q: undefined }}
                         draggable={false}
-                        className={`category-scroll-item group flex h-full w-full flex-col items-center overflow-hidden rounded-xl border bg-surface text-center transition-colors hover:bg-white hover:shadow-md sm:rounded-2xl ${
+                        className={`category-scroll-item group flex h-full w-full flex-col items-center overflow-hidden rounded-xl border bg-surface/65 text-center transition-colors hover:bg-card hover:shadow-sm ${
                           editMode
                             ? "border-primary/45 ring-1 ring-primary/25"
-                            : "border-border/60 hover:border-primary/40"
+                            : "border-transparent hover:border-border/80"
                         }`}
                       >
-                        <div className="pointer-events-none aspect-[5/4] w-full overflow-hidden bg-gradient-to-br from-emerald-50/75 to-lime-50/65 p-1.5 sm:p-2">
+                        <div className="pointer-events-none aspect-[5/4] w-full overflow-hidden bg-surface p-2 sm:p-2.5">
                           <ProductImage
                             src={resolveProductImage(category.image)}
                             alt={categoryName}
@@ -167,7 +167,7 @@ function HomePage() {
                             className="h-full w-full object-contain mix-blend-multiply transition-transform duration-200 group-hover:scale-105"
                           />
                         </div>
-                        <span className="pointer-events-none line-clamp-2 px-1.5 py-1.5 text-[10px] font-bold leading-tight text-foreground group-hover:text-primary sm:px-2.5 sm:py-2 sm:text-xs">
+                        <span className="pointer-events-none line-clamp-2 px-1.5 py-2 text-[11px] font-semibold leading-tight text-foreground group-hover:text-primary sm:px-2.5 sm:text-xs">
                           {categoryName}
                         </span>
                       </Link>
@@ -192,10 +192,10 @@ function HomePage() {
                     type="button"
                     draggable={false}
                     onClick={openNewCategoryEditor}
-                    className="category-scroll-item flex w-20 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/45 bg-emerald-50/40 p-2 text-center text-primary transition-colors hover:border-primary hover:bg-emerald-50 sm:w-auto sm:rounded-2xl"
+                    className="category-scroll-item flex w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/45 bg-emerald-50/40 p-2 text-center text-primary transition-colors hover:border-primary hover:bg-emerald-50 sm:w-auto"
                   >
                     <FolderPlus className="pointer-events-none h-5 w-5 sm:h-6 sm:w-6" />
-                    <span className="pointer-events-none line-clamp-2 text-[10px] font-extrabold leading-tight sm:text-xs">
+                    <span className="pointer-events-none line-clamp-2 text-[11px] font-bold leading-tight sm:text-xs">
                       {ta("addCategory")}
                     </span>
                   </button>
@@ -255,7 +255,7 @@ function HomePage() {
                 {t("viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {popularProducts.map((product) => (
                 <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
               ))}
@@ -278,7 +278,7 @@ function HomePage() {
                 {t("viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
               {newArrivals.map((product) => (
                 <ProductCard
                   key={`new-${product.id}`}
@@ -291,13 +291,13 @@ function HomePage() {
         )}
 
         <section className="mx-auto max-w-7xl px-3.5 pb-8 sm:px-6">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-primary/15 bg-secondary/70 px-3.5 py-3.5 sm:grid-cols-4 sm:px-6">
+          <div className="grid grid-cols-2 gap-3.5 rounded-xl border border-border/60 bg-surface/70 px-4 py-4 sm:grid-cols-4 sm:px-6">
             {benefits.map(({ icon: Icon, label }) => (
               <div key={label} className="flex items-center gap-2.5 text-foreground">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-white shadow-2xs">
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="text-[11px] font-bold leading-snug sm:text-xs">{label}</span>
+                <span className="text-xs font-semibold leading-snug">{label}</span>
               </div>
             ))}
           </div>

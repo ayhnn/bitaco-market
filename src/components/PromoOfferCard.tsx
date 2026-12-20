@@ -63,31 +63,33 @@ export function PromoOfferCard({
     <>
       <div className="relative z-10 min-w-0">
         {displayEyebrow && (
-          <p className={`truncate text-[11px] font-semibold leading-tight ${styles.eyebrow}`}>
+          <p className={`truncate text-[11px] font-medium leading-tight ${styles.eyebrow}`}>
             {displayEyebrow}
           </p>
         )}
-        <h3 className="mt-0.5 line-clamp-1 text-sm font-extrabold leading-tight sm:text-base">
+        <h3 className="mt-1 line-clamp-1 text-sm font-semibold leading-snug sm:text-base">
           {displayTitle}
         </h3>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-          <p className={`text-base font-black tabular-nums sm:text-lg ${styles.price}`}>
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <p className={`text-lg font-extrabold tabular-nums sm:text-xl ${styles.price}`}>
             {formatIqd(product.priceIqd, locale)}{" "}
-            <span className={`text-[10px] font-bold ${styles.currency}`}>{t("currencyIqd")}</span>
+            <span className={`text-[11px] font-medium ${styles.currency}`}>{t("currencyIqd")}</span>
           </p>
           {discount !== null && (
-            <span className={`rounded px-1.5 py-0.5 text-[10px] font-extrabold ${styles.pill}`}>
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-none ${styles.pill}`}
+            >
               -{discount}%
             </span>
           )}
         </div>
         <span
-          className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${styles.pill}`}
+          className={`mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold leading-none transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${styles.pill}`}
         >
-          {displayCta} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+          {displayCta} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
         </span>
       </div>
-      <div className="relative z-10 aspect-square w-full overflow-hidden rounded-lg bg-white p-1 shadow-md ring-1 ring-inset ring-black/[0.04] sm:rounded-xl sm:p-1.5">
+      <div className="relative z-10 aspect-square w-full overflow-hidden rounded-lg bg-white p-1.5 shadow-sm ring-1 ring-inset ring-black/[0.04] sm:p-2">
         <ProductImage
           src={resolveProductImage(product.image)}
           alt={displayTitle}
@@ -102,7 +104,7 @@ export function PromoOfferCard({
   );
 
   const cardClassName =
-    "botanical-banner promo-card group relative grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 overflow-hidden rounded-xl p-3 text-start text-white shadow-sm sm:grid-cols-[minmax(0,1fr)_5.5rem] sm:rounded-2xl sm:p-4";
+    "botanical-banner promo-card group relative grid w-full grid-cols-[minmax(0,1fr)_5rem] items-center gap-3.5 overflow-hidden rounded-xl p-3.5 text-start text-white shadow-sm sm:grid-cols-[minmax(0,1fr)_6rem] sm:p-4";
 
   if (!interactive) {
     return <div className={cardClassName}>{content}</div>;

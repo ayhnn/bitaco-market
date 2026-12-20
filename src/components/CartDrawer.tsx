@@ -93,14 +93,16 @@ export function CartDrawer() {
                 const displayUnit = localizeUnit(product.unit, locale);
                 return (
                   <li key={cartKey} className="flex min-w-0 items-center gap-3.5 py-3.5">
-                    <ProductImage
-                      src={resolveProductImage(product.image)}
-                      alt={displayName}
-                      width={160}
-                      height={160}
-                      loading="lazy"
-                      className="h-16 w-16 shrink-0 rounded-xl bg-surface object-cover"
-                    />
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 ring-1 ring-inset ring-black/[0.06]">
+                      <ProductImage
+                        src={resolveProductImage(product.image)}
+                        alt={displayName}
+                        width={160}
+                        height={160}
+                        loading="lazy"
+                        className="h-full w-full object-contain mix-blend-multiply"
+                      />
+                    </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

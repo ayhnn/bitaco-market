@@ -959,7 +959,7 @@ export function AdminConsole() {
   return (
     <div className="min-w-0 bg-surface px-3 py-3 sm:px-5 sm:py-6">
       <div className="mx-auto min-w-0 max-w-6xl">
-        <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xs">
+        <header className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3">
             <div className="min-w-0">
               <h1 className="truncate text-base font-extrabold leading-tight text-foreground sm:text-lg">
@@ -1052,7 +1052,7 @@ export function AdminConsole() {
 
           <nav
             aria-label={ta("sectionsLabel")}
-            className="flex items-stretch gap-0.5 overflow-x-auto border-t border-border/60 px-2 pt-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:px-3.5 [&::-webkit-scrollbar]:hidden"
+            className="scroll-fade-x flex items-stretch gap-0.5 overflow-x-auto border-t border-border/60 pe-8 ps-2 pt-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:pe-8 sm:ps-3.5 [&::-webkit-scrollbar]:hidden"
           >
             {navItems.map((item) => {
               const Icon = item.icon;

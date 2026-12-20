@@ -196,6 +196,11 @@ function CheckoutPage() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (!deliveryOpen) {
+      toast.error(t("deliveryClosedNow"));
+      return;
+    }
+
     const parsed = checkoutSchema.safeParse({ customerName, phoneNumber, deliveryAddress });
     if (!parsed.success) {
       const nextErrors: FormErrors = {};
@@ -487,10 +492,24 @@ function CheckoutPage() {
             <Button
               type="submit"
               size="lg"
-              className="h-12 w-full rounded-full bg-brand-deep text-sm font-bold text-white hover:bg-brand-deep/90"
+              disabled={!deliveryOpen}
+              className={`h-12 w-full rounded-full text-sm font-bold ${
+                deliveryOpen
+                  ? "bg-brand-deep text-white hover:bg-brand-deep/90"
+                  : "cursor-not-allowed bg-muted text-muted-foreground opacity-100 hover:bg-muted"
+              }`}
             >
-              <MessageCircle className="h-4 w-4" />
-              {`${t("prepareOrder")} · ${formatIqd(totalIqd, locale)} ${t("currencyIqd")}`}
+              {deliveryOpen ? (
+                <>
+                  <MessageCircle className="h-4 w-4" />
+                  {`${t("prepareOrder")} · ${formatIqd(totalIqd, locale)} ${t("currencyIqd")}`}
+                </>
+              ) : (
+                <>
+                  <PauseCircle className="h-4 w-4" />
+                  {t("deliveryClosedNow")}
+                </>
+              )}
             </Button>
 
             {launchedOrder && (

@@ -155,16 +155,16 @@ const AdminProductRow = memo(function AdminProductRow({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-1.5 ps-7 sm:ps-0">
+      <div className="flex items-center justify-end gap-1 ps-7 sm:ps-0">
         <Button
           type="button"
           size="icon"
-          variant="outline"
+          variant="ghost"
           aria-label={ta("toggleFeaturedLabel", { name: product.name })}
           aria-pressed={product.featured}
           disabled={busy || previewReadOnly}
           onClick={() => void onQuickToggleProductFlag(product, "featured")}
-          className="h-10 w-10 rounded-xl"
+          className="h-9 w-9 rounded-lg hover:bg-surface"
         >
           <Star
             className={`h-4 w-4 ${
@@ -175,12 +175,12 @@ const AdminProductRow = memo(function AdminProductRow({
         <Button
           type="button"
           size="icon"
-          variant="outline"
+          variant="ghost"
           aria-label={ta("toggleAvailableLabel", { name: product.name })}
           aria-pressed={product.available}
           disabled={busy || previewReadOnly}
           onClick={() => void onQuickToggleProductFlag(product, "available")}
-          className="h-10 w-10 rounded-xl"
+          className="h-9 w-9 rounded-lg hover:bg-surface"
         >
           {product.available ? (
             <Eye className="h-4 w-4 text-primary" />
@@ -191,7 +191,7 @@ const AdminProductRow = memo(function AdminProductRow({
         <Button
           type="button"
           size="icon"
-          variant="outline"
+          variant="ghost"
           title={ta("duplicateProduct")}
           aria-label={`${ta("duplicateProduct")}: ${product.name}`}
           onClick={() =>
@@ -212,7 +212,7 @@ const AdminProductRow = memo(function AdminProductRow({
             })
           }
           disabled={busy}
-          className="h-10 w-10 rounded-xl"
+          className="h-9 w-9 rounded-lg hover:bg-surface"
         >
           <Copy className="h-4 w-4 text-muted-foreground" />
         </Button>
@@ -221,18 +221,18 @@ const AdminProductRow = memo(function AdminProductRow({
           size="sm"
           variant="outline"
           onClick={() => onOpenEditProduct(product)}
-          className="h-10 rounded-xl px-3.5"
+          className="h-9 rounded-lg border-border/80 px-3"
         >
           {ta("edit")}
         </Button>
         <Button
           type="button"
           size="icon"
-          variant="outline"
+          variant="ghost"
           aria-label={ta("deleteTargetLabel", { name: product.name })}
           onClick={() => onRequestDeleteProduct(product)}
           disabled={busy || previewReadOnly}
-          className="h-10 w-10 rounded-xl hover:border-destructive/50 hover:bg-rose-50"
+          className="h-9 w-9 rounded-lg hover:bg-rose-50"
         >
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
@@ -359,7 +359,7 @@ export function AdminProductsPanel({
 
   return (
     <div className="mt-4 space-y-4">
-      <section className="overflow-hidden rounded-2xl border border-border bg-card p-3.5 shadow-2xs sm:p-5">
+      <section className="overflow-hidden rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-foreground">{ta("tabProducts")}</h2>
@@ -376,14 +376,14 @@ export function AdminProductsPanel({
             <div
               role="group"
               aria-label={ta("tabProducts")}
-              className="inline-flex rounded-xl border border-border bg-surface p-0.5"
+              className="inline-flex rounded-lg bg-surface p-0.5"
             >
               <button
                 type="button"
                 onClick={() => setProductViewMode("list")}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
                   productViewMode === "list"
-                    ? "bg-white text-foreground shadow-2xs"
+                    ? "bg-card text-foreground shadow-2xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -393,9 +393,9 @@ export function AdminProductsPanel({
               <button
                 type="button"
                 onClick={() => setProductViewMode("spreadsheet")}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors ${
                   productViewMode === "spreadsheet"
-                    ? "bg-white text-primary shadow-2xs"
+                    ? "bg-card text-primary shadow-2xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -406,7 +406,7 @@ export function AdminProductsPanel({
             <Button
               type="button"
               size="sm"
-              className="h-10 flex-1 rounded-xl px-3.5 sm:flex-initial"
+              className="h-10 flex-1 rounded-lg px-3.5 sm:flex-initial"
               onClick={onOpenNewProduct}
               disabled={busy || imageUploading || categories.length === 0}
             >
@@ -425,14 +425,14 @@ export function AdminProductsPanel({
               onChange={(event) => setProductQuery(event.target.value)}
               placeholder={ta("searchPlaceholder")}
               aria-label={ta("searchLabel")}
-              className="h-10 ps-9"
+              className="h-10 rounded-lg border-border/80 bg-surface/40 ps-9 focus-visible:bg-card"
             />
           </div>
           <select
             value={productCategoryFilter}
             onChange={(event) => setProductCategoryFilter(event.target.value)}
             aria-label={ta("filterByCategory")}
-            className="h-10 rounded-md border border-input bg-white px-3 text-sm text-foreground"
+            className="h-10 rounded-lg border border-border/80 bg-surface/40 px-3 text-sm text-foreground focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="">
               {ta("allCategoriesFilter")} ({products.length})
@@ -446,7 +446,7 @@ export function AdminProductsPanel({
           </select>
         </div>
 
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="scroll-fade-x mt-3 flex gap-1 overflow-x-auto pb-1 pe-8 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(
             [
               { id: "all", label: ta("filterAll") },
@@ -460,10 +460,10 @@ export function AdminProductsPanel({
               key={chip.id}
               type="button"
               onClick={() => setProductStatusFilter(chip.id)}
-              className={`h-9 shrink-0 rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
+              className={`h-9 shrink-0 rounded-lg px-3.5 text-xs font-semibold transition-colors ${
                 productStatusFilter === chip.id
-                  ? "border-primary bg-primary text-white"
-                  : "border-border bg-surface text-foreground hover:bg-muted"
+                  ? "bg-primary text-white shadow-2xs"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               {chip.label}
@@ -472,7 +472,7 @@ export function AdminProductsPanel({
         </div>
 
         {productViewMode === "list" && filteredProducts.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-surface/70 px-3 py-2.5">
+          <div className="-mx-3.5 mt-2 flex flex-wrap items-center gap-2 border-y border-border/60 bg-surface/55 px-3.5 py-2.5 sm:-mx-5 sm:px-5">
             <Button
               type="button"
               size="sm"
@@ -638,7 +638,7 @@ export function AdminProductsPanel({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border bg-card shadow-2xs">
+      <section className="rounded-xl border border-border/80 bg-card shadow-2xs">
         <button
           type="button"
           onClick={() => setToolsExpanded((open) => !open)}

@@ -75,7 +75,7 @@ function FavoritesPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
             ))}

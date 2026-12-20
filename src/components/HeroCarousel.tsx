@@ -38,7 +38,7 @@ function getOverlayGradient(strength: HeroOverlayStrength, centered: boolean): s
   if (strength === "dark") {
     return "bg-gradient-to-r from-[oklch(0.13_0.075_142/0.98)] via-[oklch(0.16_0.078_142/0.9)] to-[oklch(0.16_0.075_142/0.35)] rtl:bg-gradient-to-l";
   }
-  return "hero-overlay rtl:[background:linear-gradient(265deg,oklch(0.16_0.075_142/0.95)_0%,oklch(0.18_0.078_142/0.82)_48%,oklch(0.16_0.075_142/0.18)_100%)]";
+  return "hero-overlay";
 }
 
 function useLocalizedDefaultSlide(slide: HeroSlide): HeroSlide {

@@ -257,7 +257,7 @@ export function CatalogBrowser({
             className={
               expanded
                 ? "grid grid-cols-3 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-6 sm:gap-2.5 lg:grid-cols-8"
-                : "category-scroll-shelf -mx-3.5 grid grid-flow-col grid-rows-2 auto-cols-[84px] gap-1.5 overflow-x-auto px-3.5 pb-1.5 sm:mx-0 sm:auto-cols-[106px] sm:gap-2.5 sm:px-0 sm:pb-2"
+                : "category-scroll-shelf scroll-fade-x -mx-3.5 grid grid-flow-col grid-rows-2 auto-cols-[92px] gap-2 overflow-x-auto pe-8 ps-3.5 pb-1.5 sm:mx-0 sm:auto-cols-[110px] sm:gap-2.5 sm:pe-8 sm:ps-0 sm:pb-2"
             }
           >
             <button
@@ -269,23 +269,23 @@ export function CatalogBrowser({
               onMouseLeave={cancelCategoryPrefetch}
               onFocus={() => prefetchCategoryTab(undefined)}
               onClick={() => handleSelect(undefined)}
-              className={`category-scroll-item group flex flex-col items-center rounded-xl border p-1 text-center transition-colors sm:rounded-2xl sm:p-1.5 ${
+              className={`category-scroll-item group flex flex-col items-center rounded-xl border p-1.5 text-center transition-colors ${
                 !activeCategory
-                  ? "border-primary bg-emerald-50/80 ring-2 ring-primary/30 shadow-xs"
-                  : "border-border/70 bg-card hover:border-primary/40 hover:shadow-xs"
+                  ? "border-primary bg-emerald-50/80 ring-1 ring-primary/30 shadow-2xs"
+                  : "border-border/60 bg-card hover:border-primary/40 hover:shadow-xs"
               }`}
             >
               <div
-                className={`pointer-events-none flex h-13 w-full items-center justify-center rounded-lg border transition-colors sm:h-16 sm:rounded-xl ${
+                className={`pointer-events-none flex h-13 w-full items-center justify-center rounded-lg border transition-colors sm:h-16 ${
                   !activeCategory
                     ? "border-primary/20 bg-gradient-to-br from-emerald-600 to-green-700 text-white"
-                    : "border-emerald-200/70 bg-gradient-to-br from-emerald-50 to-lime-50 text-primary"
+                    : "border-border/40 bg-surface text-primary"
                 }`}
               >
                 <LayoutGrid className="h-6 w-6 sm:h-7 sm:w-7" />
               </div>
               <span
-                className={`pointer-events-none mt-1 line-clamp-2 flex min-h-6 items-center justify-center px-0.5 text-[10px] font-bold leading-tight sm:min-h-7 sm:text-[11px] ${
+                className={`pointer-events-none mt-1 line-clamp-2 flex min-h-7 items-center justify-center px-0.5 text-[11px] font-semibold leading-tight ${
                   !activeCategory ? "text-primary" : "text-foreground group-hover:text-primary"
                 }`}
               >
@@ -311,16 +311,16 @@ export function CatalogBrowser({
                     onMouseLeave={cancelCategoryPrefetch}
                     onFocus={() => prefetchCategoryTab(isSelected ? undefined : category.id)}
                     onClick={() => handleSelect(isSelected ? undefined : category.id)}
-                    className={`category-scroll-item group flex h-full w-full flex-col items-center rounded-xl border p-1 text-center transition-colors sm:rounded-2xl sm:p-1.5 ${
+                    className={`category-scroll-item group flex h-full w-full flex-col items-center rounded-xl border p-1.5 text-center transition-colors ${
                       isSelected
-                        ? "border-primary bg-emerald-50/80 ring-2 ring-primary/30 shadow-xs"
+                        ? "border-primary bg-emerald-50/80 ring-1 ring-primary/30 shadow-2xs"
                         : editMode
                           ? "border-primary/40 bg-card hover:border-primary hover:shadow-xs"
-                          : "border-border/70 bg-card hover:border-primary/40 hover:shadow-xs"
+                          : "border-border/60 bg-card hover:border-primary/40 hover:shadow-xs"
                     }`}
                   >
                     <div
-                      className={`pointer-events-none flex h-13 w-full items-center justify-center overflow-hidden rounded-lg border bg-gradient-to-br p-1 sm:h-16 sm:rounded-xl sm:p-1.5 ${backdrop}`}
+                      className={`pointer-events-none flex h-13 w-full items-center justify-center overflow-hidden rounded-lg border bg-gradient-to-br p-1.5 sm:h-16 ${backdrop}`}
                     >
                       <ProductImage
                         src={resolveProductImage(category.image)}
@@ -332,7 +332,7 @@ export function CatalogBrowser({
                       />
                     </div>
                     <span
-                      className={`pointer-events-none mt-1 line-clamp-2 flex min-h-6 items-center justify-center px-0.5 text-[10px] font-bold leading-tight sm:min-h-7 sm:text-[11px] ${
+                      className={`pointer-events-none mt-1 line-clamp-2 flex min-h-7 items-center justify-center px-0.5 text-[11px] font-semibold leading-tight ${
                         isSelected ? "text-primary" : "text-foreground group-hover:text-primary"
                       }`}
                     >
@@ -361,12 +361,12 @@ export function CatalogBrowser({
                 type="button"
                 draggable={false}
                 onClick={openNewCategoryEditor}
-                className="category-scroll-item group flex flex-col items-center rounded-xl border-2 border-dashed border-primary/40 bg-emerald-50/40 p-1 text-center transition-colors hover:border-primary hover:bg-emerald-50 sm:rounded-2xl sm:p-1.5"
+                className="category-scroll-item group flex flex-col items-center rounded-xl border-2 border-dashed border-primary/40 bg-emerald-50/40 p-1.5 text-center transition-colors hover:border-primary hover:bg-emerald-50"
               >
-                <div className="pointer-events-none flex h-13 w-full items-center justify-center rounded-lg bg-white/80 text-primary sm:h-16 sm:rounded-xl">
+                <div className="pointer-events-none flex h-13 w-full items-center justify-center rounded-lg bg-white/80 text-primary sm:h-16">
                   <FolderPlus className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
-                <span className="pointer-events-none mt-1 line-clamp-2 flex min-h-6 items-center justify-center px-0.5 text-[10px] font-bold leading-tight text-primary sm:min-h-7 sm:text-[11px]">
+                <span className="pointer-events-none mt-1 line-clamp-2 flex min-h-7 items-center justify-center px-0.5 text-[11px] font-semibold leading-tight text-primary">
                   {ta("addCategory")}
                 </span>
               </button>
@@ -411,7 +411,7 @@ export function CatalogBrowser({
             <div
               role="group"
               aria-label={t("sortLabel")}
-              className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-border/80 bg-surface p-0.5 shadow-2xs"
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-surface p-0.5"
             >
               <button
                 type="button"
@@ -463,7 +463,7 @@ export function CatalogBrowser({
           {productsQuery.isPending && filteredProducts.length === 0 ? (
             <div
               aria-hidden="true"
-              className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6"
+              className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
             >
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
@@ -488,7 +488,7 @@ export function CatalogBrowser({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {editMode && (
                   <button
                     type="button"
@@ -511,7 +511,7 @@ export function CatalogBrowser({
                     <div
                       aria-live="polite"
                       aria-label={t("loadingMoreProducts")}
-                      className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6"
+                      className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
                     >
                       {Array.from({ length: 6 }).map((_, idx) => (
                         <div
