@@ -413,3 +413,15 @@
     transition: none;
   }
 }
+
+
+/* Ensure the actual hero slide, not only its carousel viewport, gains height. */
+.bitaco-home > section:first-child .botanical-banner {
+  height: 15rem;
+}
+
+@media (min-width: 640px) {
+  .bitaco-home > section:first-child .botanical-banner {
+    height: 20rem;
+  }
+}
