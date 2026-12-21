@@ -106,7 +106,7 @@ function HomePage() {
 
   return (
     <>
-      <div className="bg-background">
+      <div className="bitaco-home bg-background">
         <HeroCarousel slides={heroSlides} />
 
         <section className="mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6">
