@@ -240,6 +240,15 @@ export const enTranslations = {
   adminPanelAccess: "Admin Panel",
   adminSignInHint: "Sign in as store admin",
   adminSignedInBadge: "Signed in",
+  dealsTitle: "Today's deals",
+  budgetPicksTitle: "Under {amount} IQD",
+  exploreTitle: "Explore more",
+  exploreTabAll: "All",
+  exploreTabPopular: "Popular",
+  exploreTabDeals: "On sale",
+  exploreTabNew: "New",
+  exploreTabBudget: "Budget",
+  exploreEmpty: "No products in this section yet.",
 } as const;
 
 export type TranslationKey = keyof typeof enTranslations;

@@ -163,6 +163,21 @@ export const categoryInputSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const homeSectionsConfigSchema = z.object({
+  showDeals: z.boolean().default(true),
+  showBudget: z.boolean().default(true),
+  budgetMaxIqd: z.number().int().min(250).max(100_000).default(1000),
+  showCategoryShelves: z.boolean().default(true),
+  categoryShelfIds: z.array(slugSchema).max(20).default([]),
+  categoryShelfLimit: z.number().int().min(1).max(20).default(10),
+  productsPerShelf: z.number().int().min(4).max(16).default(10),
+  showExplore: z.boolean().default(true),
+  showPopularTab: z.boolean().default(true),
+  showDealsTab: z.boolean().default(true),
+  showNewTab: z.boolean().default(true),
+  showBudgetTab: z.boolean().default(true),
+});
+
 export const settingsInputSchema = z.object({
   whatsappNumber: z
     .string()
@@ -181,6 +196,7 @@ export const settingsInputSchema = z.object({
   deliveryOpen: z.boolean().default(true),
   deliveryClosedNote: z.string().trim().max(300).default(""),
   freeDeliveryThresholdIqd: z.number().int().min(0).max(100_000_000).nullable().default(null),
+  homeSections: homeSectionsConfigSchema.optional(),
 });
 
 const ctaHrefSchema = z
@@ -476,39 +492,92 @@ export const saveSettings = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await requireAdminSession();
     const db = await getD1();
-    await db
-      .prepare(
-        `UPDATE store_settings SET
-          whatsapp_number = ?,
-          delivery_fee_iqd = ?,
-          delivery_zones = ?,
-          minimum_order_iqd = ?,
-          delivery_window = ?,
-          store_phone = ?,
-          store_address = ?,
-          opening_hours = ?,
-          delivery_open = ?,
-          delivery_closed_note = ?,
-          free_delivery_threshold_iqd = ?,
-          updated_at = datetime('now')
-         WHERE id = 1`,
-      )
-      .bind(
-        data.whatsappNumber ? normalizeWhatsappNumber(data.whatsappNumber) : "",
-        data.deliveryFeeIqd,
-        data.deliveryZones,
-        data.minimumOrderIqd,
-        data.deliveryWindow,
-        data.storePhone,
-        data.storeAddress,
-        data.openingHours,
-        data.deliveryOpen ? 1 : 0,
-        data.deliveryClosedNote,
-        data.freeDeliveryThresholdIqd,
-      )
-      .run();
+    if (data.homeSections) {
+      await db
+        .prepare(
+          `UPDATE store_settings SET
+            whatsapp_number = ?,
+            delivery_fee_iqd = ?,
+            delivery_zones = ?,
+            minimum_order_iqd = ?,
+            delivery_window = ?,
+            store_phone = ?,
+            store_address = ?,
+            opening_hours = ?,
+            delivery_open = ?,
+            delivery_closed_note = ?,
+            free_delivery_threshold_iqd = ?,
+            home_sections_json = ?,
+            updated_at = datetime('now')
+           WHERE id = 1`,
+        )
+        .bind(
+          data.whatsappNumber ? normalizeWhatsappNumber(data.whatsappNumber) : "",
+          data.deliveryFeeIqd,
+          data.deliveryZones,
+          data.minimumOrderIqd,
+          data.deliveryWindow,
+          data.storePhone,
+          data.storeAddress,
+          data.openingHours,
+          data.deliveryOpen ? 1 : 0,
+          data.deliveryClosedNote,
+          data.freeDeliveryThresholdIqd,
+          JSON.stringify(data.homeSections),
+        )
+        .run();
+    } else {
+      await db
+        .prepare(
+          `UPDATE store_settings SET
+            whatsapp_number = ?,
+            delivery_fee_iqd = ?,
+            delivery_zones = ?,
+            minimum_order_iqd = ?,
+            delivery_window = ?,
+            store_phone = ?,
+            store_address = ?,
+            opening_hours = ?,
+            delivery_open = ?,
+            delivery_closed_note = ?,
+            free_delivery_threshold_iqd = ?,
+            updated_at = datetime('now')
+           WHERE id = 1`,
+        )
+        .bind(
+          data.whatsappNumber ? normalizeWhatsappNumber(data.whatsappNumber) : "",
+          data.deliveryFeeIqd,
+          data.deliveryZones,
+          data.minimumOrderIqd,
+          data.deliveryWindow,
+          data.storePhone,
+          data.storeAddress,
+          data.openingHours,
+          data.deliveryOpen ? 1 : 0,
+          data.deliveryClosedNote,
+          data.freeDeliveryThresholdIqd,
+        )
+        .run();
+    }
     await invalidateCatalogCache();
     return { ok: true };
+  });
+
+export const saveHomeSections = createServerFn({ method: "POST" })
+  .inputValidator((input) => homeSectionsConfigSchema.parse(input))
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const db = await getD1();
+    const dedupedIds = Array.from(new Set(data.categoryShelfIds));
+    const normalized = { ...data, categoryShelfIds: dedupedIds };
+    await db
+      .prepare(
+        "UPDATE store_settings SET home_sections_json = ?, updated_at = datetime('now') WHERE id = 1",
+      )
+      .bind(JSON.stringify(normalized))
+      .run();
+    await invalidateCatalogCache();
+    return { ok: true, homeSections: normalized };
   });
 
 export const updateProductImagePath = createServerFn({ method: "POST" })

@@ -244,6 +244,15 @@ export const kuTranslations: Record<TranslationKey, string> = {
   adminPanelAccess: "پانێڵی بەڕێوەبەر",
   adminSignInHint: "چوونەژوورەوە وەک بەڕێوەبەر",
   adminSignedInBadge: "چووەتە ژوورەوە",
+  dealsTitle: "ئۆفەرەکانی ئەمڕۆ",
+  budgetPicksTitle: "ژێر {amount} دینار",
+  exploreTitle: "زیاتر بدۆزەرەوە",
+  exploreTabAll: "هەموو",
+  exploreTabPopular: "بەناوبانگ",
+  exploreTabDeals: "داشکاندن",
+  exploreTabNew: "نوێ",
+  exploreTabBudget: "هەرزان",
+  exploreEmpty: "هێشتا هیچ بەرهەمێک لەم بەشەدا نییە.",
 };
 
 export const kuCatalog = {

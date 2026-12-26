@@ -1,4 +1,5 @@
 import {
+  parseHomeSectionsConfig,
   parseProductVariants,
   type Category,
   type HeroAccentColor,
@@ -50,6 +51,7 @@ export interface D1SettingsRow {
   delivery_open?: number | null;
   delivery_closed_note?: string | null;
   free_delivery_threshold_iqd?: number | null;
+  home_sections_json?: string | null;
 }
 
 export interface D1HeroSlideRow {
@@ -142,6 +144,7 @@ export function mapSettingsRow(row: D1SettingsRow | null | undefined): StoreSett
       row.free_delivery_threshold_iqd === null || row.free_delivery_threshold_iqd === undefined
         ? null
         : Number(row.free_delivery_threshold_iqd),
+    homeSections: parseHomeSectionsConfig(row.home_sections_json),
   };
 }
 

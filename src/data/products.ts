@@ -60,6 +60,115 @@ export interface Product {
   createdAt?: string;
 }
 
+export interface HomeSectionsConfig {
+  showDeals: boolean;
+  showBudget: boolean;
+  budgetMaxIqd: number;
+  showCategoryShelves: boolean;
+  categoryShelfIds: string[];
+  categoryShelfLimit: number;
+  productsPerShelf: number;
+  showExplore: boolean;
+  showPopularTab: boolean;
+  showDealsTab: boolean;
+  showNewTab: boolean;
+  showBudgetTab: boolean;
+}
+
+export const DEFAULT_HOME_SECTIONS: HomeSectionsConfig = {
+  showDeals: true,
+  showBudget: true,
+  budgetMaxIqd: 1000,
+  showCategoryShelves: true,
+  categoryShelfIds: [],
+  categoryShelfLimit: 10,
+  productsPerShelf: 10,
+  showExplore: true,
+  showPopularTab: true,
+  showDealsTab: true,
+  showNewTab: true,
+  showBudgetTab: true,
+};
+
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+export function parseHomeSectionsConfig(raw: unknown): HomeSectionsConfig {
+  let parsed: unknown = raw;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed === "{}") return { ...DEFAULT_HOME_SECTIONS, categoryShelfIds: [] };
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return { ...DEFAULT_HOME_SECTIONS, categoryShelfIds: [] };
+    }
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return { ...DEFAULT_HOME_SECTIONS, categoryShelfIds: [] };
+  }
+  const obj = parsed as Partial<Record<keyof HomeSectionsConfig, unknown>>;
+  const rawIds = Array.isArray(obj.categoryShelfIds) ? obj.categoryShelfIds : [];
+  const seen = new Set<string>();
+  const categoryShelfIds: string[] = [];
+  for (const entry of rawIds) {
+    if (typeof entry !== "string") continue;
+    const clean = entry.trim().toLowerCase();
+    if (!clean || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean) || seen.has(clean)) continue;
+    seen.add(clean);
+    categoryShelfIds.push(clean);
+    if (categoryShelfIds.length >= 20) break;
+  }
+
+  return {
+    showDeals: typeof obj.showDeals === "boolean" ? obj.showDeals : DEFAULT_HOME_SECTIONS.showDeals,
+    showBudget:
+      typeof obj.showBudget === "boolean" ? obj.showBudget : DEFAULT_HOME_SECTIONS.showBudget,
+    budgetMaxIqd: clampInt(obj.budgetMaxIqd, DEFAULT_HOME_SECTIONS.budgetMaxIqd, 250, 100_000),
+    showCategoryShelves:
+      typeof obj.showCategoryShelves === "boolean"
+        ? obj.showCategoryShelves
+        : DEFAULT_HOME_SECTIONS.showCategoryShelves,
+    categoryShelfIds,
+    categoryShelfLimit: clampInt(
+      obj.categoryShelfLimit,
+      DEFAULT_HOME_SECTIONS.categoryShelfLimit,
+      1,
+      20,
+    ),
+    productsPerShelf: clampInt(obj.productsPerShelf, DEFAULT_HOME_SECTIONS.productsPerShelf, 4, 16),
+    showExplore:
+      typeof obj.showExplore === "boolean" ? obj.showExplore : DEFAULT_HOME_SECTIONS.showExplore,
+    showPopularTab:
+      typeof obj.showPopularTab === "boolean"
+        ? obj.showPopularTab
+        : DEFAULT_HOME_SECTIONS.showPopularTab,
+    showDealsTab:
+      typeof obj.showDealsTab === "boolean" ? obj.showDealsTab : DEFAULT_HOME_SECTIONS.showDealsTab,
+    showNewTab:
+      typeof obj.showNewTab === "boolean" ? obj.showNewTab : DEFAULT_HOME_SECTIONS.showNewTab,
+    showBudgetTab:
+      typeof obj.showBudgetTab === "boolean"
+        ? obj.showBudgetTab
+        : DEFAULT_HOME_SECTIONS.showBudgetTab,
+  };
+}
+
+export interface HomeCategoryShelf {
+  categoryId: string;
+  products: Product[];
+}
+
+export interface HomeShelvesData {
+  deals: Product[];
+  budget: Product[];
+  categoryShelves: HomeCategoryShelf[];
+  newArrivals: Product[];
+  popular: Product[];
+}
+
 export interface StoreSettings {
   whatsappNumber: string;
   deliveryFeeIqd: number | null;
@@ -72,6 +181,7 @@ export interface StoreSettings {
   deliveryOpen?: boolean;
   deliveryClosedNote?: string;
   freeDeliveryThresholdIqd?: number | null;
+  homeSections?: HomeSectionsConfig;
 }
 
 export type HeroAccentColor = "lime" | "amber" | "emerald" | "white";
@@ -115,6 +225,7 @@ export interface StorefrontData {
   settings: StoreSettings;
   heroSlides?: HeroSlide[];
   promoOffers?: PromoOffer[];
+  homeShelves?: HomeShelvesData;
 }
 
 const LOCAL_IMAGES: Record<string, string> = {

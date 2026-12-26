@@ -241,6 +241,15 @@ export const arTranslations: Record<TranslationKey, string> = {
   adminPanelAccess: "لوحة الإدارة",
   adminSignInHint: "تسجيل الدخول كمسؤول",
   adminSignedInBadge: "مسجّل الدخول",
+  dealsTitle: "عروض اليوم",
+  budgetPicksTitle: "أقل من {amount} د.ع",
+  exploreTitle: "اكتشف المزيد",
+  exploreTabAll: "الكل",
+  exploreTabPopular: "الأكثر طلبًا",
+  exploreTabDeals: "تخفيضات",
+  exploreTabNew: "جديد",
+  exploreTabBudget: "توفير",
+  exploreEmpty: "لا توجد منتجات في هذا القسم بعد.",
 };
 
 export const arCatalog = {

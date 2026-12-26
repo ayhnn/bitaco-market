@@ -1,24 +1,32 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  Compass,
   Flame,
   FolderPlus,
   Headphones,
   Leaf,
+  Loader2,
   Pencil,
+  Percent,
   ShieldCheck,
+  ShoppingBasket,
   Sparkles,
+  Tag,
   Truck,
 } from "lucide-react";
 import { HeroCarousel } from "@/components/HeroCarousel";
+import { HomeProductShelf } from "@/components/HomeProductShelf";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductDetailDialog } from "@/components/ProductDetailDialog";
 import { ProductImage } from "@/components/ProductImage";
 import { PromoOfferCard } from "@/components/PromoOfferCard";
 import {
+  DEFAULT_HOME_SECTIONS,
+  formatIqd,
   isProductOrderable,
   resolveProductImage,
   type Product,
@@ -26,6 +34,7 @@ import {
 } from "@/data/products";
 import { useAdminEdit } from "@/lib/admin-edit";
 import { useStorefront } from "@/lib/catalog";
+import { getExploreProducts } from "@/lib/catalog.functions";
 import { SEED_HERO_SLIDES, SEED_PROMO_OFFERS } from "@/data/storefront-defaults";
 import { localizeCategoryName, useI18n } from "@/lib/i18n";
 import { useHorizontalDragScroll } from "@/lib/use-horizontal-drag-scroll";
@@ -51,6 +60,9 @@ export const Route = createFileRoute("/")({
 });
 
 const DEFAULT_HOME_CATEGORIES_LIMIT = 10;
+const EXPLORE_PAGE_SIZE = 20;
+
+type ExploreTabId = "all" | "popular" | "deals" | "new" | "budget";
 
 function HomePage() {
   const { data } = useStorefront();
@@ -62,21 +74,61 @@ function HomePage() {
     useHorizontalDragScroll(true);
 
   const heroSlides = data.heroSlides?.length ? data.heroSlides : SEED_HERO_SLIDES;
+  const homeConfig = data.settings.homeSections ?? DEFAULT_HOME_SECTIONS;
 
-  const { popularProducts, newArrivals, resolvedPromoCards } = useMemo(() => {
+  const {
+    dealsProducts,
+    budgetProducts,
+    popularProducts,
+    newArrivals,
+    resolvedCategoryShelves,
+    resolvedPromoCards,
+  } = useMemo(() => {
     const orderable = data.products.filter(isProductOrderable);
-    const featured = orderable.filter((product) => product.featured);
-    const popular = (featured.length ? featured : orderable).slice(0, 12);
-    const arrivals = [...orderable]
-      .sort((a, b) => {
-        const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
-        const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
-        if (Number.isFinite(bTime) && Number.isFinite(aTime) && bTime !== aTime) {
-          return bTime - aTime;
-        }
-        return b.sortOrder - a.sortOrder;
+    const shelves = data.homeShelves;
+
+    const popular =
+      shelves?.popular ??
+      (orderable.some((p) => p.featured) ? orderable.filter((p) => p.featured) : orderable).slice(
+        0,
+        20,
+      );
+
+    const arrivals =
+      shelves?.newArrivals ??
+      [...orderable]
+        .sort((a, b) => {
+          const aTime = a.createdAt ? Date.parse(a.createdAt) : 0;
+          const bTime = b.createdAt ? Date.parse(b.createdAt) : 0;
+          if (Number.isFinite(bTime) && Number.isFinite(aTime) && bTime !== aTime) {
+            return bTime - aTime;
+          }
+          return b.sortOrder - a.sortOrder;
+        })
+        .slice(0, 12);
+
+    const deals =
+      shelves?.deals ??
+      orderable
+        .filter((p) => p.originalPriceIqd != null && p.originalPriceIqd > p.priceIqd)
+        .slice(0, 12);
+
+    const budget =
+      shelves?.budget ??
+      orderable.filter((p) => p.priceIqd > 0 && p.priceIqd <= homeConfig.budgetMaxIqd).slice(0, 12);
+
+    const categoryById = new Map(data.categories.map((cat) => [cat.id, cat]));
+    const catShelves = (shelves?.categoryShelves ?? [])
+      .map((entry) => {
+        const category = categoryById.get(entry.categoryId);
+        return category && entry.products.length > 0
+          ? { category, products: entry.products }
+          : null;
       })
-      .slice(0, 6);
+      .filter(
+        (entry): entry is { category: (typeof data.categories)[number]; products: Product[] } =>
+          entry !== null,
+      );
 
     const byId = new Map(orderable.map((product) => [product.id, product]));
     const rawOffers: PromoOffer[] = data.promoOffers ?? SEED_PROMO_OFFERS;
@@ -89,13 +141,157 @@ function HomePage() {
       .filter((entry): entry is { offer: PromoOffer; product: Product } => entry !== null);
 
     return {
+      dealsProducts: deals,
+      budgetProducts: budget,
       popularProducts: popular,
       newArrivals: arrivals,
+      resolvedCategoryShelves: catShelves,
       resolvedPromoCards: promos,
     };
-  }, [data.products, data.promoOffers]);
+  }, [data, homeConfig.budgetMaxIqd]);
 
+  // Available tabs in the bottom Explore / All Products section
+  const exploreTabs = useMemo(() => {
+    const list: Array<{ id: ExploreTabId; label: string }> = [
+      { id: "all", label: t("exploreTabAll") },
+    ];
+    if (homeConfig.showPopularTab) list.push({ id: "popular", label: t("exploreTabPopular") });
+    if (homeConfig.showDealsTab) list.push({ id: "deals", label: t("exploreTabDeals") });
+    if (homeConfig.showNewTab) list.push({ id: "new", label: t("exploreTabNew") });
+    if (homeConfig.showBudgetTab) list.push({ id: "budget", label: t("exploreTabBudget") });
+    return list;
+  }, [
+    t,
+    homeConfig.showPopularTab,
+    homeConfig.showDealsTab,
+    homeConfig.showNewTab,
+    homeConfig.showBudgetTab,
+  ]);
+
+  const [exploreTab, setExploreTab] = useState<ExploreTabId>("all");
+  const [exploreItems, setExploreItems] = useState<Product[]>([]);
+  const [exploreNextOffset, setExploreNextOffset] = useState<number | null>(0);
+  const [exploreLoading, setExploreLoading] = useState(false);
+  const [exploreInitializedTab, setExploreInitializedTab] = useState<string>("");
+
+  const activeExploreTab: ExploreTabId = exploreTabs.some((tab) => tab.id === exploreTab)
+    ? exploreTab
+    : "all";
+
+  // Seed initial tab items immediately from SSR/storefront cache so there is zero spinner flash.
+  const tabKey = `${activeExploreTab}:${homeConfig.budgetMaxIqd}`;
+  const seededExploreItems = useMemo(() => {
+    if (activeExploreTab === "popular") return popularProducts;
+    if (activeExploreTab === "deals") return dealsProducts;
+    if (activeExploreTab === "new") return newArrivals;
+    if (activeExploreTab === "budget") return budgetProducts;
+    // "all" tab starts with a diverse mix across category shelves + popular items.
+    const mixed: Product[] = [];
+    const seen = new Set<string>();
+    const addUnique = (product: Product) => {
+      if (!seen.has(product.id)) {
+        seen.add(product.id);
+        mixed.push(product);
+      }
+    };
+    const maxLen = Math.max(0, ...resolvedCategoryShelves.map((shelf) => shelf.products.length));
+    for (let i = 0; i < Math.min(3, maxLen); i += 1) {
+      for (const shelf of resolvedCategoryShelves) {
+        const item = shelf.products[i];
+        if (item) addUnique(item);
+        if (mixed.length >= EXPLORE_PAGE_SIZE) break;
+      }
+      if (mixed.length >= EXPLORE_PAGE_SIZE) break;
+    }
+    for (const item of popularProducts) {
+      addUnique(item);
+      if (mixed.length >= EXPLORE_PAGE_SIZE) break;
+    }
+    return mixed;
+  }, [
+    activeExploreTab,
+    popularProducts,
+    dealsProducts,
+    newArrivals,
+    budgetProducts,
+    resolvedCategoryShelves,
+  ]);
+
+  useEffect(() => {
+    if (!homeConfig.showExplore) return;
+    if (exploreInitializedTab === tabKey) return;
+    setExploreItems(seededExploreItems);
+    const hasMoreSeed =
+      activeExploreTab === "all"
+        ? seededExploreItems.length >= 6
+        : activeExploreTab === "popular"
+          ? seededExploreItems.length >= 20
+          : seededExploreItems.length >= 12;
+    setExploreNextOffset(
+      !hasMoreSeed ? null : activeExploreTab === "all" ? 0 : seededExploreItems.length,
+    );
+    setExploreInitializedTab(tabKey);
+  }, [homeConfig.showExplore, tabKey, exploreInitializedTab, seededExploreItems, activeExploreTab]);
+
+  const handleSelectExploreTab = async (nextTab: ExploreTabId) => {
+    if (nextTab === activeExploreTab) return;
+    setExploreTab(nextTab);
+    setExploreLoading(true);
+    try {
+      const response = await getExploreProducts({
+        data: {
+          tab: nextTab,
+          budgetMaxIqd: homeConfig.budgetMaxIqd,
+          limit: EXPLORE_PAGE_SIZE,
+          offset: 0,
+        },
+      });
+      setExploreItems(response.products);
+      setExploreNextOffset(response.nextOffset);
+      setExploreInitializedTab(`${nextTab}:${homeConfig.budgetMaxIqd}`);
+    } catch {
+      setExploreInitializedTab("");
+    } finally {
+      setExploreLoading(false);
+    }
+  };
+
+  const handleLoadMoreExplore = async () => {
+    if (exploreLoading || exploreNextOffset === null) return;
+    setExploreLoading(true);
+    try {
+      const response = await getExploreProducts({
+        data: {
+          tab: activeExploreTab,
+          budgetMaxIqd: homeConfig.budgetMaxIqd,
+          limit: EXPLORE_PAGE_SIZE,
+          offset: exploreNextOffset,
+        },
+      });
+      setExploreItems((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const merged = [...prev];
+        for (const item of response.products) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+        }
+        return merged;
+      });
+      setExploreNextOffset(response.nextOffset);
+    } finally {
+      setExploreLoading(false);
+    }
+  };
+
+  const displayedExploreItems =
+    exploreInitializedTab === tabKey ? exploreItems : seededExploreItems;
   const hasExtraCategories = data.categories.length > DEFAULT_HOME_CATEGORIES_LIMIT;
+  const budgetLabel = t("budgetPicksTitle").replace(
+    "{amount}",
+    formatIqd(homeConfig.budgetMaxIqd, locale),
+  );
 
   const benefits = [
     { icon: Truck, label: t("fastDelivery") },
@@ -109,6 +305,7 @@ function HomePage() {
       <div className="bg-background">
         <HeroCarousel slides={heroSlides} />
 
+        {/* Categories */}
         <section className="mx-auto max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6">
           <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3.5">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-foreground sm:text-xl">
@@ -227,6 +424,7 @@ function HomePage() {
           )}
         </section>
 
+        {/* Promo Offer Cards */}
         {resolvedPromoCards.length > 0 && (
           <section className="mx-auto grid max-w-7xl gap-2.5 px-3.5 pb-5 sm:grid-cols-2 sm:gap-3.5 sm:px-6 sm:pb-7">
             {resolvedPromoCards.map(({ offer, product }) => (
@@ -240,56 +438,131 @@ function HomePage() {
           </section>
         )}
 
-        {popularProducts.length > 0 && (
+        {/* Deals / Discounts Shelf */}
+        {homeConfig.showDeals && dealsProducts.length > 0 && (
+          <HomeProductShelf
+            title={t("dealsTitle")}
+            icon={<Percent className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            badge={`${dealsProducts.length}`}
+            viewAllLabel={t("viewAll")}
+            products={dealsProducts}
+            onSelect={setSelectedProduct}
+            keyPrefix="deals"
+          />
+        )}
+
+        {/* Budget Picks Shelf (Under X IQD) */}
+        {homeConfig.showBudget && budgetProducts.length > 0 && (
+          <HomeProductShelf
+            title={budgetLabel}
+            icon={<Tag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+            viewAllLabel={t("viewAll")}
+            products={budgetProducts}
+            onSelect={setSelectedProduct}
+            keyPrefix="budget"
+          />
+        )}
+
+        {/* Configurable Category Shelves (default 10, up to 16!) */}
+        {homeConfig.showCategoryShelves &&
+          resolvedCategoryShelves.map(({ category, products }) => (
+            <HomeProductShelf
+              key={category.id}
+              title={localizeCategoryName(category.id, category.name, locale)}
+              icon={<ShoppingBasket className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+              badge={
+                typeof category.productCount === "number" && category.productCount > 0
+                  ? `${category.productCount}`
+                  : undefined
+              }
+              viewAllTo="/shop"
+              viewAllCategory={category.id}
+              viewAllLabel={t("viewAll")}
+              products={products}
+              onSelect={setSelectedProduct}
+              keyPrefix={`shelf-${category.id}`}
+            />
+          ))}
+
+        {/* Tabbed Explore / All Products Infinite Stream */}
+        {homeConfig.showExplore && (
           <section className="mx-auto max-w-7xl px-3.5 pb-6 sm:px-6 sm:pb-8">
-            <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3.5">
+            <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="flex items-center gap-2 text-base font-extrabold text-foreground sm:text-xl">
-                <Flame className="h-4 w-4 fill-orange-500 text-orange-500 sm:h-5 sm:w-5" />
-                {t("popularProducts")}
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-primary sm:h-7 sm:w-7">
+                  <Compass className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </span>
+                {t("exploreTitle")}
               </h2>
-              <Link
-                to="/shop"
-                search={{ category: undefined, q: undefined }}
-                className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline sm:text-sm"
-              >
-                {t("viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" />
-              </Link>
+
+              <div className="scroll-fade-x flex items-center gap-1 overflow-x-auto pb-0.5 pe-6 [-ms-overflow-style:none] [scrollbar-width:none] sm:pe-0 [&::-webkit-scrollbar]:hidden">
+                {exploreTabs.map((tab) => {
+                  const active = tab.id === activeExploreTab;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => void handleSelectExploreTab(tab.id)}
+                      className={`inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs transition-colors ${
+                        active
+                          ? "bg-secondary font-bold text-primary"
+                          : "font-medium text-muted-foreground hover:bg-surface hover:text-foreground"
+                      }`}
+                    >
+                      {tab.id === "popular" && <Flame className="h-3.5 w-3.5" />}
+                      {tab.id === "deals" && <Percent className="h-3.5 w-3.5" />}
+                      {tab.id === "new" && <Sparkles className="h-3.5 w-3.5" />}
+                      {tab.id === "budget" && <Tag className="h-3.5 w-3.5" />}
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {popularProducts.map((product) => (
-                <ProductCard key={product.id} product={product} onSelect={setSelectedProduct} />
-              ))}
-            </div>
+
+            {displayedExploreItems.length > 0 ? (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {displayedExploreItems.map((product) => (
+                  <ProductCard
+                    key={`explore-${activeExploreTab}-${product.id}`}
+                    product={product}
+                    onSelect={setSelectedProduct}
+                  />
+                ))}
+              </div>
+            ) : exploreLoading ? (
+              <div className="flex items-center justify-center py-10 text-muted-foreground">
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              </div>
+            ) : (
+              <p className="rounded-xl bg-surface/70 py-8 text-center text-sm text-muted-foreground">
+                {t("exploreEmpty")}
+              </p>
+            )}
+
+            {exploreNextOffset !== null && displayedExploreItems.length > 0 && (
+              <div className="mt-5 flex justify-center">
+                <button
+                  type="button"
+                  disabled={exploreLoading}
+                  onClick={() => void handleLoadMoreExplore()}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-primary/25 bg-white px-6 text-sm font-bold text-primary shadow-2xs transition-colors hover:border-primary hover:bg-secondary disabled:opacity-60"
+                >
+                  {exploreLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      {t("loadingMoreProducts")}
+                    </>
+                  ) : (
+                    t("showMoreProducts")
+                  )}
+                </button>
+              </div>
+            )}
           </section>
         )}
 
-        {newArrivals.length > 0 && (
-          <section className="mx-auto max-w-7xl px-3.5 pb-6 sm:px-6 sm:pb-8">
-            <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3.5">
-              <h2 className="flex items-center gap-2 text-base font-extrabold text-foreground sm:text-xl">
-                <Sparkles className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
-                {t("newArrivals")}
-              </h2>
-              <Link
-                to="/shop"
-                search={{ category: undefined, q: undefined }}
-                className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary hover:underline sm:text-sm"
-              >
-                {t("viewAll")} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180 sm:h-4 sm:w-4" />
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {newArrivals.map((product) => (
-                <ProductCard
-                  key={`new-${product.id}`}
-                  product={product}
-                  onSelect={setSelectedProduct}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
+        {/* Store Benefits Strip */}
         <section className="mx-auto max-w-7xl px-3.5 pb-8 sm:px-6">
           <div className="grid grid-cols-2 gap-3.5 rounded-xl border border-border/60 bg-surface/70 px-4 py-4 sm:grid-cols-4 sm:px-6">
             {benefits.map(({ icon: Icon, label }) => (

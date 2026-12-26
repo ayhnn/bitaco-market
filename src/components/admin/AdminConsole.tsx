@@ -105,6 +105,11 @@ const HeroBannerManager = lazy(() =>
 const PromoOfferManager = lazy(() =>
   import("@/components/admin/PromoOfferManager").then((m) => ({ default: m.PromoOfferManager })),
 );
+const HomeSectionsManager = lazy(() =>
+  import("@/components/admin/HomeSectionsManager").then((m) => ({
+    default: m.HomeSectionsManager,
+  })),
+);
 
 const UNDO_DELETE_DELAY_MS = 5000;
 
@@ -869,6 +874,7 @@ export function AdminConsole() {
         deliveryOpen: nextOpen,
         deliveryClosedNote: baseSettings.deliveryClosedNote ?? "",
         freeDeliveryThresholdIqd: baseSettings.freeDeliveryThresholdIqd ?? null,
+        homeSections: baseSettings.homeSections,
       };
       await saveSettings({ data: nextSettings });
       setSettingsDraft(nextSettings);
@@ -1300,6 +1306,26 @@ export function AdminConsole() {
             }
           >
             <div>
+              <HomeSectionsManager
+                value={adminData.settings?.homeSections}
+                categories={categories}
+                disabled={effectiveBusy || imageUploading}
+                previewReadOnly={previewReadOnly}
+                onSaved={(nextHomeSections) => {
+                  setAdminData((prev) =>
+                    prev && prev.settings
+                      ? {
+                          ...prev,
+                          settings: { ...prev.settings, homeSections: nextHomeSections },
+                        }
+                      : prev,
+                  );
+                  setSettingsDraft((prev) =>
+                    prev ? { ...prev, homeSections: nextHomeSections } : prev,
+                  );
+                  invalidateStorefrontQueries();
+                }}
+              />
               <HeroBannerManager
                 slides={adminData.heroSlides}
                 categories={categories}

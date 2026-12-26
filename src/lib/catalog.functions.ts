@@ -1,6 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Category, HeroSlide, Product, StorefrontData } from "@/data/products";
+import {
+  DEFAULT_HOME_SECTIONS,
+  parseHomeSectionsConfig,
+  type Category,
+  type HeroSlide,
+  type HomeCategoryShelf,
+  type HomeShelvesData,
+  type Product,
+  type StorefrontData,
+} from "@/data/products";
 import { SEED_HERO_SLIDES, SEED_PROMO_OFFERS, SEED_SETTINGS } from "@/data/storefront-defaults";
 import { SEED_CATEGORIES, SEED_PRODUCTS } from "@/lib/catalog-seed";
 import { getCachedCatalogValue, invalidateCatalogCache } from "@/lib/catalog-cache.server";
@@ -140,38 +149,21 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
       const cached = await getCachedCatalogValue("storefront", async () => {
         const db = await getD1();
         const categorySummary = await getCategoryIndexSummary(db);
-        const activeCatFilter = categorySummary.hasInactiveCategories
-          ? "WHERE EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)"
-          : "";
+        const activeCategories: Category[] = categorySummary.categories
+          .filter((cat) => cat.isActive)
+          .map(({ totalCount: _totalCount, ...cat }) => cat);
+        const activeCatIds = new Set(activeCategories.map((cat) => cat.id));
+        const categoryNames = new Map(
+          activeCategories.map((category) => [category.id, category.name]),
+        );
 
-        const [productsRes, settingsRow, heroRes, promoRes] = await Promise.all([
-          db
-            .prepare(
-              `WITH selected_ids AS (
-                SELECT id FROM (
-                  SELECT p.id FROM products p
-                  ${activeCatFilter}
-                  ORDER BY ${ORDERABLE_EXPR} ASC, p.featured DESC, p.sort_order ASC, p.name ASC
-                  LIMIT 24
-                )
-                UNION
-                SELECT id FROM (
-                  SELECT p.id FROM products p
-                  ${activeCatFilter}
-                  ORDER BY p.created_at DESC, p.sort_order ASC
-                  LIMIT 12
-                )
-                UNION
-                SELECT product_id AS id FROM promo_offers WHERE is_active = 1
-              )
-              SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
-                p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
-              FROM products p
-              WHERE p.id IN (SELECT id FROM selected_ids)
-                ${categorySummary.hasInactiveCategories ? "AND EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)" : ""}
-              ORDER BY p.featured DESC, p.sort_order ASC, p.name ASC LIMIT 60`,
-            )
-            .all<D1ProductRow>(),
+        const activeCatWhere = categorySummary.hasInactiveCategories
+          ? "AND EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)"
+          : "";
+        const orderableWhere =
+          "p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0)";
+
+        const [settingsRow, heroRes, promoRes, popularRes, newRes] = await Promise.all([
           db.prepare("SELECT * FROM store_settings WHERE id = 1").first<D1SettingsRow>(),
           db
             .prepare(
@@ -183,28 +175,171 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
               "SELECT id, eyebrow, product_id, custom_title, cta_label, accent_color, sort_order, is_active FROM promo_offers WHERE is_active = 1 ORDER BY sort_order ASC, id ASC LIMIT 12",
             )
             .all<D1PromoOfferRow>(),
+          db
+            .prepare(
+              `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+               FROM products p
+               WHERE ${orderableWhere} ${activeCatWhere}
+               ORDER BY p.featured DESC, p.sort_order ASC, p.name ASC
+               LIMIT 20`,
+            )
+            .all<D1ProductRow>(),
+          db
+            .prepare(
+              `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+               FROM products p
+               WHERE ${orderableWhere} ${activeCatWhere}
+               ORDER BY p.created_at DESC, p.sort_order ASC
+               LIMIT 12`,
+            )
+            .all<D1ProductRow>(),
         ]);
 
-        const activeCategories: Category[] = categorySummary.categories
-          .filter((cat) => cat.isActive)
-          .map(({ totalCount: _totalCount, ...cat }) => cat);
-        const categoryNames = new Map(
-          activeCategories.map((category) => [category.id, category.name]),
-        );
-        const products = await signImagePaths(
-          productsRes.results.map((row) =>
+        const settings = mapSettingsRow(settingsRow);
+        const homeConfig = settings.homeSections ?? parseHomeSectionsConfig(undefined);
+
+        const promoOffers = promoRes.results.map(mapPromoOfferRow);
+        const promoProductIds = Array.from(new Set(promoOffers.map((offer) => offer.productId)));
+
+        const targetCategoryIds: string[] = [];
+        if (homeConfig.showCategoryShelves) {
+          if (homeConfig.categoryShelfIds.length > 0) {
+            for (const catId of homeConfig.categoryShelfIds) {
+              if (activeCatIds.has(catId)) targetCategoryIds.push(catId);
+              if (targetCategoryIds.length >= homeConfig.categoryShelfLimit) break;
+            }
+          } else {
+            for (const cat of activeCategories) {
+              targetCategoryIds.push(cat.id);
+              if (targetCategoryIds.length >= homeConfig.categoryShelfLimit) break;
+            }
+          }
+        }
+
+        const [dealsRes, budgetRes, promoProductsRes, ...shelfResults] = await Promise.all([
+          homeConfig.showDeals || homeConfig.showDealsTab
+            ? db
+                .prepare(
+                  `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                    p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+                   FROM products p
+                   WHERE ${orderableWhere}
+                     AND p.original_price_iqd IS NOT NULL
+                     AND p.original_price_iqd > p.price_iqd
+                     ${activeCatWhere}
+                   ORDER BY ((p.original_price_iqd - p.price_iqd) * 1.0 / p.original_price_iqd) DESC, p.featured DESC, p.sort_order ASC
+                   LIMIT 12`,
+                )
+                .all<D1ProductRow>()
+            : Promise.resolve({ results: [] as D1ProductRow[] }),
+          homeConfig.showBudget || homeConfig.showBudgetTab
+            ? db
+                .prepare(
+                  `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                    p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+                   FROM products p
+                   WHERE ${orderableWhere}
+                     AND p.price_iqd > 0
+                     AND p.price_iqd <= ?
+                     ${activeCatWhere}
+                   ORDER BY p.featured DESC, p.sort_order ASC, p.price_iqd ASC
+                   LIMIT 12`,
+                )
+                .bind(homeConfig.budgetMaxIqd)
+                .all<D1ProductRow>()
+            : Promise.resolve({ results: [] as D1ProductRow[] }),
+          promoProductIds.length > 0
+            ? db
+                .prepare(
+                  `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                    p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+                   FROM products p
+                   WHERE p.id IN (${promoProductIds.map(() => "?").join(", ")}) ${activeCatWhere}
+                   LIMIT 20`,
+                )
+                .bind(...promoProductIds)
+                .all<D1ProductRow>()
+            : Promise.resolve({ results: [] as D1ProductRow[] }),
+          ...targetCategoryIds.map((catId) =>
+            db
+              .prepare(
+                `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+                  p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+                 FROM products p
+                 WHERE p.category_id = ? AND ${orderableWhere}
+                 ORDER BY p.featured DESC, p.sort_order ASC, p.name ASC
+                 LIMIT ?`,
+              )
+              .bind(catId, homeConfig.productsPerShelf)
+              .all<D1ProductRow>(),
+          ),
+        ]);
+
+        // Deduplicate all fetched rows so image signing runs once per unique product.
+        const uniqueRows = new Map<string, D1ProductRow>();
+        const registerRows = (rows: D1ProductRow[]) => {
+          for (const row of rows) {
+            if (!uniqueRows.has(row.id)) uniqueRows.set(row.id, row);
+          }
+        };
+        registerRows(popularRes.results);
+        registerRows(newRes.results);
+        registerRows(dealsRes.results);
+        registerRows(budgetRes.results);
+        registerRows(promoProductsRes.results);
+        for (const res of shelfResults) {
+          registerRows(res.results);
+        }
+
+        const signedAll = await signImagePaths(
+          Array.from(uniqueRows.values()).map((row) =>
             mapProductRow(row, categoryNames.get(row.category_id) ?? ""),
           ),
         );
+        const signedById = new Map(signedAll.map((product) => [product.id, product]));
+        const pickSigned = (rows: D1ProductRow[]) =>
+          rows.map((row) => signedById.get(row.id)).filter((p): p is Product => Boolean(p));
+
+        const categoryShelves: HomeCategoryShelf[] = targetCategoryIds
+          .map((catId, idx) => ({
+            categoryId: catId,
+            products: pickSigned(shelfResults[idx]?.results ?? []),
+          }))
+          .filter((shelf) => shelf.products.length > 0);
+
+        const homeShelves: HomeShelvesData = {
+          deals: pickSigned(dealsRes.results),
+          budget: pickSigned(budgetRes.results),
+          categoryShelves,
+          newArrivals: pickSigned(newRes.results),
+          popular: pickSigned(popularRes.results),
+        };
+
+        // Keep `products` compact with core storefront items (popular, arrivals, promos) for backwards compatibility.
+        const coreIds = new Set<string>();
+        const products: Product[] = [];
+        for (const item of [
+          ...homeShelves.popular,
+          ...homeShelves.newArrivals,
+          ...pickSigned(promoProductsRes.results),
+        ]) {
+          if (!coreIds.has(item.id)) {
+            coreIds.add(item.id);
+            products.push(item);
+          }
+        }
+
         const heroSlides = await signImagePaths(heroRes.results.map(mapHeroSlideRow));
-        const promoOffers = promoRes.results.map(mapPromoOfferRow);
 
         return {
           categories: activeCategories,
           products,
-          settings: mapSettingsRow(settingsRow),
+          settings,
           heroSlides,
           promoOffers,
+          homeShelves,
         };
       });
 
@@ -216,11 +351,35 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
     } catch (error) {
       console.warn("[Cloudflare D1] Storefront fetch failed — serving built-in catalog", error);
       const fallbackCounts = new Map<string, number>();
-      for (const product of SEED_PRODUCTS) {
-        if (product.available && (product.stockQuantity === null || product.stockQuantity > 0)) {
-          fallbackCounts.set(product.categoryId, (fallbackCounts.get(product.categoryId) ?? 0) + 1);
-        }
+      const orderable = SEED_PRODUCTS.filter(
+        (product) =>
+          product.available && (product.stockQuantity === null || product.stockQuantity > 0),
+      );
+      for (const product of orderable) {
+        fallbackCounts.set(product.categoryId, (fallbackCounts.get(product.categoryId) ?? 0) + 1);
       }
+      const homeConfig = SEED_SETTINGS.homeSections ?? DEFAULT_HOME_SECTIONS;
+      const popular = [...orderable]
+        .sort((a, b) => Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder)
+        .slice(0, 20);
+      const deals = orderable
+        .filter((p) => p.originalPriceIqd != null && p.originalPriceIqd > p.priceIqd)
+        .slice(0, 12);
+      const budget = orderable
+        .filter((p) => p.priceIqd > 0 && p.priceIqd <= homeConfig.budgetMaxIqd)
+        .slice(0, 12);
+      const categoryShelves: HomeCategoryShelf[] = SEED_CATEGORIES.slice(
+        0,
+        homeConfig.categoryShelfLimit,
+      )
+        .map((cat) => ({
+          categoryId: cat.id,
+          products: orderable
+            .filter((p) => p.categoryId === cat.id)
+            .slice(0, homeConfig.productsPerShelf),
+        }))
+        .filter((shelf) => shelf.products.length > 0);
+
       return {
         categories: SEED_CATEGORIES.map((category) => ({
           ...category,
@@ -230,10 +389,106 @@ export const getStorefrontData = createServerFn({ method: "GET" }).handler(
         settings: SEED_SETTINGS,
         heroSlides: SEED_HERO_SLIDES,
         promoOffers: SEED_PROMO_OFFERS,
+        homeShelves: {
+          deals,
+          budget,
+          categoryShelves,
+          newArrivals: orderable.slice(0, 12),
+          popular,
+        },
       };
     }
   },
 );
+
+const exploreProductsInputSchema = z.object({
+  tab: z.enum(["all", "popular", "deals", "new", "budget"]).default("all"),
+  budgetMaxIqd: z.number().int().min(250).max(100_000).default(1000),
+  limit: z.number().int().min(1).max(40).default(20),
+  offset: z.number().int().min(0).max(100_000).default(0),
+});
+
+export const getExploreProducts = createServerFn({ method: "POST" })
+  .inputValidator((input) => exploreProductsInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const cacheKey = `explore:v1:${data.tab}:${data.tab === "budget" ? data.budgetMaxIqd : "x"}:${data.limit}:${data.offset}`;
+    const execute = async () => {
+      const db = await getD1();
+      const categorySummary = await getCategoryIndexSummary(db);
+      const categoryNames = new Map(categorySummary.categories.map((cat) => [cat.id, cat.name]));
+      const activeCatWhere = categorySummary.hasInactiveCategories
+        ? "AND EXISTS (SELECT 1 FROM categories c WHERE c.id = p.category_id AND c.is_active = 1)"
+        : "";
+      const whereParts: string[] = [
+        "p.available = 1 AND (p.stock_quantity IS NULL OR p.stock_quantity > 0)",
+      ];
+      const bindValues: Array<string | number> = [];
+
+      let orderBy = "p.featured DESC, p.sort_order ASC, p.name ASC";
+      if (data.tab === "popular") {
+        orderBy = "p.featured DESC, p.sort_order ASC, p.name ASC";
+      } else if (data.tab === "deals") {
+        whereParts.push("p.original_price_iqd IS NOT NULL AND p.original_price_iqd > p.price_iqd");
+        orderBy =
+          "((p.original_price_iqd - p.price_iqd) * 1.0 / p.original_price_iqd) DESC, p.featured DESC, p.sort_order ASC";
+      } else if (data.tab === "new") {
+        orderBy = "p.created_at DESC, p.sort_order ASC, p.name ASC";
+      } else if (data.tab === "budget") {
+        whereParts.push("p.price_iqd > 0 AND p.price_iqd <= ?");
+        bindValues.push(data.budgetMaxIqd);
+        orderBy = "p.featured DESC, p.price_iqd ASC, p.sort_order ASC";
+      } else {
+        orderBy = "p.sort_order ASC, p.featured DESC, p.name ASC";
+      }
+
+      const whereSql = `WHERE ${whereParts.join(" AND ")} ${activeCatWhere}`;
+      const rowsRes = await db
+        .prepare(
+          `SELECT p.id, p.category_id, p.name, p.unit, p.price_iqd, p.original_price_iqd, p.description, p.image,
+            p.available, p.stock_quantity, p.featured, p.sort_order, p.variants_json, p.created_at
+           FROM products p
+           ${whereSql}
+           ORDER BY ${orderBy}
+           LIMIT ? OFFSET ?`,
+        )
+        .bind(...bindValues, data.limit + 1, data.offset)
+        .all<D1ProductRow>();
+
+      const hasMore = rowsRes.results.length > data.limit;
+      const pageRows = hasMore ? rowsRes.results.slice(0, data.limit) : rowsRes.results;
+      const products = await signImagePaths(
+        pageRows.map((row) => mapProductRow(row, categoryNames.get(row.category_id) ?? "")),
+      );
+      return {
+        products,
+        nextOffset: hasMore ? data.offset + products.length : null,
+      };
+    };
+
+    try {
+      if (data.offset <= 240) {
+        return await getCachedCatalogValue(cacheKey, execute);
+      }
+      return await execute();
+    } catch (error) {
+      console.error("[Cloudflare D1] Explore products query failed", error);
+      const orderable = SEED_PRODUCTS.filter(
+        (p) => p.available && (p.stockQuantity === null || p.stockQuantity > 0),
+      );
+      const filtered =
+        data.tab === "deals"
+          ? orderable.filter((p) => p.originalPriceIqd != null && p.originalPriceIqd > p.priceIqd)
+          : data.tab === "budget"
+            ? orderable.filter((p) => p.priceIqd > 0 && p.priceIqd <= data.budgetMaxIqd)
+            : orderable;
+      const products = filtered.slice(data.offset, data.offset + data.limit);
+      return {
+        products,
+        nextOffset:
+          data.offset + products.length < filtered.length ? data.offset + products.length : null,
+      };
+    }
+  });
 
 const shopProductsInputSchema = z.object({
   categoryId: z.string().trim().max(120).optional(),

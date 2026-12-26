@@ -475,6 +475,7 @@ const SCHEMA_STATEMENTS = [
     delivery_open INTEGER NOT NULL DEFAULT 1,
     delivery_closed_note TEXT NOT NULL DEFAULT '',
     free_delivery_threshold_iqd INTEGER CHECK (free_delivery_threshold_iqd IS NULL OR free_delivery_threshold_iqd >= 0),
+    home_sections_json TEXT NOT NULL DEFAULT '{}',
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS admin_credentials (
@@ -935,7 +936,7 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
           (SELECT 1 FROM seed_markers WHERE key = ?) AS rename_bm_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS consolidate_16_ok,
           (SELECT 1 FROM seed_markers WHERE key = ?) AS prune_removed_45_ok,
-          (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) FROM store_settings WHERE id = 1) AS settings_ok,
+          (SELECT delivery_open + COALESCE(free_delivery_threshold_iqd, 0) + LENGTH(COALESCE(home_sections_json, '')) FROM store_settings WHERE id = 1) AS settings_ok,
           (SELECT LENGTH(variants_json) FROM products LIMIT 1) AS variants_ok`,
       )
       .bind(
@@ -1017,6 +1018,13 @@ async function ensureD1Initialized(db: D1Database): Promise<void> {
     await db
       .prepare(
         "ALTER TABLE store_settings ADD COLUMN free_delivery_threshold_iqd INTEGER CHECK (free_delivery_threshold_iqd IS NULL OR free_delivery_threshold_iqd >= 0)",
+      )
+      .run();
+  }
+  if (!settingsColNames.has("home_sections_json")) {
+    await db
+      .prepare(
+        "ALTER TABLE store_settings ADD COLUMN home_sections_json TEXT NOT NULL DEFAULT '{}'",
       )
       .run();
   }

@@ -1,4 +1,9 @@
-import type { HeroSlide, PromoOffer, StoreSettings } from "@/data/products";
+import {
+  DEFAULT_HOME_SECTIONS,
+  type HeroSlide,
+  type PromoOffer,
+  type StoreSettings,
+} from "@/data/products";
 
 const SEED_DEFAULT_WHATSAPP = "9647507932851";
 
@@ -14,6 +19,7 @@ export const SEED_SETTINGS: StoreSettings = {
   deliveryOpen: true,
   deliveryClosedNote: "",
   freeDeliveryThresholdIqd: null,
+  homeSections: { ...DEFAULT_HOME_SECTIONS, categoryShelfIds: [] },
 };
 
 export const SEED_HERO_SLIDES: HeroSlide[] = [
